@@ -73,15 +73,33 @@ def annotate(img: np.ndarray, faces: list) -> np.ndarray:  # type: ignore[type-a
     return out
 
 
-def load_pipeline() -> FaceAnalysis:
+def load_pipeline(force_cpu: bool = False) -> FaceAnalysis:
     """Initialize InsightFace; auto-detects GPU if available."""
-    print("▶ Loading InsightFace pipeline (first run downloads ~250MB)...")
-    providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    import onnxruntime as ort
+
+    available = ort.get_available_providers()
+    print(f"▶ ONNX Runtime {ort.__version__}")
+    print(f"  Available providers: {available}")
+    print(f"  Device: {ort.get_device()}")
+
+    if force_cpu or "CUDAExecutionProvider" not in available:
+        providers = ["CPUExecutionProvider"]
+        ctx_id = -1  # -1 means CPU in InsightFace
+    else:
+        # CUDA first, CPU fallback
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        ctx_id = 0  # GPU index 0
+
+    print(f"▶ Loading InsightFace pipeline with providers: {providers}")
+    print(f"  ctx_id={ctx_id} (-1=CPU, 0+=GPU index)")
+
     try:
         app = FaceAnalysis(name="buffalo_l", providers=providers)
-        app.prepare(ctx_id=0, det_size=(640, 640))
-        active = app.det_model.session.get_providers()[0]
-        print(f"  ✓ Ready. Active provider: {active}")
+        app.prepare(ctx_id=ctx_id, det_size=(640, 640))
+        # Check what InsightFace actually selected
+        if hasattr(app, "det_model") and hasattr(app.det_model, "session"):
+            active = app.det_model.session.get_providers()
+            print(f"  ✓ Ready. det_model providers: {active}")
         return app
     except Exception as e:
         print(f"✗ Pipeline load failed: {e}")
@@ -150,11 +168,17 @@ def process_one(
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cpu", action="store_true", help="Force CPU mode")
+    args = parser.parse_args()
+
     print("═══════════════════════════════════════════════════════════")
     print("  SAS Face Detection Test (Step 1: Detection only)")
     print("═══════════════════════════════════════════════════════════\n")
 
-    app = load_pipeline()
+    app = load_pipeline(force_cpu=args.cpu)
     images = collect_images()
     if not images:
         print(f"✗ No images found in {WORKERS_DIR}")
