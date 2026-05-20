@@ -1,16 +1,20 @@
-"""Push pending recognition events to sammu.uz Yii2 master."""
+"""Push pending recognition events to sammu.uz Yii2 master (full impl)."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from loguru import logger
 
 from celery_app import celery_app
+from infrastructure.db_access import (
+    fetch_pending_outbox,
+    mark_failed,
+    mark_synced,
+)
 
 
 MASTER_SYNC_ENABLED = os.getenv("MASTER_SYNC_ENABLED", "false").lower() == "true"
@@ -24,27 +28,24 @@ SYNC_BATCH_SIZE = int(os.getenv("SYNC_BATCH_SIZE", "100"))
 def ship_pending(self) -> dict:  # noqa: ANN001
     """Batch up to N pending events and POST to sammu.uz.
 
-    Per ADR-008 (Edge → Master). Idempotency-Key for duplicate detection.
+    Per ADR-008. Idempotency-Key for duplicate detection.
     """
-    if not MASTER_SYNC_ENABLED:
-        logger.debug("MASTER_SYNC_ENABLED=false, skipping")
+    if not MASTER_SYNC_ENABLED or not MASTER_SYNC_ENDPOINT:
+        logger.debug("master sync disabled, skipping")
         return {"skipped": True}
 
-    if not MASTER_SYNC_ENDPOINT:
-        logger.warning("MASTER_SYNC_ENDPOINT not configured")
-        return {"skipped": True, "reason": "no_endpoint"}
+    pending = fetch_pending_outbox(limit=SYNC_BATCH_SIZE)
+    if not pending:
+        return {"sent": 0}
 
-    return asyncio.run(_ship_batch())
-
-
-async def _ship_batch() -> dict:
-    """Fetch pending events, POST to master, mark synced/failed."""
-    # NOTE: Phase 1 — replace with real SQLAlchemy queries
-    # For skeleton, return placeholder
-    payload: list[dict] = []  # would be filled from sync_outbox
-
-    if not payload:
-        return {"sent": 0, "accepted": 0, "rejected": 0}
+    events_payload = []
+    outbox_ids: list[UUID] = []
+    for row in pending:
+        payload = row["payload"]
+        if isinstance(payload, str):
+            payload = json.loads(payload)
+        events_payload.append(payload)
+        outbox_ids.append(UUID(row["id"]))
 
     idempotency_key = str(uuid4())
     headers = {
@@ -54,24 +55,36 @@ async def _ship_batch() -> dict:
         "Content-Type": "application/json",
     }
 
-    async with httpx.AsyncClient(timeout=30.0, http2=True) as client:
-        try:
-            response = await client.post(
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.post(
                 MASTER_SYNC_ENDPOINT,
                 headers=headers,
-                json={"events": payload},
+                json={"events": events_payload},
             )
             response.raise_for_status()
             result = response.json()
-            logger.bind(
-                accepted=result.get("accepted", 0),
-                duplicate=result.get("duplicate", 0),
-                rejected=result.get("rejected", 0),
-            ).info("batch shipped")
-            return result
-        except httpx.HTTPStatusError as exc:
-            logger.bind(status=exc.response.status_code).error("master sync 4xx/5xx")
-            raise
-        except httpx.RequestError as exc:
-            logger.exception("master sync network error")
-            raise
+
+        accepted = mark_synced(outbox_ids)
+        logger.bind(
+            accepted=accepted,
+            master_accepted=result.get("accepted", 0),
+            master_duplicate=result.get("duplicate", 0),
+        ).info("batch shipped")
+        return {"sent": accepted, **result}
+
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if 400 <= status < 500:
+            # Permanent failure — don't retry
+            mark_failed(outbox_ids, f"HTTP {status}: {exc.response.text[:200]}")
+            logger.bind(status=status).error("master sync rejected (4xx)")
+            return {"failed": len(outbox_ids), "status": status}
+        # 5xx — temporary, will retry
+        mark_failed(outbox_ids, f"HTTP {status}")
+        raise self.retry(exc=exc, countdown=min(60 * 2 ** self.request.retries, 3600)) from exc
+
+    except httpx.RequestError as exc:
+        mark_failed(outbox_ids, f"network: {exc}")
+        logger.bind(error=str(exc)).warning("master sync network error")
+        raise self.retry(exc=exc, countdown=min(30 * 2 ** self.request.retries, 1800)) from exc

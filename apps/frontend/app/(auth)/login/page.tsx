@@ -1,14 +1,46 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { api } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
+
+type LoginResponse = {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  token_type: string;
+};
 
 export default function LoginPage(): JSX.Element {
+  const router = useRouter();
+  const login = useAuthStore((s) => s.login);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  const loginMutation = useMutation({
+    mutationFn: () =>
+      api.post<LoginResponse>("/api/v1/auth/login", { email, password }),
+    onSuccess: (data) => {
+      login(
+        { id: 0, email, role: "admin" },
+        data.access_token,
+        data.refresh_token,
+      );
+      toast.success("Muvaffaqiyatli kirildi");
+      router.push("/dashboard");
+    },
+    onError: (err) => {
+      toast.error(`Kirish xatosi: ${(err as Error).message}`);
+    },
+  });
+
   function handleSubmit(e: React.FormEvent): void {
     e.preventDefault();
-    // Phase 1: implement JWT login (SAS-T-0253)
+    loginMutation.mutate();
   }
 
   return (
@@ -32,30 +64,40 @@ export default function LoginPage(): JSX.Element {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
+              autoComplete="email"
+              disabled={loginMutation.isPending}
             />
           </div>
           <div>
             <label htmlFor="password" className="block text-sm font-medium">
-              Password
+              Parol
             </label>
             <input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
+              autoComplete="current-password"
+              disabled={loginMutation.isPending}
+              minLength={6}
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground shadow-apple-sm transition-all hover:shadow-apple-md"
+            disabled={loginMutation.isPending}
+            className="w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground shadow-apple-sm transition-all hover:shadow-apple-md disabled:opacity-50"
           >
-            Login
+            {loginMutation.isPending ? "Kutilmoqda..." : "Kirish"}
           </button>
         </div>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Dev: admin@local.dev / Test1234!
+        </p>
       </form>
     </main>
   );

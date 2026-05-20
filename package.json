@@ -4,10 +4,6 @@
   "private": true,
   "description": "Sammu Attendance System (SAS) - Face Recognition Attendance Platform for SamSU",
   "packageManager": "pnpm@9.15.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

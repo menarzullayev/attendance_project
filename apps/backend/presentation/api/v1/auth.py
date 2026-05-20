@@ -1,18 +1,37 @@
-"""Auth endpoints — JWT login/refresh/logout (skeleton)."""
+"""Auth endpoints — JWT login/refresh/logout (full implementation)."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from infrastructure.db import get_db
+from infrastructure.redis import get_redis
+from infrastructure.security import JWTService, RefreshTokenStore
+from use_cases.auth.login import InvalidCredentialsError, LoginUseCase
+from use_cases.auth.logout import LogoutUseCase
+from use_cases.auth.refresh import RefreshFailedError, RefreshTokenUseCase
 
 router = APIRouter()
 
 
+# ─── DTOs ───────────────────────────────────────────────────
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=6, max_length=128)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str
 
 
 class TokenResponse(BaseModel):
@@ -22,33 +41,80 @@ class TokenResponse(BaseModel):
     expires_in: int
 
 
-class RefreshRequest(BaseModel):
-    refresh_token: str
+# ─── Dependencies ───────────────────────────────────────────
+
+
+def get_jwt_service() -> JWTService:
+    return JWTService()
+
+
+def get_refresh_store() -> RefreshTokenStore:
+    return RefreshTokenStore(get_redis())
+
+
+# ─── Endpoints ──────────────────────────────────────────────
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(payload: LoginRequest) -> TokenResponse:
-    """Login with email/password; returns access + refresh JWT.
+async def login(
+    payload: LoginRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
+    refresh_store: Annotated[RefreshTokenStore, Depends(get_refresh_store)],
+) -> TokenResponse:
+    """Authenticate with email/password; returns JWT pair."""
+    use_case = LoginUseCase(db, jwt_service, refresh_store)
+    try:
+        pair = await use_case.execute(payload.email, payload.password)
+    except InvalidCredentialsError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(e),
+        ) from e
 
-    Note: Full implementation in Phase 1 (SAS-T-0239..0244).
-    This is a skeleton — bcrypt + Casbin RBAC + Redis refresh storage pending.
-    """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="JWT auth pending Phase 1 implementation (SAS-T-0239)",
+    expires_in = int(
+        (pair.access_expires_at - pair.access_expires_at.utcnow()).total_seconds()
+    )
+    if expires_in < 0:
+        expires_in = 900  # fallback
+
+    return TokenResponse(
+        access_token=pair.access_token,
+        refresh_token=pair.refresh_token,
+        expires_in=900,
     )
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh(payload: RefreshRequest) -> TokenResponse:
-    """Refresh access token using refresh token."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Pending Phase 1 (SAS-T-0240)",
+async def refresh(
+    payload: RefreshRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
+    refresh_store: Annotated[RefreshTokenStore, Depends(get_refresh_store)],
+) -> TokenResponse:
+    """Rotate tokens using a valid refresh token."""
+    use_case = RefreshTokenUseCase(db, jwt_service, refresh_store)
+    try:
+        pair = await use_case.execute(payload.refresh_token)
+    except RefreshFailedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(e),
+        ) from e
+    return TokenResponse(
+        access_token=pair.access_token,
+        refresh_token=pair.refresh_token,
+        expires_in=900,
     )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout() -> None:
-    """Revoke refresh token."""
+async def logout(
+    payload: LogoutRequest,
+    jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
+    refresh_store: Annotated[RefreshTokenStore, Depends(get_refresh_store)],
+) -> None:
+    """Revoke refresh token (idempotent)."""
+    use_case = LogoutUseCase(jwt_service, refresh_store)
+    await use_case.execute(payload.refresh_token)
     return None
