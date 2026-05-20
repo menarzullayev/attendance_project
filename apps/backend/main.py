@@ -22,7 +22,7 @@ from domain.exceptions import DomainError
 from infrastructure.logging import setup_logging
 from infrastructure.redis import close_redis, get_redis
 from presentation.api.v1 import api_v1, realtime_router
-from presentation.middleware.audit import AuditMiddleware
+from presentation.middleware import AuditMiddleware, SecurityHeadersMiddleware
 
 
 limiter = Limiter(key_func=get_remote_address)
@@ -82,6 +82,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(AuditMiddleware)
 
     # Rate limiting

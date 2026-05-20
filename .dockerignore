@@ -1,0 +1,59 @@
+# Git
+.git/
+.gitignore
+.github/
+
+# Docs
+docs/
+*.md
+!README.md
+
+# Tests
+**/tests/
+**/__tests__/
+**/.pytest_cache/
+**/.coverage
+**/htmlcov/
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/.uv-cache/
+
+# Node
+**/node_modules/
+**/.next/
+**/.turbo/
+**/.pnpm-store/
+
+# IDE
+.vscode/
+.idea/
+.claude/
+
+# Secrets
+.env
+.env.*
+!.env.example
+config/secrets/*.secrets.env
+
+# Build artifacts
+**/dist/
+**/build/
+**/*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large fixtures
+tests/fixtures/sample_streams/*.mp4
+tests/fixtures/regression_set/*.jpg
+
+# Chat / temporary
+chatgpt/
+*.tmp
+*.bak
