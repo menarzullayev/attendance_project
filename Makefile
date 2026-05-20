@@ -87,6 +87,11 @@ test-detection-gpu: ## Step 1 (GPU mode — requires onnxruntime-gpu + CUDA whee
 		/home/nsn/Workspace/sammu/attendance_project/.venv/bin/python \
 		scripts/test_detection.py
 
+benchmark-models: ## Compare buffalo_s / buffalo_m / buffalo_l / antelopev2 on test_data/
+	@bash scripts/run_with_gpu.sh \
+		/home/nsn/Workspace/sammu/attendance_project/.venv/bin/python \
+		scripts/benchmark_models.py
+
 test-recognition: ## Step 2: Full recognition pipeline (Phase 2 — pending)
 	@echo "⚠ Step 2 (recognition) not yet wired. Run after test-detection."
 

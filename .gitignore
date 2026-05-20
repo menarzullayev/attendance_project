@@ -105,3 +105,4 @@ tests/fixtures/sample_streams/*.avi
 # Test data (real photos — privacy)
 test_data/workers/
 test_data/result/
+test_data/benchmark/
