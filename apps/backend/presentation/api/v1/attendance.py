@@ -1,4 +1,4 @@
-"""Attendance endpoints — today, events, stats."""
+"""Attendance endpoints — today, events, stats (auth-protected)."""
 
 from __future__ import annotations
 
@@ -11,14 +11,17 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from domain.entities import Role
 from infrastructure.db import RecognitionEventModel, get_db
+from presentation.middleware import CurrentUser, require_min_role
 
 router = APIRouter()
 
 
-class AttendanceEventOut(BaseModel):
-    """Recognition event response DTO."""
+# ─── DTOs ───
 
+
+class AttendanceEventOut(BaseModel):
     id: UUID
     user_id: int
     full_name: str
@@ -30,8 +33,6 @@ class AttendanceEventOut(BaseModel):
 
 
 class TodayPresenceItem(BaseModel):
-    """Per-user presence summary for today."""
-
     user_id: int
     full_name: str
     role: str
@@ -41,26 +42,26 @@ class TodayPresenceItem(BaseModel):
 
 
 class TodayPresenceResponse(BaseModel):
-    """Today's attendance grid."""
-
     date: date
     items: list[TodayPresenceItem]
     total_present: int
 
 
 class AttendanceEventsResponse(BaseModel):
-    """Paginated attendance events."""
-
     items: list[AttendanceEventOut]
     limit: int
     offset: int
 
 
+# ─── Endpoints ───
+
+
 @router.get("/today", response_model=TodayPresenceResponse)
 async def today(
     db: Annotated[AsyncSession, Depends(get_db)],
+    _user: Annotated[CurrentUser, Depends(require_min_role(Role.TEACHER))],
 ) -> TodayPresenceResponse:
-    """Today's distinct attendees with first/last seen times."""
+    """Today's distinct attendees with first/last seen times (teacher+ only)."""
     today_date = date.today()
     stmt = (
         select(
@@ -102,6 +103,7 @@ async def today(
 @router.get("/events", response_model=AttendanceEventsResponse)
 async def list_events(
     db: Annotated[AsyncSession, Depends(get_db)],
+    _user: Annotated[CurrentUser, Depends(require_min_role(Role.DEPT_HEAD))],
     user_id: int | None = None,
     camera_id: int | None = None,
     since: datetime | None = None,
@@ -109,7 +111,7 @@ async def list_events(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> AttendanceEventsResponse:
-    """Filterable, paginated event log."""
+    """Filterable, paginated event log (dept_head+ only)."""
     stmt = select(RecognitionEventModel)
     if user_id is not None:
         stmt = stmt.where(RecognitionEventModel.user_id == user_id)
