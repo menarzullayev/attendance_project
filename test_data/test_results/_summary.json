@@ -1,0 +1,3938 @@
+[
+  {
+    "model": "buffalo_s",
+    "description": "SCRFD-500MF",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 645,
+    "images_with_face": 55,
+    "images_no_face": 3,
+    "max_faces_in_image": 120,
+    "latency_ms": {
+      "min": 3.72,
+      "max": 779.01,
+      "avg": 75.91,
+      "median": 27.64
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 70,
+        "latency_ms": 452.1,
+        "min_conf": 0.505,
+        "max_conf": 0.881,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 119,
+        "latency_ms": 777.53,
+        "min_conf": 0.508,
+        "max_conf": 0.869,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 120,
+        "latency_ms": 779.01,
+        "min_conf": 0.502,
+        "max_conf": 0.826,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 11.48,
+        "min_conf": 0.838,
+        "max_conf": 0.838,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.58,
+        "min_conf": 0.865,
+        "max_conf": 0.865,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.51,
+        "min_conf": 0.779,
+        "max_conf": 0.779,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 11.33,
+        "min_conf": 0.769,
+        "max_conf": 0.769,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 11.32,
+        "min_conf": 0.763,
+        "max_conf": 0.763,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.64,
+        "min_conf": 0.683,
+        "max_conf": 0.683,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 1,
+        "latency_ms": 10.69,
+        "min_conf": 0.706,
+        "max_conf": 0.706,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.58,
+        "min_conf": 0.812,
+        "max_conf": 0.812,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 10.97,
+        "min_conf": 0.779,
+        "max_conf": 0.779,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 10.72,
+        "min_conf": 0.863,
+        "max_conf": 0.863,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 10.42,
+        "min_conf": 0.788,
+        "max_conf": 0.788,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 11.18,
+        "min_conf": 0.812,
+        "max_conf": 0.812,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 1,
+        "latency_ms": 11.51,
+        "min_conf": 0.81,
+        "max_conf": 0.81,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.54,
+        "min_conf": 0.707,
+        "max_conf": 0.707,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 10.56,
+        "min_conf": 0.829,
+        "max_conf": 0.829,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 10.43,
+        "min_conf": 0.772,
+        "max_conf": 0.772,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 1,
+        "latency_ms": 11.1,
+        "min_conf": 0.813,
+        "max_conf": 0.813,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 2,
+        "latency_ms": 17.23,
+        "min_conf": 0.54,
+        "max_conf": 0.711,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 10.63,
+        "min_conf": 0.8,
+        "max_conf": 0.8,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 10.62,
+        "min_conf": 0.837,
+        "max_conf": 0.837,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 10.89,
+        "min_conf": 0.796,
+        "max_conf": 0.796,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 5,
+        "latency_ms": 37.95,
+        "min_conf": 0.542,
+        "max_conf": 0.87,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 0,
+        "latency_ms": 4.3,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 0,
+        "latency_ms": 3.72,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 10.26,
+        "min_conf": 0.786,
+        "max_conf": 0.786,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 11.33,
+        "min_conf": 0.638,
+        "max_conf": 0.638,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 4.14,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 14,
+        "latency_ms": 98.85,
+        "min_conf": 0.58,
+        "max_conf": 0.91,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 108.51,
+        "min_conf": 0.811,
+        "max_conf": 0.906,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 124.78,
+        "min_conf": 0.729,
+        "max_conf": 0.866,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 67.6,
+        "min_conf": 0.791,
+        "max_conf": 0.889,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 68.24,
+        "min_conf": 0.746,
+        "max_conf": 0.873,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 92.93,
+        "min_conf": 0.77,
+        "max_conf": 0.877,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 321.16,
+        "min_conf": 0.726,
+        "max_conf": 0.913,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 61.44,
+        "min_conf": 0.827,
+        "max_conf": 0.893,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 10.45,
+        "min_conf": 0.781,
+        "max_conf": 0.781,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 67.85,
+        "min_conf": 0.759,
+        "max_conf": 0.86,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 68.43,
+        "min_conf": 0.709,
+        "max_conf": 0.898,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 68.13,
+        "min_conf": 0.786,
+        "max_conf": 0.907,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 74.24,
+        "min_conf": 0.799,
+        "max_conf": 0.856,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 12,
+        "latency_ms": 81.17,
+        "min_conf": 0.64,
+        "max_conf": 0.867,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 86.56,
+        "min_conf": 0.764,
+        "max_conf": 0.869,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 98.88,
+        "min_conf": 0.789,
+        "max_conf": 0.905,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 123.96,
+        "min_conf": 0.617,
+        "max_conf": 0.858,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 16.77,
+        "min_conf": 0.863,
+        "max_conf": 0.908,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 24.24,
+        "min_conf": 0.759,
+        "max_conf": 0.841,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 31.04,
+        "min_conf": 0.77,
+        "max_conf": 0.912,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 36.88,
+        "min_conf": 0.693,
+        "max_conf": 0.815,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 41.66,
+        "min_conf": 0.706,
+        "max_conf": 0.852,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 42.65,
+        "min_conf": 0.752,
+        "max_conf": 0.858,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 43.36,
+        "min_conf": 0.816,
+        "max_conf": 0.906,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 48.63,
+        "min_conf": 0.853,
+        "max_conf": 0.893,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 55.09,
+        "min_conf": 0.688,
+        "max_conf": 0.885,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 63.51,
+        "min_conf": 0.827,
+        "max_conf": 0.893,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 61.69,
+        "min_conf": 0.765,
+        "max_conf": 0.9,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  },
+  {
+    "model": "buffalo_m",
+    "description": "SCRFD-2.5G",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 650,
+    "images_with_face": 55,
+    "images_no_face": 3,
+    "max_faces_in_image": 122,
+    "latency_ms": {
+      "min": 4.33,
+      "max": 1144.88,
+      "avg": 110.16,
+      "median": 37.63
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 68,
+        "latency_ms": 641.57,
+        "min_conf": 0.542,
+        "max_conf": 0.9,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 122,
+        "latency_ms": 1144.88,
+        "min_conf": 0.519,
+        "max_conf": 0.89,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 120,
+        "latency_ms": 1123.3,
+        "min_conf": 0.502,
+        "max_conf": 0.82,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 14.03,
+        "min_conf": 0.847,
+        "max_conf": 0.847,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 13.75,
+        "min_conf": 0.813,
+        "max_conf": 0.813,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 14.56,
+        "min_conf": 0.793,
+        "max_conf": 0.793,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 14.26,
+        "min_conf": 0.811,
+        "max_conf": 0.811,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 14.04,
+        "min_conf": 0.795,
+        "max_conf": 0.795,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 13.99,
+        "min_conf": 0.725,
+        "max_conf": 0.725,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 2,
+        "latency_ms": 24.34,
+        "min_conf": 0.57,
+        "max_conf": 0.79,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 13.71,
+        "min_conf": 0.815,
+        "max_conf": 0.815,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 13.77,
+        "min_conf": 0.781,
+        "max_conf": 0.781,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 15.75,
+        "min_conf": 0.793,
+        "max_conf": 0.793,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 16.03,
+        "min_conf": 0.825,
+        "max_conf": 0.825,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 14.14,
+        "min_conf": 0.81,
+        "max_conf": 0.81,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 2,
+        "latency_ms": 23.56,
+        "min_conf": 0.601,
+        "max_conf": 0.835,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 14.16,
+        "min_conf": 0.805,
+        "max_conf": 0.805,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 13.81,
+        "min_conf": 0.879,
+        "max_conf": 0.879,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 14.03,
+        "min_conf": 0.823,
+        "max_conf": 0.823,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 1,
+        "latency_ms": 14.37,
+        "min_conf": 0.843,
+        "max_conf": 0.843,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 1,
+        "latency_ms": 14.16,
+        "min_conf": 0.799,
+        "max_conf": 0.799,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 14.02,
+        "min_conf": 0.839,
+        "max_conf": 0.839,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 14.44,
+        "min_conf": 0.833,
+        "max_conf": 0.833,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 14.43,
+        "min_conf": 0.85,
+        "max_conf": 0.85,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 8,
+        "latency_ms": 81.62,
+        "min_conf": 0.583,
+        "max_conf": 0.894,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 0,
+        "latency_ms": 4.86,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 0,
+        "latency_ms": 4.33,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 14.42,
+        "min_conf": 0.795,
+        "max_conf": 0.795,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 14.2,
+        "min_conf": 0.707,
+        "max_conf": 0.707,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 4.63,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 14,
+        "latency_ms": 142.17,
+        "min_conf": 0.519,
+        "max_conf": 0.906,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 161.91,
+        "min_conf": 0.834,
+        "max_conf": 0.915,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 176.87,
+        "min_conf": 0.803,
+        "max_conf": 0.889,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 100.19,
+        "min_conf": 0.855,
+        "max_conf": 0.898,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 100.17,
+        "min_conf": 0.793,
+        "max_conf": 0.892,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 136.27,
+        "min_conf": 0.79,
+        "max_conf": 0.893,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 473.8,
+        "min_conf": 0.768,
+        "max_conf": 0.906,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 88.49,
+        "min_conf": 0.856,
+        "max_conf": 0.914,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 14.0,
+        "min_conf": 0.783,
+        "max_conf": 0.783,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 97.92,
+        "min_conf": 0.792,
+        "max_conf": 0.888,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 97.72,
+        "min_conf": 0.788,
+        "max_conf": 0.913,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 97.77,
+        "min_conf": 0.847,
+        "max_conf": 0.917,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 106.87,
+        "min_conf": 0.793,
+        "max_conf": 0.878,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 12,
+        "latency_ms": 116.17,
+        "min_conf": 0.711,
+        "max_conf": 0.883,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 125.82,
+        "min_conf": 0.778,
+        "max_conf": 0.894,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 147.29,
+        "min_conf": 0.799,
+        "max_conf": 0.9,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 182.8,
+        "min_conf": 0.641,
+        "max_conf": 0.882,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 24.69,
+        "min_conf": 0.836,
+        "max_conf": 0.897,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 32.58,
+        "min_conf": 0.795,
+        "max_conf": 0.831,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 42.68,
+        "min_conf": 0.753,
+        "max_conf": 0.899,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 52.86,
+        "min_conf": 0.694,
+        "max_conf": 0.813,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 61.41,
+        "min_conf": 0.683,
+        "max_conf": 0.858,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 61.44,
+        "min_conf": 0.829,
+        "max_conf": 0.865,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 62.53,
+        "min_conf": 0.833,
+        "max_conf": 0.916,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 70.52,
+        "min_conf": 0.839,
+        "max_conf": 0.901,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 80.8,
+        "min_conf": 0.748,
+        "max_conf": 0.899,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 90.82,
+        "min_conf": 0.856,
+        "max_conf": 0.914,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 89.34,
+        "min_conf": 0.81,
+        "max_conf": 0.909,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  },
+  {
+    "model": "buffalo_l",
+    "description": "SCRFD-10G (current production)",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 670,
+    "images_with_face": 55,
+    "images_no_face": 3,
+    "max_faces_in_image": 136,
+    "latency_ms": {
+      "min": 6.38,
+      "max": 1291.98,
+      "avg": 116.99,
+      "median": 40.16
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 67,
+        "latency_ms": 646.18,
+        "min_conf": 0.576,
+        "max_conf": 0.904,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 125,
+        "latency_ms": 1179.06,
+        "min_conf": 0.503,
+        "max_conf": 0.904,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 136,
+        "latency_ms": 1291.98,
+        "min_conf": 0.501,
+        "max_conf": 0.847,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.35,
+        "min_conf": 0.845,
+        "max_conf": 0.845,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.02,
+        "min_conf": 0.848,
+        "max_conf": 0.848,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.99,
+        "min_conf": 0.831,
+        "max_conf": 0.831,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.08,
+        "min_conf": 0.811,
+        "max_conf": 0.811,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 15.92,
+        "min_conf": 0.858,
+        "max_conf": 0.858,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.24,
+        "min_conf": 0.796,
+        "max_conf": 0.796,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 2,
+        "latency_ms": 25.83,
+        "min_conf": 0.759,
+        "max_conf": 0.822,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.36,
+        "min_conf": 0.839,
+        "max_conf": 0.839,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 16.51,
+        "min_conf": 0.82,
+        "max_conf": 0.82,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 16.27,
+        "min_conf": 0.857,
+        "max_conf": 0.857,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 16.1,
+        "min_conf": 0.833,
+        "max_conf": 0.833,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 16.41,
+        "min_conf": 0.811,
+        "max_conf": 0.811,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 2,
+        "latency_ms": 26.41,
+        "min_conf": 0.736,
+        "max_conf": 0.815,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.96,
+        "min_conf": 0.865,
+        "max_conf": 0.865,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 16.38,
+        "min_conf": 0.861,
+        "max_conf": 0.861,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 16.58,
+        "min_conf": 0.847,
+        "max_conf": 0.847,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 2,
+        "latency_ms": 25.34,
+        "min_conf": 0.576,
+        "max_conf": 0.861,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 1,
+        "latency_ms": 16.73,
+        "min_conf": 0.842,
+        "max_conf": 0.842,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 16.45,
+        "min_conf": 0.876,
+        "max_conf": 0.876,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 16.11,
+        "min_conf": 0.883,
+        "max_conf": 0.883,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 16.32,
+        "min_conf": 0.882,
+        "max_conf": 0.882,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 9,
+        "latency_ms": 93.94,
+        "min_conf": 0.618,
+        "max_conf": 0.916,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 0,
+        "latency_ms": 6.82,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 0,
+        "latency_ms": 6.38,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 15.85,
+        "min_conf": 0.812,
+        "max_conf": 0.812,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 15.85,
+        "min_conf": 0.705,
+        "max_conf": 0.705,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 7.14,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 14,
+        "latency_ms": 141.65,
+        "min_conf": 0.526,
+        "max_conf": 0.919,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 160.24,
+        "min_conf": 0.843,
+        "max_conf": 0.93,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 181.66,
+        "min_conf": 0.837,
+        "max_conf": 0.898,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 103.41,
+        "min_conf": 0.895,
+        "max_conf": 0.935,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 103.95,
+        "min_conf": 0.801,
+        "max_conf": 0.911,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 154.0,
+        "min_conf": 0.817,
+        "max_conf": 0.927,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 492.77,
+        "min_conf": 0.811,
+        "max_conf": 0.936,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 95.23,
+        "min_conf": 0.87,
+        "max_conf": 0.907,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 16.57,
+        "min_conf": 0.818,
+        "max_conf": 0.818,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 106.54,
+        "min_conf": 0.798,
+        "max_conf": 0.918,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 102.17,
+        "min_conf": 0.837,
+        "max_conf": 0.924,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 101.58,
+        "min_conf": 0.863,
+        "max_conf": 0.922,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 112.0,
+        "min_conf": 0.822,
+        "max_conf": 0.89,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 12,
+        "latency_ms": 119.8,
+        "min_conf": 0.827,
+        "max_conf": 0.906,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 129.96,
+        "min_conf": 0.816,
+        "max_conf": 0.899,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 151.54,
+        "min_conf": 0.851,
+        "max_conf": 0.917,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 184.55,
+        "min_conf": 0.732,
+        "max_conf": 0.897,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 26.77,
+        "min_conf": 0.854,
+        "max_conf": 0.899,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 35.52,
+        "min_conf": 0.817,
+        "max_conf": 0.9,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 44.8,
+        "min_conf": 0.807,
+        "max_conf": 0.901,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 54.5,
+        "min_conf": 0.708,
+        "max_conf": 0.865,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 62.75,
+        "min_conf": 0.761,
+        "max_conf": 0.899,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 63.16,
+        "min_conf": 0.85,
+        "max_conf": 0.884,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 64.9,
+        "min_conf": 0.879,
+        "max_conf": 0.911,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 72.67,
+        "min_conf": 0.887,
+        "max_conf": 0.917,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 83.07,
+        "min_conf": 0.781,
+        "max_conf": 0.912,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 92.61,
+        "min_conf": 0.87,
+        "max_conf": 0.907,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 91.44,
+        "min_conf": 0.834,
+        "max_conf": 0.909,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  },
+  {
+    "model": "antelopev2",
+    "description": "SCRFD-10G + ArcFace-R100",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 670,
+    "images_with_face": 55,
+    "images_no_face": 3,
+    "max_faces_in_image": 136,
+    "latency_ms": {
+      "min": 6.43,
+      "max": 1655.06,
+      "avg": 148.52,
+      "median": 50.0
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 67,
+        "latency_ms": 819.75,
+        "min_conf": 0.576,
+        "max_conf": 0.904,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 125,
+        "latency_ms": 1525.08,
+        "min_conf": 0.503,
+        "max_conf": 0.904,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 136,
+        "latency_ms": 1655.06,
+        "min_conf": 0.501,
+        "max_conf": 0.847,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.64,
+        "min_conf": 0.845,
+        "max_conf": 0.845,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.42,
+        "min_conf": 0.848,
+        "max_conf": 0.848,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.29,
+        "min_conf": 0.831,
+        "max_conf": 0.831,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.12,
+        "min_conf": 0.811,
+        "max_conf": 0.811,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.26,
+        "min_conf": 0.858,
+        "max_conf": 0.858,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.74,
+        "min_conf": 0.796,
+        "max_conf": 0.796,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 2,
+        "latency_ms": 32.17,
+        "min_conf": 0.759,
+        "max_conf": 0.822,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.41,
+        "min_conf": 0.839,
+        "max_conf": 0.839,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 19.29,
+        "min_conf": 0.82,
+        "max_conf": 0.82,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 19.26,
+        "min_conf": 0.857,
+        "max_conf": 0.857,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 19.63,
+        "min_conf": 0.833,
+        "max_conf": 0.833,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 20.25,
+        "min_conf": 0.811,
+        "max_conf": 0.811,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 2,
+        "latency_ms": 31.14,
+        "min_conf": 0.736,
+        "max_conf": 0.815,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.54,
+        "min_conf": 0.865,
+        "max_conf": 0.865,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 19.35,
+        "min_conf": 0.861,
+        "max_conf": 0.861,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 19.07,
+        "min_conf": 0.847,
+        "max_conf": 0.847,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 2,
+        "latency_ms": 32.39,
+        "min_conf": 0.576,
+        "max_conf": 0.861,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 1,
+        "latency_ms": 18.74,
+        "min_conf": 0.842,
+        "max_conf": 0.842,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 19.65,
+        "min_conf": 0.876,
+        "max_conf": 0.876,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 19.52,
+        "min_conf": 0.883,
+        "max_conf": 0.883,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 20.32,
+        "min_conf": 0.882,
+        "max_conf": 0.882,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 9,
+        "latency_ms": 117.53,
+        "min_conf": 0.618,
+        "max_conf": 0.916,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 0,
+        "latency_ms": 6.95,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 0,
+        "latency_ms": 6.43,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 18.52,
+        "min_conf": 0.812,
+        "max_conf": 0.812,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 19.72,
+        "min_conf": 0.705,
+        "max_conf": 0.705,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 6.51,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 14,
+        "latency_ms": 187.03,
+        "min_conf": 0.526,
+        "max_conf": 0.919,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 209.6,
+        "min_conf": 0.843,
+        "max_conf": 0.93,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 229.63,
+        "min_conf": 0.837,
+        "max_conf": 0.898,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 128.65,
+        "min_conf": 0.895,
+        "max_conf": 0.935,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 130.67,
+        "min_conf": 0.801,
+        "max_conf": 0.911,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 181.0,
+        "min_conf": 0.817,
+        "max_conf": 0.927,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 622.56,
+        "min_conf": 0.811,
+        "max_conf": 0.936,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 116.89,
+        "min_conf": 0.87,
+        "max_conf": 0.907,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 18.87,
+        "min_conf": 0.818,
+        "max_conf": 0.818,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 130.03,
+        "min_conf": 0.798,
+        "max_conf": 0.918,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 130.33,
+        "min_conf": 0.837,
+        "max_conf": 0.924,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 127.59,
+        "min_conf": 0.863,
+        "max_conf": 0.922,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 144.74,
+        "min_conf": 0.822,
+        "max_conf": 0.89,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 12,
+        "latency_ms": 154.87,
+        "min_conf": 0.827,
+        "max_conf": 0.906,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 165.46,
+        "min_conf": 0.816,
+        "max_conf": 0.899,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 193.32,
+        "min_conf": 0.851,
+        "max_conf": 0.917,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 240.11,
+        "min_conf": 0.732,
+        "max_conf": 0.897,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 31.26,
+        "min_conf": 0.854,
+        "max_conf": 0.899,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 43.84,
+        "min_conf": 0.817,
+        "max_conf": 0.9,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 56.16,
+        "min_conf": 0.807,
+        "max_conf": 0.901,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 67.65,
+        "min_conf": 0.708,
+        "max_conf": 0.865,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 80.49,
+        "min_conf": 0.761,
+        "max_conf": 0.899,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 80.55,
+        "min_conf": 0.85,
+        "max_conf": 0.884,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 82.81,
+        "min_conf": 0.879,
+        "max_conf": 0.911,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 92.69,
+        "min_conf": 0.887,
+        "max_conf": 0.917,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 106.35,
+        "min_conf": 0.781,
+        "max_conf": 0.912,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 116.53,
+        "min_conf": 0.87,
+        "max_conf": 0.907,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 122.66,
+        "min_conf": 0.834,
+        "max_conf": 0.909,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  },
+  {
+    "model": "yolov11n-face",
+    "description": "YOLOv11n-face (lightweight 10MB)",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 688,
+    "images_with_face": 57,
+    "images_no_face": 1,
+    "max_faces_in_image": 152,
+    "latency_ms": {
+      "min": 4.65,
+      "max": 8.24,
+      "avg": 5.52,
+      "median": 5.39
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 67,
+        "latency_ms": 7.22,
+        "min_conf": 0.27,
+        "max_conf": 0.851,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 126,
+        "latency_ms": 7.14,
+        "min_conf": 0.445,
+        "max_conf": 0.839,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 152,
+        "latency_ms": 8.24,
+        "min_conf": 0.25,
+        "max_conf": 0.822,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.46,
+        "min_conf": 0.774,
+        "max_conf": 0.774,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.03,
+        "min_conf": 0.822,
+        "max_conf": 0.822,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 4.93,
+        "min_conf": 0.814,
+        "max_conf": 0.814,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 4.91,
+        "min_conf": 0.805,
+        "max_conf": 0.805,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 4.91,
+        "min_conf": 0.781,
+        "max_conf": 0.781,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.56,
+        "min_conf": 0.702,
+        "max_conf": 0.702,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 2,
+        "latency_ms": 5.26,
+        "min_conf": 0.639,
+        "max_conf": 0.772,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.1,
+        "min_conf": 0.808,
+        "max_conf": 0.808,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 5.0,
+        "min_conf": 0.755,
+        "max_conf": 0.755,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 5.37,
+        "min_conf": 0.83,
+        "max_conf": 0.83,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 5.05,
+        "min_conf": 0.812,
+        "max_conf": 0.812,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 5.66,
+        "min_conf": 0.794,
+        "max_conf": 0.794,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 2,
+        "latency_ms": 5.79,
+        "min_conf": 0.689,
+        "max_conf": 0.816,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.55,
+        "min_conf": 0.776,
+        "max_conf": 0.776,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 5.14,
+        "min_conf": 0.821,
+        "max_conf": 0.821,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 4.99,
+        "min_conf": 0.795,
+        "max_conf": 0.795,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 1,
+        "latency_ms": 4.87,
+        "min_conf": 0.836,
+        "max_conf": 0.836,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 1,
+        "latency_ms": 5.29,
+        "min_conf": 0.785,
+        "max_conf": 0.785,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 5.4,
+        "min_conf": 0.816,
+        "max_conf": 0.816,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 5.79,
+        "min_conf": 0.807,
+        "max_conf": 0.807,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 5.06,
+        "min_conf": 0.814,
+        "max_conf": 0.814,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 8,
+        "latency_ms": 5.75,
+        "min_conf": 0.748,
+        "max_conf": 0.855,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 1,
+        "latency_ms": 5.41,
+        "min_conf": 0.845,
+        "max_conf": 0.845,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 1,
+        "latency_ms": 5.21,
+        "min_conf": 0.548,
+        "max_conf": 0.548,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 4.96,
+        "min_conf": 0.899,
+        "max_conf": 0.899,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 4.65,
+        "min_conf": 0.866,
+        "max_conf": 0.866,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 5.43,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 15,
+        "latency_ms": 6.45,
+        "min_conf": 0.742,
+        "max_conf": 0.87,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 6.04,
+        "min_conf": 0.787,
+        "max_conf": 0.861,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 6.74,
+        "min_conf": 0.809,
+        "max_conf": 0.835,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 5.86,
+        "min_conf": 0.796,
+        "max_conf": 0.847,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 5.61,
+        "min_conf": 0.784,
+        "max_conf": 0.844,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 5.58,
+        "min_conf": 0.789,
+        "max_conf": 0.854,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 6.1,
+        "min_conf": 0.793,
+        "max_conf": 0.845,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 5.43,
+        "min_conf": 0.802,
+        "max_conf": 0.849,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 4.78,
+        "min_conf": 0.858,
+        "max_conf": 0.858,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 5.2,
+        "min_conf": 0.816,
+        "max_conf": 0.868,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 5.05,
+        "min_conf": 0.787,
+        "max_conf": 0.861,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 5.19,
+        "min_conf": 0.795,
+        "max_conf": 0.859,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 5.38,
+        "min_conf": 0.788,
+        "max_conf": 0.837,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 12,
+        "latency_ms": 5.15,
+        "min_conf": 0.792,
+        "max_conf": 0.835,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 5.95,
+        "min_conf": 0.778,
+        "max_conf": 0.831,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 5.47,
+        "min_conf": 0.816,
+        "max_conf": 0.863,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 5.73,
+        "min_conf": 0.721,
+        "max_conf": 0.847,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 5.24,
+        "min_conf": 0.858,
+        "max_conf": 0.86,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 5.25,
+        "min_conf": 0.854,
+        "max_conf": 0.866,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 5.97,
+        "min_conf": 0.841,
+        "max_conf": 0.858,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 5.35,
+        "min_conf": 0.848,
+        "max_conf": 0.892,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 5.07,
+        "min_conf": 0.847,
+        "max_conf": 0.878,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 5.22,
+        "min_conf": 0.832,
+        "max_conf": 0.856,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 6.82,
+        "min_conf": 0.821,
+        "max_conf": 0.858,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 5.51,
+        "min_conf": 0.843,
+        "max_conf": 0.872,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 5.44,
+        "min_conf": 0.838,
+        "max_conf": 0.866,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 5.2,
+        "min_conf": 0.802,
+        "max_conf": 0.849,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 5.42,
+        "min_conf": 0.817,
+        "max_conf": 0.856,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  },
+  {
+    "model": "scrfd_34g_gnkps",
+    "description": "SCRFD-34G + keypoints (39MB, immich-app)",
+    "loaded": true,
+    "total_images": 58,
+    "total_faces": 689,
+    "images_with_face": 57,
+    "images_no_face": 1,
+    "max_faces_in_image": 151,
+    "latency_ms": {
+      "min": 20.31,
+      "max": 24.05,
+      "avg": 21.73,
+      "median": 21.67
+    },
+    "per_image": [
+      {
+        "file": "30+people.jpg",
+        "faces": 65,
+        "latency_ms": 23.84,
+        "min_conf": 0.631,
+        "max_conf": 0.908,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "50+people.webp",
+        "faces": 127,
+        "latency_ms": 24.05,
+        "min_conf": 0.515,
+        "max_conf": 0.909,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "60+people.jpg",
+        "faces": 151,
+        "latency_ms": 23.6,
+        "min_conf": 0.44,
+        "max_conf": 0.846,
+        "image_size": [
+          4800,
+          2400
+        ]
+      },
+      {
+        "file": "Ilhom_01.jpg",
+        "faces": 1,
+        "latency_ms": 22.24,
+        "min_conf": 0.824,
+        "max_conf": 0.824,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jamshid_01.jpg",
+        "faces": 1,
+        "latency_ms": 21.93,
+        "min_conf": 0.828,
+        "max_conf": 0.828,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Jasur_01.jpg",
+        "faces": 1,
+        "latency_ms": 22.35,
+        "min_conf": 0.846,
+        "max_conf": 0.846,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Laylo_01.jpg",
+        "faces": 1,
+        "latency_ms": 22.5,
+        "min_conf": 0.857,
+        "max_conf": 0.857,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Madina_01.jpg",
+        "faces": 1,
+        "latency_ms": 23.69,
+        "min_conf": 0.851,
+        "max_conf": 0.851,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_01.jpg",
+        "faces": 1,
+        "latency_ms": 23.33,
+        "min_conf": 0.786,
+        "max_conf": 0.786,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Mansurbek_02.jpg",
+        "faces": 2,
+        "latency_ms": 23.59,
+        "min_conf": 0.777,
+        "max_conf": 0.795,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_01.jpg",
+        "faces": 1,
+        "latency_ms": 22.89,
+        "min_conf": 0.857,
+        "max_conf": 0.857,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_02.jpg",
+        "faces": 1,
+        "latency_ms": 21.4,
+        "min_conf": 0.796,
+        "max_conf": 0.796,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_03.jpg",
+        "faces": 1,
+        "latency_ms": 20.93,
+        "min_conf": 0.871,
+        "max_conf": 0.871,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_04.jpg",
+        "faces": 1,
+        "latency_ms": 20.73,
+        "min_conf": 0.864,
+        "max_conf": 0.864,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_05.jpg",
+        "faces": 1,
+        "latency_ms": 20.76,
+        "min_conf": 0.847,
+        "max_conf": 0.847,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Saidakbar_06.jpg",
+        "faces": 2,
+        "latency_ms": 20.35,
+        "min_conf": 0.67,
+        "max_conf": 0.852,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Shaxzod_01.jpg",
+        "faces": 1,
+        "latency_ms": 20.9,
+        "min_conf": 0.88,
+        "max_conf": 0.88,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_01.jpg",
+        "faces": 1,
+        "latency_ms": 21.88,
+        "min_conf": 0.909,
+        "max_conf": 0.909,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_02.jpg",
+        "faces": 1,
+        "latency_ms": 21.02,
+        "min_conf": 0.871,
+        "max_conf": 0.871,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_03.jpg",
+        "faces": 3,
+        "latency_ms": 21.83,
+        "min_conf": 0.541,
+        "max_conf": 0.888,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_04.jpg",
+        "faces": 1,
+        "latency_ms": 20.64,
+        "min_conf": 0.863,
+        "max_conf": 0.863,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_05.jpg",
+        "faces": 1,
+        "latency_ms": 20.31,
+        "min_conf": 0.885,
+        "max_conf": 0.885,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_06.jpg",
+        "faces": 1,
+        "latency_ms": 20.82,
+        "min_conf": 0.883,
+        "max_conf": 0.883,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "Sirojiddin_07.jpg",
+        "faces": 1,
+        "latency_ms": 20.59,
+        "min_conf": 0.862,
+        "max_conf": 0.862,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "circle-9.JPG",
+        "faces": 9,
+        "latency_ms": 21.87,
+        "min_conf": 0.755,
+        "max_conf": 0.884,
+        "image_size": [
+          3333,
+          5000
+        ]
+      },
+      {
+        "file": "employee_ref.jpg",
+        "faces": 1,
+        "latency_ms": 21.64,
+        "min_conf": 0.612,
+        "max_conf": 0.612,
+        "image_size": [
+          414,
+          414
+        ]
+      },
+      {
+        "file": "face_clear.jpg",
+        "faces": 1,
+        "latency_ms": 20.44,
+        "min_conf": 0.593,
+        "max_conf": 0.593,
+        "image_size": [
+          302,
+          302
+        ]
+      },
+      {
+        "file": "face_far.jpg",
+        "faces": 1,
+        "latency_ms": 20.32,
+        "min_conf": 0.829,
+        "max_conf": 0.829,
+        "image_size": [
+          500,
+          500
+        ]
+      },
+      {
+        "file": "face_side.jpg",
+        "faces": 1,
+        "latency_ms": 21.57,
+        "min_conf": 0.696,
+        "max_conf": 0.696,
+        "image_size": [
+          540,
+          360
+        ]
+      },
+      {
+        "file": "no_face.jpg",
+        "faces": 0,
+        "latency_ms": 20.61,
+        "min_conf": null,
+        "max_conf": null,
+        "image_size": [
+          1388,
+          980
+        ]
+      },
+      {
+        "file": "people-13.jpg",
+        "faces": 14,
+        "latency_ms": 22.61,
+        "min_conf": 0.496,
+        "max_conf": 0.91,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-16.jpg",
+        "faces": 16,
+        "latency_ms": 21.74,
+        "min_conf": 0.79,
+        "max_conf": 0.903,
+        "image_size": [
+          6000,
+          4000
+        ]
+      },
+      {
+        "file": "people-18.webp",
+        "faces": 18,
+        "latency_ms": 21.12,
+        "min_conf": 0.838,
+        "max_conf": 0.91,
+        "image_size": [
+          1080,
+          719
+        ]
+      },
+      {
+        "file": "people10.jpg",
+        "faces": 10,
+        "latency_ms": 23.74,
+        "min_conf": 0.864,
+        "max_conf": 0.924,
+        "image_size": [
+          1440,
+          990
+        ]
+      },
+      {
+        "file": "people10_2.jpg",
+        "faces": 10,
+        "latency_ms": 22.59,
+        "min_conf": 0.822,
+        "max_conf": 0.913,
+        "image_size": [
+          1877,
+          1877
+        ]
+      },
+      {
+        "file": "people14.jpg",
+        "faces": 14,
+        "latency_ms": 21.99,
+        "min_conf": 0.834,
+        "max_conf": 0.921,
+        "image_size": [
+          612,
+          316
+        ]
+      },
+      {
+        "file": "people50.jpg",
+        "faces": 50,
+        "latency_ms": 22.84,
+        "min_conf": 0.738,
+        "max_conf": 0.927,
+        "image_size": [
+          1500,
+          850
+        ]
+      },
+      {
+        "file": "people9.jpg",
+        "faces": 9,
+        "latency_ms": 21.8,
+        "min_conf": 0.878,
+        "max_conf": 0.921,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_1.jpg",
+        "faces": 1,
+        "latency_ms": 20.78,
+        "min_conf": 0.768,
+        "max_conf": 0.768,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10.jpg",
+        "faces": 10,
+        "latency_ms": 21.17,
+        "min_conf": 0.768,
+        "max_conf": 0.895,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_10_2.jpg",
+        "faces": 10,
+        "latency_ms": 20.82,
+        "min_conf": 0.795,
+        "max_conf": 0.906,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_10_3.jpg",
+        "faces": 10,
+        "latency_ms": 21.35,
+        "min_conf": 0.803,
+        "max_conf": 0.906,
+        "image_size": [
+          643,
+          360
+        ]
+      },
+      {
+        "file": "people_11.jpg",
+        "faces": 11,
+        "latency_ms": 22.65,
+        "min_conf": 0.848,
+        "max_conf": 0.916,
+        "image_size": [
+          740,
+          245
+        ]
+      },
+      {
+        "file": "people_12.jpg",
+        "faces": 13,
+        "latency_ms": 22.52,
+        "min_conf": 0.646,
+        "max_conf": 0.915,
+        "image_size": [
+          847,
+          484
+        ]
+      },
+      {
+        "file": "people_13.jpg",
+        "faces": 13,
+        "latency_ms": 21.94,
+        "min_conf": 0.86,
+        "max_conf": 0.907,
+        "image_size": [
+          1240,
+          930
+        ]
+      },
+      {
+        "file": "people_15.jpg",
+        "faces": 15,
+        "latency_ms": 20.79,
+        "min_conf": 0.862,
+        "max_conf": 0.922,
+        "image_size": [
+          740,
+          493
+        ]
+      },
+      {
+        "file": "people_19.jpg",
+        "faces": 19,
+        "latency_ms": 21.72,
+        "min_conf": 0.816,
+        "max_conf": 0.905,
+        "image_size": [
+          1024,
+          615
+        ]
+      },
+      {
+        "file": "people_2.jpg",
+        "faces": 2,
+        "latency_ms": 20.73,
+        "min_conf": 0.878,
+        "max_conf": 0.907,
+        "image_size": [
+          1000,
+          667
+        ]
+      },
+      {
+        "file": "people_3.jpg",
+        "faces": 3,
+        "latency_ms": 21.04,
+        "min_conf": 0.782,
+        "max_conf": 0.851,
+        "image_size": [
+          1280,
+          720
+        ]
+      },
+      {
+        "file": "people_4.jpg",
+        "faces": 4,
+        "latency_ms": 22.06,
+        "min_conf": 0.797,
+        "max_conf": 0.901,
+        "image_size": [
+          1250,
+          834
+        ]
+      },
+      {
+        "file": "people_5.jpg",
+        "faces": 5,
+        "latency_ms": 20.8,
+        "min_conf": 0.778,
+        "max_conf": 0.835,
+        "image_size": [
+          700,
+          525
+        ]
+      },
+      {
+        "file": "people_6.jpg",
+        "faces": 6,
+        "latency_ms": 20.52,
+        "min_conf": 0.761,
+        "max_conf": 0.868,
+        "image_size": [
+          1024,
+          683
+        ]
+      },
+      {
+        "file": "people_6_2.jpg",
+        "faces": 6,
+        "latency_ms": 21.49,
+        "min_conf": 0.825,
+        "max_conf": 0.872,
+        "image_size": [
+          626,
+          392
+        ]
+      },
+      {
+        "file": "people_6_3.jpg",
+        "faces": 6,
+        "latency_ms": 21.96,
+        "min_conf": 0.872,
+        "max_conf": 0.909,
+        "image_size": [
+          5760,
+          3840
+        ]
+      },
+      {
+        "file": "people_7.jpg",
+        "faces": 7,
+        "latency_ms": 21.66,
+        "min_conf": 0.862,
+        "max_conf": 0.908,
+        "image_size": [
+          771,
+          360
+        ]
+      },
+      {
+        "file": "people_8.jpg",
+        "faces": 8,
+        "latency_ms": 21.68,
+        "min_conf": 0.762,
+        "max_conf": 0.909,
+        "image_size": [
+          1170,
+          987
+        ]
+      },
+      {
+        "file": "people_9.jpg",
+        "faces": 9,
+        "latency_ms": 22.0,
+        "min_conf": 0.878,
+        "max_conf": 0.921,
+        "image_size": [
+          626,
+          372
+        ]
+      },
+      {
+        "file": "people_9_2.jpg",
+        "faces": 9,
+        "latency_ms": 21.63,
+        "min_conf": 0.794,
+        "max_conf": 0.908,
+        "image_size": [
+          626,
+          626
+        ]
+      }
+    ]
+  }
+]

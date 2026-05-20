@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<title>SAS Detection Comparison</title>
+<style>
+body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f5f5f7; }
+h1 { font-size: 28px; margin: 0 0 20px 0; }
+.image-row { background: white; padding: 16px; margin-bottom: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.image-row h3 { margin: 0 0 12px 0; font-size: 18px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.cell { text-align: center; }
+.cell img { max-width: 100%; max-height: 400px; border: 1px solid #ddd; border-radius: 8px; }
+.cell .label { font-size: 13px; color: #555; margin-top: 6px; font-family: monospace; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+th, td { padding: 8px 12px; border-bottom: 1px solid #ddd; text-align: left; font-size: 13px; }
+th { background: #fafafa; font-weight: 600; }
+.no-face { color: #999; font-style: italic; }
+</style></head><body>
+<h1>SAS Face Detection — 6 Models Comparison</h1>
+<table>
+<tr><th>Model</th><th>Total faces</th><th>Img with face</th><th>Img no face</th><th>Max faces</th><th>Avg ms</th></tr>
+<tr><td><b>buffalo_s</b></td><td>645</td><td>55/58</td><td>3</td><td>120</td><td>75.9</td></tr>
+<tr><td><b>buffalo_m</b></td><td>650</td><td>55/58</td><td>3</td><td>122</td><td>110.2</td></tr>
+<tr><td><b>buffalo_l</b></td><td>670</td><td>55/58</td><td>3</td><td>136</td><td>117.0</td></tr>
+<tr><td><b>antelopev2</b></td><td>670</td><td>55/58</td><td>3</td><td>136</td><td>148.5</td></tr>
+<tr><td><b>yolov11n-face</b></td><td>688</td><td>57/58</td><td>1</td><td>152</td><td>5.5</td></tr>
+<tr><td><b>scrfd_34g_gnkps</b></td><td>689</td><td>57/58</td><td>1</td><td>151</td><td>21.7</td></tr>
+</table>
+<div class='image-row'>
+<h3>30+people.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/30+people_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>70 face(s)</span> · 452.1ms</div></div>
+<div class='cell'><img src='buffalo_m/30+people_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>68 face(s)</span> · 641.6ms</div></div>
+<div class='cell'><img src='buffalo_l/30+people_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>67 face(s)</span> · 646.2ms</div></div>
+<div class='cell'><img src='antelopev2/30+people_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>67 face(s)</span> · 819.8ms</div></div>
+<div class='cell'><img src='yolov11n-face/30+people_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>67 face(s)</span> · 7.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/30+people_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>65 face(s)</span> · 23.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>50+people.webp</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/50+people_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>119 face(s)</span> · 777.5ms</div></div>
+<div class='cell'><img src='buffalo_m/50+people_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>122 face(s)</span> · 1144.9ms</div></div>
+<div class='cell'><img src='buffalo_l/50+people_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>125 face(s)</span> · 1179.1ms</div></div>
+<div class='cell'><img src='antelopev2/50+people_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>125 face(s)</span> · 1525.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/50+people_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>126 face(s)</span> · 7.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/50+people_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>127 face(s)</span> · 24.1ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>60+people.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/60+people_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>120 face(s)</span> · 779.0ms</div></div>
+<div class='cell'><img src='buffalo_m/60+people_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>120 face(s)</span> · 1123.3ms</div></div>
+<div class='cell'><img src='buffalo_l/60+people_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>136 face(s)</span> · 1292.0ms</div></div>
+<div class='cell'><img src='antelopev2/60+people_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>136 face(s)</span> · 1655.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/60+people_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>152 face(s)</span> · 8.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/60+people_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>151 face(s)</span> · 23.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Ilhom_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Ilhom_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.5ms</div></div>
+<div class='cell'><img src='buffalo_m/Ilhom_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Ilhom_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.4ms</div></div>
+<div class='cell'><img src='antelopev2/Ilhom_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/Ilhom_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.5ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Ilhom_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 22.2ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Jamshid_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Jamshid_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Jamshid_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 13.8ms</div></div>
+<div class='cell'><img src='buffalo_l/Jamshid_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.0ms</div></div>
+<div class='cell'><img src='antelopev2/Jamshid_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.4ms</div></div>
+<div class='cell'><img src='yolov11n-face/Jamshid_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Jamshid_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Jasur_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Jasur_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.5ms</div></div>
+<div class='cell'><img src='buffalo_m/Jasur_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.6ms</div></div>
+<div class='cell'><img src='buffalo_l/Jasur_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 17.0ms</div></div>
+<div class='cell'><img src='antelopev2/Jasur_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/Jasur_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.9ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Jasur_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 22.4ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Laylo_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Laylo_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.3ms</div></div>
+<div class='cell'><img src='buffalo_m/Laylo_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.3ms</div></div>
+<div class='cell'><img src='buffalo_l/Laylo_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.1ms</div></div>
+<div class='cell'><img src='antelopev2/Laylo_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/Laylo_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.9ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Laylo_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 22.5ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Madina_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Madina_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.3ms</div></div>
+<div class='cell'><img src='buffalo_m/Madina_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Madina_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 15.9ms</div></div>
+<div class='cell'><img src='antelopev2/Madina_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/Madina_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.9ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Madina_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 23.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Mansurbek_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Mansurbek_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Mansurbek_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Mansurbek_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.2ms</div></div>
+<div class='cell'><img src='antelopev2/Mansurbek_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/Mansurbek_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.6ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Mansurbek_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 23.3ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Mansurbek_02.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Mansurbek_02_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.7ms</div></div>
+<div class='cell'><img src='buffalo_m/Mansurbek_02_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>2 face(s)</span> · 24.3ms</div></div>
+<div class='cell'><img src='buffalo_l/Mansurbek_02_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>2 face(s)</span> · 25.8ms</div></div>
+<div class='cell'><img src='antelopev2/Mansurbek_02_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>2 face(s)</span> · 32.2ms</div></div>
+<div class='cell'><img src='yolov11n-face/Mansurbek_02_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>2 face(s)</span> · 5.3ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Mansurbek_02_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>2 face(s)</span> · 23.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 13.7ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.4ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.4ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 22.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_02.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_02_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.0ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_02_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 13.8ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_02_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.5ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_02_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_02_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_02_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.4ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_03.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_03_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.7ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_03_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 15.8ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_03_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.3ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_03_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_03_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_03_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_04.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_04_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.4ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_04_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 16.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_04_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.1ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_04_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_04_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_04_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_05.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_05_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.2ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_05_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.1ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_05_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.4ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_05_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 20.2ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_05_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.7ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_05_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Saidakbar_06.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Saidakbar_06_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.5ms</div></div>
+<div class='cell'><img src='buffalo_m/Saidakbar_06_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>2 face(s)</span> · 23.6ms</div></div>
+<div class='cell'><img src='buffalo_l/Saidakbar_06_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>2 face(s)</span> · 26.4ms</div></div>
+<div class='cell'><img src='antelopev2/Saidakbar_06_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>2 face(s)</span> · 31.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/Saidakbar_06_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>2 face(s)</span> · 5.8ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Saidakbar_06_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>2 face(s)</span> · 20.4ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Shaxzod_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Shaxzod_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.5ms</div></div>
+<div class='cell'><img src='buffalo_m/Shaxzod_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.2ms</div></div>
+<div class='cell'><img src='buffalo_l/Shaxzod_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 17.0ms</div></div>
+<div class='cell'><img src='antelopev2/Shaxzod_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/Shaxzod_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.5ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Shaxzod_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_01.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_01_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_01_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 13.8ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_01_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.4ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_01_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.4ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_01_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_01_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_02.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_02_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.4ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_02_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_02_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.6ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_02_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_02_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_02_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.0ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_03.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_03_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.1ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_03_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.4ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_03_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>2 face(s)</span> · 25.3ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_03_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>2 face(s)</span> · 32.4ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_03_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.9ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_03_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>3 face(s)</span> · 21.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_04.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_04_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>2 face(s)</span> · 17.2ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_04_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.2ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_04_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.7ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_04_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 18.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_04_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.3ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_04_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_05.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_05_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_05_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_05_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.4ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_05_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_05_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_05_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.3ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_06.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_06_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.6ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_06_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.4ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_06_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.1ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_06_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_06_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.8ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_06_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>Sirojiddin_07.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/Sirojiddin_07_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.9ms</div></div>
+<div class='cell'><img src='buffalo_m/Sirojiddin_07_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.4ms</div></div>
+<div class='cell'><img src='buffalo_l/Sirojiddin_07_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.3ms</div></div>
+<div class='cell'><img src='antelopev2/Sirojiddin_07_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 20.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/Sirojiddin_07_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/Sirojiddin_07_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>circle-9.JPG</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/circle-9_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>5 face(s)</span> · 38.0ms</div></div>
+<div class='cell'><img src='buffalo_m/circle-9_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>8 face(s)</span> · 81.6ms</div></div>
+<div class='cell'><img src='buffalo_l/circle-9_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>9 face(s)</span> · 93.9ms</div></div>
+<div class='cell'><img src='antelopev2/circle-9_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>9 face(s)</span> · 117.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/circle-9_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>8 face(s)</span> · 5.8ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/circle-9_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>9 face(s)</span> · 21.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>employee_ref.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/employee_ref_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span class='no-face'>no face</span> · 4.3ms</div></div>
+<div class='cell'><img src='buffalo_m/employee_ref_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span class='no-face'>no face</span> · 4.9ms</div></div>
+<div class='cell'><img src='buffalo_l/employee_ref_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span class='no-face'>no face</span> · 6.8ms</div></div>
+<div class='cell'><img src='antelopev2/employee_ref_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span class='no-face'>no face</span> · 7.0ms</div></div>
+<div class='cell'><img src='yolov11n-face/employee_ref_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/employee_ref_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>face_clear.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/face_clear_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span class='no-face'>no face</span> · 3.7ms</div></div>
+<div class='cell'><img src='buffalo_m/face_clear_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span class='no-face'>no face</span> · 4.3ms</div></div>
+<div class='cell'><img src='buffalo_l/face_clear_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span class='no-face'>no face</span> · 6.4ms</div></div>
+<div class='cell'><img src='antelopev2/face_clear_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span class='no-face'>no face</span> · 6.4ms</div></div>
+<div class='cell'><img src='yolov11n-face/face_clear_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/face_clear_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.4ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>face_far.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/face_far_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.3ms</div></div>
+<div class='cell'><img src='buffalo_m/face_far_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.4ms</div></div>
+<div class='cell'><img src='buffalo_l/face_far_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 15.8ms</div></div>
+<div class='cell'><img src='antelopev2/face_far_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 18.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/face_far_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/face_far_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.3ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>face_side.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/face_side_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 11.3ms</div></div>
+<div class='cell'><img src='buffalo_m/face_side_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.2ms</div></div>
+<div class='cell'><img src='buffalo_l/face_side_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 15.8ms</div></div>
+<div class='cell'><img src='antelopev2/face_side_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 19.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/face_side_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.7ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/face_side_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 21.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>no_face.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/no_face_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span class='no-face'>no face</span> · 4.1ms</div></div>
+<div class='cell'><img src='buffalo_m/no_face_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span class='no-face'>no face</span> · 4.6ms</div></div>
+<div class='cell'><img src='buffalo_l/no_face_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span class='no-face'>no face</span> · 7.1ms</div></div>
+<div class='cell'><img src='antelopev2/no_face_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span class='no-face'>no face</span> · 6.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/no_face_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span class='no-face'>no face</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/no_face_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span class='no-face'>no face</span> · 20.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people-13.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people-13_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>14 face(s)</span> · 98.8ms</div></div>
+<div class='cell'><img src='buffalo_m/people-13_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>14 face(s)</span> · 142.2ms</div></div>
+<div class='cell'><img src='buffalo_l/people-13_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>14 face(s)</span> · 141.7ms</div></div>
+<div class='cell'><img src='antelopev2/people-13_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>14 face(s)</span> · 187.0ms</div></div>
+<div class='cell'><img src='yolov11n-face/people-13_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>15 face(s)</span> · 6.5ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people-13_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>14 face(s)</span> · 22.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people-16.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people-16_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>16 face(s)</span> · 108.5ms</div></div>
+<div class='cell'><img src='buffalo_m/people-16_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>16 face(s)</span> · 161.9ms</div></div>
+<div class='cell'><img src='buffalo_l/people-16_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>16 face(s)</span> · 160.2ms</div></div>
+<div class='cell'><img src='antelopev2/people-16_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>16 face(s)</span> · 209.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/people-16_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>16 face(s)</span> · 6.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people-16_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>16 face(s)</span> · 21.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people-18.webp</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people-18_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>18 face(s)</span> · 124.8ms</div></div>
+<div class='cell'><img src='buffalo_m/people-18_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>18 face(s)</span> · 176.9ms</div></div>
+<div class='cell'><img src='buffalo_l/people-18_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>18 face(s)</span> · 181.7ms</div></div>
+<div class='cell'><img src='antelopev2/people-18_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>18 face(s)</span> · 229.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/people-18_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>18 face(s)</span> · 6.7ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people-18_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>18 face(s)</span> · 21.1ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people10.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people10_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>10 face(s)</span> · 67.6ms</div></div>
+<div class='cell'><img src='buffalo_m/people10_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>10 face(s)</span> · 100.2ms</div></div>
+<div class='cell'><img src='buffalo_l/people10_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>10 face(s)</span> · 103.4ms</div></div>
+<div class='cell'><img src='antelopev2/people10_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>10 face(s)</span> · 128.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people10_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>10 face(s)</span> · 5.9ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people10_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>10 face(s)</span> · 23.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people10_2.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people10_2_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>10 face(s)</span> · 68.2ms</div></div>
+<div class='cell'><img src='buffalo_m/people10_2_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>10 face(s)</span> · 100.2ms</div></div>
+<div class='cell'><img src='buffalo_l/people10_2_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>10 face(s)</span> · 104.0ms</div></div>
+<div class='cell'><img src='antelopev2/people10_2_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>10 face(s)</span> · 130.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people10_2_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>10 face(s)</span> · 5.6ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people10_2_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>10 face(s)</span> · 22.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people14.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people14_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>14 face(s)</span> · 92.9ms</div></div>
+<div class='cell'><img src='buffalo_m/people14_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>14 face(s)</span> · 136.3ms</div></div>
+<div class='cell'><img src='buffalo_l/people14_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>14 face(s)</span> · 154.0ms</div></div>
+<div class='cell'><img src='antelopev2/people14_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>14 face(s)</span> · 181.0ms</div></div>
+<div class='cell'><img src='yolov11n-face/people14_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>14 face(s)</span> · 5.6ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people14_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>14 face(s)</span> · 22.0ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people50.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people50_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>50 face(s)</span> · 321.2ms</div></div>
+<div class='cell'><img src='buffalo_m/people50_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>50 face(s)</span> · 473.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people50_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>50 face(s)</span> · 492.8ms</div></div>
+<div class='cell'><img src='antelopev2/people50_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>50 face(s)</span> · 622.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/people50_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>50 face(s)</span> · 6.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people50_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>50 face(s)</span> · 22.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people9.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people9_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>9 face(s)</span> · 61.4ms</div></div>
+<div class='cell'><img src='buffalo_m/people9_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>9 face(s)</span> · 88.5ms</div></div>
+<div class='cell'><img src='buffalo_l/people9_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>9 face(s)</span> · 95.2ms</div></div>
+<div class='cell'><img src='antelopev2/people9_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>9 face(s)</span> · 116.9ms</div></div>
+<div class='cell'><img src='yolov11n-face/people9_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>9 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people9_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>9 face(s)</span> · 21.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_1.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_1_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>1 face(s)</span> · 10.4ms</div></div>
+<div class='cell'><img src='buffalo_m/people_1_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>1 face(s)</span> · 14.0ms</div></div>
+<div class='cell'><img src='buffalo_l/people_1_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>1 face(s)</span> · 16.6ms</div></div>
+<div class='cell'><img src='antelopev2/people_1_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>1 face(s)</span> · 18.9ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_1_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>1 face(s)</span> · 4.8ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_1_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>1 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_10.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_10_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>10 face(s)</span> · 67.8ms</div></div>
+<div class='cell'><img src='buffalo_m/people_10_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>10 face(s)</span> · 97.9ms</div></div>
+<div class='cell'><img src='buffalo_l/people_10_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>10 face(s)</span> · 106.5ms</div></div>
+<div class='cell'><img src='antelopev2/people_10_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>10 face(s)</span> · 130.0ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_10_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>10 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_10_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>10 face(s)</span> · 21.2ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_10_2.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_10_2_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>10 face(s)</span> · 68.4ms</div></div>
+<div class='cell'><img src='buffalo_m/people_10_2_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>10 face(s)</span> · 97.7ms</div></div>
+<div class='cell'><img src='buffalo_l/people_10_2_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>10 face(s)</span> · 102.2ms</div></div>
+<div class='cell'><img src='antelopev2/people_10_2_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>10 face(s)</span> · 130.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_10_2_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>10 face(s)</span> · 5.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_10_2_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>10 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_10_3.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_10_3_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>10 face(s)</span> · 68.1ms</div></div>
+<div class='cell'><img src='buffalo_m/people_10_3_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>10 face(s)</span> · 97.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people_10_3_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>10 face(s)</span> · 101.6ms</div></div>
+<div class='cell'><img src='antelopev2/people_10_3_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>10 face(s)</span> · 127.6ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_10_3_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>10 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_10_3_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>10 face(s)</span> · 21.4ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_11.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_11_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>11 face(s)</span> · 74.2ms</div></div>
+<div class='cell'><img src='buffalo_m/people_11_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>11 face(s)</span> · 106.9ms</div></div>
+<div class='cell'><img src='buffalo_l/people_11_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>11 face(s)</span> · 112.0ms</div></div>
+<div class='cell'><img src='antelopev2/people_11_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>11 face(s)</span> · 144.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_11_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>11 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_11_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>11 face(s)</span> · 22.6ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_12.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_12_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>12 face(s)</span> · 81.2ms</div></div>
+<div class='cell'><img src='buffalo_m/people_12_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>12 face(s)</span> · 116.2ms</div></div>
+<div class='cell'><img src='buffalo_l/people_12_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>12 face(s)</span> · 119.8ms</div></div>
+<div class='cell'><img src='antelopev2/people_12_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>12 face(s)</span> · 154.9ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_12_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>12 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_12_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>13 face(s)</span> · 22.5ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_13.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_13_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>13 face(s)</span> · 86.6ms</div></div>
+<div class='cell'><img src='buffalo_m/people_13_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>13 face(s)</span> · 125.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people_13_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>13 face(s)</span> · 130.0ms</div></div>
+<div class='cell'><img src='antelopev2/people_13_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>13 face(s)</span> · 165.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_13_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>13 face(s)</span> · 6.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_13_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>13 face(s)</span> · 21.9ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_15.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_15_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>15 face(s)</span> · 98.9ms</div></div>
+<div class='cell'><img src='buffalo_m/people_15_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>15 face(s)</span> · 147.3ms</div></div>
+<div class='cell'><img src='buffalo_l/people_15_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>15 face(s)</span> · 151.5ms</div></div>
+<div class='cell'><img src='antelopev2/people_15_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>15 face(s)</span> · 193.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_15_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>15 face(s)</span> · 5.5ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_15_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>15 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_19.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_19_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>19 face(s)</span> · 124.0ms</div></div>
+<div class='cell'><img src='buffalo_m/people_19_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>19 face(s)</span> · 182.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people_19_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>19 face(s)</span> · 184.6ms</div></div>
+<div class='cell'><img src='antelopev2/people_19_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>19 face(s)</span> · 240.1ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_19_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>19 face(s)</span> · 5.7ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_19_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>19 face(s)</span> · 21.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_2.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_2_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>2 face(s)</span> · 16.8ms</div></div>
+<div class='cell'><img src='buffalo_m/people_2_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>2 face(s)</span> · 24.7ms</div></div>
+<div class='cell'><img src='buffalo_l/people_2_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>2 face(s)</span> · 26.8ms</div></div>
+<div class='cell'><img src='antelopev2/people_2_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>2 face(s)</span> · 31.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_2_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>2 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_2_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>2 face(s)</span> · 20.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_3.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_3_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>3 face(s)</span> · 24.2ms</div></div>
+<div class='cell'><img src='buffalo_m/people_3_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>3 face(s)</span> · 32.6ms</div></div>
+<div class='cell'><img src='buffalo_l/people_3_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>3 face(s)</span> · 35.5ms</div></div>
+<div class='cell'><img src='antelopev2/people_3_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>3 face(s)</span> · 43.8ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_3_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>3 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_3_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>3 face(s)</span> · 21.0ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_4.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_4_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>4 face(s)</span> · 31.0ms</div></div>
+<div class='cell'><img src='buffalo_m/people_4_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>4 face(s)</span> · 42.7ms</div></div>
+<div class='cell'><img src='buffalo_l/people_4_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>4 face(s)</span> · 44.8ms</div></div>
+<div class='cell'><img src='antelopev2/people_4_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>4 face(s)</span> · 56.2ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_4_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>4 face(s)</span> · 6.0ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_4_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>4 face(s)</span> · 22.1ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_5.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_5_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>5 face(s)</span> · 36.9ms</div></div>
+<div class='cell'><img src='buffalo_m/people_5_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>5 face(s)</span> · 52.9ms</div></div>
+<div class='cell'><img src='buffalo_l/people_5_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>5 face(s)</span> · 54.5ms</div></div>
+<div class='cell'><img src='antelopev2/people_5_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>5 face(s)</span> · 67.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_5_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>5 face(s)</span> · 5.3ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_5_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>5 face(s)</span> · 20.8ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_6.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_6_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>6 face(s)</span> · 41.7ms</div></div>
+<div class='cell'><img src='buffalo_m/people_6_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>6 face(s)</span> · 61.4ms</div></div>
+<div class='cell'><img src='buffalo_l/people_6_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>6 face(s)</span> · 62.8ms</div></div>
+<div class='cell'><img src='antelopev2/people_6_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>6 face(s)</span> · 80.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_6_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>6 face(s)</span> · 5.1ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_6_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>6 face(s)</span> · 20.5ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_6_2.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_6_2_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>6 face(s)</span> · 42.6ms</div></div>
+<div class='cell'><img src='buffalo_m/people_6_2_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>6 face(s)</span> · 61.4ms</div></div>
+<div class='cell'><img src='buffalo_l/people_6_2_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>6 face(s)</span> · 63.2ms</div></div>
+<div class='cell'><img src='antelopev2/people_6_2_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>6 face(s)</span> · 80.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_6_2_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>6 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_6_2_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>6 face(s)</span> · 21.5ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_6_3.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_6_3_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>6 face(s)</span> · 43.4ms</div></div>
+<div class='cell'><img src='buffalo_m/people_6_3_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>6 face(s)</span> · 62.5ms</div></div>
+<div class='cell'><img src='buffalo_l/people_6_3_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>6 face(s)</span> · 64.9ms</div></div>
+<div class='cell'><img src='antelopev2/people_6_3_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>6 face(s)</span> · 82.8ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_6_3_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>6 face(s)</span> · 6.8ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_6_3_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>6 face(s)</span> · 22.0ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_7.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_7_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>7 face(s)</span> · 48.6ms</div></div>
+<div class='cell'><img src='buffalo_m/people_7_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>7 face(s)</span> · 70.5ms</div></div>
+<div class='cell'><img src='buffalo_l/people_7_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>7 face(s)</span> · 72.7ms</div></div>
+<div class='cell'><img src='antelopev2/people_7_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>7 face(s)</span> · 92.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_7_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>7 face(s)</span> · 5.5ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_7_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>7 face(s)</span> · 21.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_8.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_8_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>8 face(s)</span> · 55.1ms</div></div>
+<div class='cell'><img src='buffalo_m/people_8_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>8 face(s)</span> · 80.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people_8_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>8 face(s)</span> · 83.1ms</div></div>
+<div class='cell'><img src='antelopev2/people_8_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>8 face(s)</span> · 106.3ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_8_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>8 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_8_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>8 face(s)</span> · 21.7ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_9.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_9_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>9 face(s)</span> · 63.5ms</div></div>
+<div class='cell'><img src='buffalo_m/people_9_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>9 face(s)</span> · 90.8ms</div></div>
+<div class='cell'><img src='buffalo_l/people_9_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>9 face(s)</span> · 92.6ms</div></div>
+<div class='cell'><img src='antelopev2/people_9_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>9 face(s)</span> · 116.5ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_9_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>9 face(s)</span> · 5.2ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_9_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>9 face(s)</span> · 22.0ms</div></div>
+</div></div>
+<div class='image-row'>
+<h3>people_9_2.jpg</h3>
+<div class='grid'>
+<div class='cell'><img src='buffalo_s/people_9_2_detected.jpg' alt='buffalo_s' loading='lazy'><div class='label'><b>buffalo_s</b><br><span>9 face(s)</span> · 61.7ms</div></div>
+<div class='cell'><img src='buffalo_m/people_9_2_detected.jpg' alt='buffalo_m' loading='lazy'><div class='label'><b>buffalo_m</b><br><span>9 face(s)</span> · 89.3ms</div></div>
+<div class='cell'><img src='buffalo_l/people_9_2_detected.jpg' alt='buffalo_l' loading='lazy'><div class='label'><b>buffalo_l</b><br><span>9 face(s)</span> · 91.4ms</div></div>
+<div class='cell'><img src='antelopev2/people_9_2_detected.jpg' alt='antelopev2' loading='lazy'><div class='label'><b>antelopev2</b><br><span>9 face(s)</span> · 122.7ms</div></div>
+<div class='cell'><img src='yolov11n-face/people_9_2_detected.jpg' alt='yolov11n-face' loading='lazy'><div class='label'><b>yolov11n-face</b><br><span>9 face(s)</span> · 5.4ms</div></div>
+<div class='cell'><img src='scrfd_34g_gnkps/people_9_2_detected.jpg' alt='scrfd_34g_gnkps' loading='lazy'><div class='label'><b>scrfd_34g_gnkps</b><br><span>9 face(s)</span> · 21.6ms</div></div>
+</div></div>
+</body></html>
