@@ -1,0 +1,32 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [".env", "pnpm-lock.yaml"],
+  "globalEnv": ["ENVIRONMENT", "NODE_ENV"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "dist/**", "build/**"],
+      "inputs": ["src/**", "app/**", "components/**", "lib/**", "*.json", "*.ts", "*.tsx"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "outputs": [],
+      "inputs": ["src/**", "app/**", "*.ts", "*.tsx", "*.js"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"],
+      "inputs": ["src/**", "tests/**", "__tests__/**"]
+    },
+    "typecheck": {
+      "outputs": [],
+      "inputs": ["src/**", "app/**", "*.ts", "*.tsx"]
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

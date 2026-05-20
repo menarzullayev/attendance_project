@@ -1,0 +1,23 @@
+[Unit]
+Description=SAS Sync Worker (Celery I/O)
+After=network.target redis.service postgresql.service
+Requires=redis.service postgresql.service
+
+[Service]
+Type=simple
+User=sas
+Group=sas
+WorkingDirectory=/opt/sas/apps/worker-sync
+EnvironmentFile=/opt/sas/.env
+ExecStart=/opt/sas/apps/worker-sync/.venv/bin/celery \
+    -A celery_app worker \
+    --loglevel=info \
+    --queues=sync,notifications \
+    --concurrency=10
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

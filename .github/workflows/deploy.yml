@@ -1,0 +1,31 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: self-hosted
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull on server & restart
+        run: |
+          set -euo pipefail
+          cd /opt/sas
+          sudo -u sas git pull origin main
+          sudo bash deploy/systemd/install.sh
+      - name: Smoke test
+        run: |
+          sleep 5
+          curl -sf http://localhost:8000/api/v1/health

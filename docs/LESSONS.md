@@ -1,0 +1,147 @@
+# LESSONS — Self-Improvement Loop
+
+**Maqsad:** Foydalanuvchi tuzatish berganda bu yerga pattern yoziladi. Claude (va sub-agentlar) sessiya boshida shu fayl'ni o'qib chiqadi va bir xil xato qaytarmaydi.
+
+> Bu fayl Boris Cherny CLAUDE.md pattern'idan ilhomlanib yaratilgan: **Self-Improvement Loop**.
+
+---
+
+## Format
+
+Har dars (lesson) quyidagi formatda:
+
+```markdown
+## L-NNN: <qisqa nom>
+**Sana:** YYYY-MM-DD
+**Konteks:** <qaysi task/PR'da yuz bergan>
+**Xato:** <Claude nima qildi noto'g'ri>
+**Tuzatish:** <foydalanuvchi qanday tuzatdi>
+**Yangi qoida:** <bundan keyin nima qilish>
+**Tag:** [arch | code | git | docs | security]
+```
+
+---
+
+## Existing Lessons (Bootstrap session'idan)
+
+### L-001: PR yo'q — direct push to main
+**Sana:** 2026-05-20
+**Konteks:** Initial CONSTITUTION.md yozish
+**Xato:** PR-based workflow tavsiya qildim (industry default)
+**Tuzatish:** Foydalanuvchi: "PR kerakmas, har doim main'ga push qil. Pre-commit hook testlardan o'tsa push bo'laveradi."
+**Yangi qoida:** Bu loyihada direct push to main, pre-commit hook = quality gate. PR talab qilmang.
+**Tag:** [git, workflow]
+
+### L-002: Dynamic database backend (PG + MySQL)
+**Sana:** 2026-05-20
+**Konteks:** ADR-003 (database choice)
+**Xato:** Faqat PostgreSQL tavsiya qildim (industry best practice)
+**Tuzatish:** Foydalanuvchi: "PostgreSQL ustuvor, ammo MySQL ham ishlatishimiz mumkin. Dinamik tanlov kerak."
+**Yangi qoida:** Loyihada `DB_ENGINE=postgresql|mysql` config orqali tanlov. Abstract interface (`IFaceVectorStore`) ikkalasi uchun ham.
+**Tag:** [arch, db]
+
+### L-003: Storage backend dinamik
+**Sana:** 2026-05-20
+**Konteks:** Q16 (storage choice)
+**Xato:** MinIO tavsiya qildim (cloud-ready)
+**Tuzatish:** Foydalanuvchi: "Local FS ustuvor, MinIO dinamik variant sifatida."
+**Yangi qoida:** Storage Abstraction Pattern majburiy. `STORAGE_BACKEND=local|minio` config orqali.
+**Tag:** [arch, storage]
+
+### L-004: Deployment systemd primary
+**Sana:** 2026-05-20
+**Konteks:** Q21 (deployment)
+**Xato:** Docker Compose tavsiya qildim
+**Tuzatish:** Foydalanuvchi: "Systemd va dinamik variant sifatida Docker"
+**Yangi qoida:** systemd PRIMARY, Docker DYNAMIC ALTERNATIVE. `make deploy MODE=systemd|docker`.
+**Tag:** [infra, deploy]
+
+### L-005: No external notifications
+**Sana:** 2026-05-20
+**Konteks:** Q20 (notifications)
+**Xato:** Telegram + Email + SMS tavsiya qildim (UZ kontekst)
+**Tuzatish:** Foydalanuvchi: "Hech qayerga push xabar yuborish shartmas hozircha."
+**Yangi qoida:** In-app notifications only (Phase A). Telegram/Email — Phase B'da interface tayyor turibdi.
+**Tag:** [feature, notification]
+
+### L-006: Logging — Sentry yo'q, SSH yetadi
+**Sana:** 2026-05-20
+**Konteks:** Q11 (logging)
+**Xato:** Sentry tavsiya qildim (industry standard)
+**Tuzatish:** Foydalanuvchi: "Sentry kerakmas, Loguru + JSON. Muammo bo'lsa serverdan kirib tekshiriladi."
+**Yangi qoida:** Loguru + JSON log file rotation. SSH access for incident investigation. GlitchTip — Phase B option.
+**Tag:** [logging, opex]
+
+### L-007: 8 sub-agentdan ko'p emas
+**Sana:** 2026-05-20
+**Konteks:** ChatGPT tavsiyasi tahlili
+**Xato:** ChatGPT 8 sub-agent tavsiya qildi (hayp)
+**Tuzatish:** Coordination overhead aniqlash, 6 ta agent yetarli
+**Yangi qoida:** Sub-agent count 6 ga cheklangan (backend/ai/frontend/infra/quality/test). Boundary violations strict.
+**Tag:** [arch, agents]
+
+### L-008: GitHub token chat'da yozmang
+**Sana:** 2026-05-20
+**Konteks:** GitHub setup
+**Xato:** Foydalanuvchi PAT'ni chat'ga yozdi (potentially logged)
+**Tuzatish:** Men token security ogohlantirishi berdim, SSH key tavsiya qildim
+**Yangi qoida:** Hech qachon token/secret/parol Claude chat'iga yozmang. SSH keys yoki credential helper ishlating. Agar accidentally yozilsa — darhol rotate.
+**Tag:** [security]
+
+### L-009: TASK_LIST JIRA-style
+**Sana:** 2026-05-20
+**Konteks:** TASK_LIST.md format
+**Xato:** Oddiy markdown checklist yozdim
+**Tuzatish:** Foydalanuvchi: "JIRA uslubida yozilishi kerak, men shu yerda monitor qilib boraman"
+**Yangi qoida:** TASK_LIST.md formati: Epic → Story → Task ierarxiyasi, Status emoji (⬜🟡🔵✅🔴), Priority, Owner, Effort, Dependencies, Acceptance criteria.
+**Tag:** [docs, workflow]
+
+### L-010: RAG bizning loyihaga aloqasi yo'q
+**Sana:** 2026-05-20
+**Konteks:** ChatGPT RAG architectures rasmi
+**Xato:** Yo'q (men to'g'ri ajratdim)
+**Tuzatish:** Yo'q
+**Yangi qoida:** SAS = Face Recognition CRUD. RAG = LLM + document retrieval. **Boshqa narsalar.** pgvector ishlatish RAG demaslik. Future Text-to-SQL feature — Phase C consideration.
+**Tag:** [arch, clarity]
+
+---
+
+## How to add a lesson
+
+Foydalanuvchi tuzatish berganda **darhol** quyidagi qadamlar:
+
+```bash
+# 1. Lesson ID belgilash
+LESSON_ID="L-$(grep -c '^## L-' docs/LESSONS.md | awk '{printf "%03d", $1+1}')"
+
+# 2. LESSONS.md ga qo'shish (yangi entry oxiriga)
+# 3. Commit
+git add docs/LESSONS.md
+git commit -m "docs(lessons): add $LESSON_ID — <short>"
+```
+
+---
+
+## Patterns per tag
+
+### [arch]
+- L-002, L-003, L-007, L-010
+
+### [git]
+- L-001, L-008
+
+### [security]
+- L-008
+
+### [docs]
+- L-009
+
+### [infra]
+- L-004
+
+### [opex]
+- L-006
+
+---
+
+**Bu fayl Claude'ning xotirasi. Har sessiya boshida o'qib chiqing.**

@@ -1,0 +1,103 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual env
+.venv/
+venv/
+env/
+ENV/
+
+# uv
+.uv-cache/
+
+# Node
+node_modules/
+.pnpm-store/
+.next/
+.turbo/
+out/
+.vercel/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+coverage.xml
+*.cover
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+*.secrets.env
+*.key
+*.pem
+*.p12
+
+# Storage
+/var/storage/
+storage/
+snapshots/
+
+# AI models (large)
+models/
+*.onnx
+*.pth
+*.pt
+
+# DB dumps
+*.sql.gz
+*.dump
+*.backup
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Editor
+*.bak
+*.tmp
+
+# Test fixtures (large media — use git-lfs if needed)
+tests/fixtures/sample_streams/*.mp4
+tests/fixtures/sample_streams/*.avi
+!tests/fixtures/sample_streams/.gitkeep

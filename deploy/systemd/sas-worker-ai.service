@@ -1,0 +1,26 @@
+[Unit]
+Description=SAS AI Worker (Celery GPU)
+After=network.target redis.service
+Requires=redis.service
+
+[Service]
+Type=simple
+User=sas
+Group=sas
+WorkingDirectory=/opt/sas/apps/worker-ai
+EnvironmentFile=/opt/sas/.env
+ExecStart=/opt/sas/apps/worker-ai/.venv/bin/celery \
+    -A celery_app worker \
+    --loglevel=info \
+    --queues=ai_gpu \
+    --concurrency=1 \
+    --max-tasks-per-child=100
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

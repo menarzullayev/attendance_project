@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Sammu Attendance System — systemd installer
+# Run as root on production server: sudo bash deploy/systemd/install.sh
+
+set -euo pipefail
+
+INSTALL_DIR="${INSTALL_DIR:-/opt/sas}"
+SAS_USER="${SAS_USER:-sas}"
+LOG_DIR="/var/log/sas"
+STORAGE_DIR="/var/storage/sas"
+LIB_DIR="/var/lib/sas"
+
+echo "▶ Sammu Attendance System — systemd installer"
+echo "  Install dir: $INSTALL_DIR"
+echo "  Service user: $SAS_USER"
+
+# 1. User & directories
+if ! id "$SAS_USER" &>/dev/null; then
+    echo "▶ Creating user $SAS_USER"
+    useradd --system --shell /bin/bash --create-home --home-dir /home/sas "$SAS_USER"
+fi
+
+mkdir -p "$LOG_DIR" "$STORAGE_DIR" "$LIB_DIR" "$INSTALL_DIR"
+chown -R "$SAS_USER:$SAS_USER" "$LOG_DIR" "$STORAGE_DIR" "$LIB_DIR" "$INSTALL_DIR"
+
+# 2. Sync code (assumes you run this from repo root)
+echo "▶ Syncing code to $INSTALL_DIR"
+rsync -a --delete \
+    --exclude=".git" \
+    --exclude="node_modules" \
+    --exclude="__pycache__" \
+    --exclude=".venv" \
+    --exclude=".env" \
+    "$(pwd)/" "$INSTALL_DIR/"
+
+# 3. Install dependencies
+echo "▶ Installing Python dependencies"
+cd "$INSTALL_DIR"
+sudo -u "$SAS_USER" bash -c "cd apps/backend && uv sync --no-dev"
+sudo -u "$SAS_USER" bash -c "cd apps/worker-ai && uv sync --extra gpu --no-dev"
+sudo -u "$SAS_USER" bash -c "cd apps/worker-sync && uv sync --no-dev"
+
+echo "▶ Installing Node dependencies + build frontend"
+sudo -u "$SAS_USER" bash -c "pnpm install --frozen-lockfile"
+sudo -u "$SAS_USER" bash -c "pnpm --filter @sas/frontend build"
+
+# 4. Database migrations
+echo "▶ Running migrations"
+sudo -u "$SAS_USER" bash -c "cd $INSTALL_DIR/apps/backend && uv run alembic upgrade head"
+
+# 5. Install systemd units
+echo "▶ Installing systemd units"
+cp deploy/systemd/*.service /etc/systemd/system/
+systemctl daemon-reload
+
+# 6. Enable & start services
+for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+    systemctl enable "$svc"
+    systemctl restart "$svc"
+done
+
+# 7. Verify
+sleep 5
+echo ""
+echo "▶ Service status:"
+for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+    status=$(systemctl is-active "$svc" || true)
+    echo "  $svc: $status"
+done
+
+# 8. Smoke test
+sleep 3
+if curl -sf http://localhost:8000/api/v1/health > /dev/null; then
+    echo ""
+    echo "✓ API health check passed"
+else
+    echo ""
+    echo "✗ API health check failed — investigate: journalctl -u sas-api -n 50"
+    exit 1
+fi
+
+echo ""
+echo "✓ Installation complete. Next steps:"
+echo "  - Configure Nginx: cp deploy/nginx/sas.conf /etc/nginx/conf.d/ && nginx -s reload"
+echo "  - Obtain TLS: certbot --nginx -d sas.sammu.uz"
+echo "  - Logs: journalctl -fu sas-api"

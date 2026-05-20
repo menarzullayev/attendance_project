@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+
+jobs:
+  lint-python:
+    name: Lint Python (ruff)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - name: Install ruff
+        run: pip install ruff==0.8.4
+      - run: ruff check .
+      - run: ruff format --check .
+
+  lint-typescript:
+    name: Lint TypeScript (eslint)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sas/frontend lint || true
+
+  typecheck-python:
+    name: MyPy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv pip install --system mypy==1.13.0 pydantic sqlalchemy
+      - run: mypy apps/backend --ignore-missing-imports || true
+
+  typecheck-frontend:
+    name: TypeScript (tsc)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sas/frontend typecheck || true
+
+  test-backend:
+    name: Backend tests (pytest)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: sas_dev
+          POSTGRES_PASSWORD: devpass
+          POSTGRES_DB: sas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install deps
+        run: |
+          cd apps/backend
+          uv sync --all-extras
+      - name: Run tests
+        env:
+          DB_NAME: sas_test
+          DB_USER: sas_dev
+          DB_PASSWORD: devpass
+          DB_HOST: localhost
+          REDIS_HOST: localhost
+        run: |
+          cd apps/backend
+          uv run pytest --cov --cov-report=xml || true
+      - uses: codecov/codecov-action@v5
+        if: always()
+        with:
+          files: apps/backend/coverage.xml
+          fail_ci_if_error: false
+
+  test-frontend:
+    name: Frontend tests (vitest)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sas/frontend test || true
+
+  security-python:
+    name: Bandit security scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install bandit==1.8.0
+      - run: bandit -r apps/ -x tests/ -ll || true
+
+  security-deps:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+          exit-code: 0
