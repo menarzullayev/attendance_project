@@ -126,6 +126,22 @@ Har dars (lesson) quyidagi formatda:
 **Yangi qoida:** IDE diagnostics lokal deps yo'qligidan → ignore (production CI tekshiradi)
 **Tag:** [dev, diagnostics]
 
+### L-015: buffalo_l detection past — yolov11n-face / scrfd_34g_gnkps almashtirildi
+**Sana:** 2026-05-21
+**Konteks:** Real dataset (1754 rasm × 2825 GT yuz) benchmark
+**Xato:** PRD'da buffalo_l (InsightFace default) joriy hisoblangan edi
+**Tuzatish:** Benchmark ko'rsatdi: buffalo_l F1=0.804, yolov11n-face F1=0.838 (+3.4%), scrfd_34g_gnkps F1=0.840 (+3.6%)
+**Yangi qoida:** Detection 3 ta production model (dinamik tanlov): yolov11n-face (default, eng tez), scrfd_34g_gnkps (accuracy + landmarks), buffalo_l (fallback). antelopev2 chiqarildi — detection SCRFD-10G bo'lib buffalo_l bilan bir xil; faqat recognition uchun saqlanadi (ArcFace-R100).
+**Tag:** [ai, perf, dataset, dynamic-selection]
+
+### L-016: Face detection vs head detection — evaluation metric to'g'ri tanlash kerak
+**Sana:** 2026-05-21
+**Konteks:** Real dataset recall 95-99% deyilgan (ularning eski sistem), bizning model 84%
+**Xato:** Pure IoU=0.3 matching → recall 62-67% (xato baholash)
+**Tuzatish:** GT = head bbox (bosh), pred = face bbox (yuz, head'ning ~33%). Containment metric (face_area ∩ head_area / face_area ≥ 0.5) ishlatdik → recall 84% real raqam
+**Yangi qoida:** Face detection ni head GT bilan baholashda CONTAINMENT ishlat, IoU emas. Kelajakdagi har baholashda metric tanlovini hujjatlash kerak.
+**Tag:** [ai, eval, metric]
+
 ### L-010: RAG bizning loyihaga aloqasi yo'q
 **Sana:** 2026-05-20
 **Konteks:** ChatGPT RAG architectures rasmi

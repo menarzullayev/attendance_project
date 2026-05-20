@@ -108,4 +108,5 @@ test_data/result/
 test_data/benchmark/
 test_data/test_images/
 test_data/test_results/
+test_data/real_eval/
 test_data/model.onnx

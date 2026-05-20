@@ -73,13 +73,20 @@ class Settings(BaseSettings):
     JWT_ACCESS_TOKEN_TTL_SECONDS: int = 900
     JWT_REFRESH_TOKEN_TTL_SECONDS: int = 604800
 
-    # ─── AI ───
+    # ─── AI: Detection (dynamic — production tested) ───
+    # Available: yolov11n-face | scrfd_34g_gnkps | buffalo_l
+    DETECTION_MODEL: Literal["yolov11n-face", "scrfd_34g_gnkps", "buffalo_l"] = "yolov11n-face"
+    # Legacy alias (kept for backward compat with worker-ai .env loaders)
     AI_MODEL_NAME: str = "buffalo_l"
     AI_DEVICE: Literal["cpu", "cuda"] = "cpu"
     AI_PROVIDERS: str = "CPUExecutionProvider"
     AI_DETECTION_SIZE: int = 640
     AI_CONFIDENCE_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
     AI_DEDUPE_WINDOW_SECONDS: int = 10
+
+    # ─── AI: Recognition (Step 2 — ArcFace embedding) ───
+    # Available: arcface_r50 (in buffalo_l) | arcface_r100 (in antelopev2)
+    RECOGNITION_MODEL: Literal["arcface_r50", "arcface_r100"] = "arcface_r100"
 
     # ─── Camera ───
     CAMERA_MODE: Literal["rtsp", "video_file", "image_directory"] = "video_file"
