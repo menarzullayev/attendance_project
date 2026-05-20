@@ -3,6 +3,7 @@
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { ManualOverrideButton } from "@/components/manual-override-button";
 import { api } from "@/lib/api-client";
 import { formatTime } from "@/lib/utils";
 
@@ -83,15 +84,18 @@ export default function PersonPage({
             {user.faculty_id && <span>Faculty: {user.faculty_id}</span>}
           </div>
         </div>
-        <div
-          className={
-            "px-3 py-1 rounded-full text-xs font-medium " +
-            (user.is_active
-              ? "bg-green-100 text-green-700"
-              : "bg-red-100 text-red-700")
-          }
-        >
-          {user.is_active ? "Aktiv" : "Noaktiv"}
+        <div className="flex flex-col items-end gap-3">
+          <div
+            className={
+              "px-3 py-1 rounded-full text-xs font-medium " +
+              (user.is_active
+                ? "bg-green-100 text-green-700"
+                : "bg-red-100 text-red-700")
+            }
+          >
+            {user.is_active ? "Aktiv" : "Noaktiv"}
+          </div>
+          <ManualOverrideButton userId={user.id} />
         </div>
       </div>
 
