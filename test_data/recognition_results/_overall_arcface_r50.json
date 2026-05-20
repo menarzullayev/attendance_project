@@ -1,0 +1,5641 @@
+{
+  "model": "arcface_r50",
+  "model_bundle": "buffalo_l",
+  "enrolled_workers": [
+    "Abdulaziz",
+    "Alisher",
+    "Davron",
+    "Doniyor",
+    "Ilhom",
+    "Jamshid",
+    "Jasur",
+    "Javohir",
+    "Madina",
+    "Mansurbek",
+    "Nilufar",
+    "Nodir",
+    "Qudratilla",
+    "Ravshan",
+    "Saidakbar",
+    "Sardor",
+    "Sarvar",
+    "SarvarX",
+    "Shaxzod",
+    "Sirojiddin"
+  ],
+  "summaries": [
+    {
+      "model": "arcface_r50",
+      "query_person": "Saidakbar",
+      "total_images": 100,
+      "no_face_detected": 0,
+      "with_face": 100,
+      "rank1_match_query_person": 92,
+      "top10_match_query_person": 99,
+      "rank1_accuracy": 0.92,
+      "top10_recall": 0.99,
+      "rankings": [
+        {
+          "file": "1765792263329_0LK091_37_1_1_full_9009bd12-c66e-40e4-aadd-7b37d3cd968d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.277
+            },
+            {
+              "rank": 2,
+              "name": "Doniyor",
+              "similarity": 0.0923
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.0903
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.0683
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0539
+            },
+            {
+              "rank": 6,
+              "name": "Madina",
+              "similarity": 0.0498
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.041
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0335
+            },
+            {
+              "rank": 9,
+              "name": "Mansurbek",
+              "similarity": 0.0272
+            },
+            {
+              "rank": 10,
+              "name": "Sardor",
+              "similarity": 0.008
+            }
+          ],
+          "latency_ms": 16.47
+        },
+        {
+          "file": "1765807294507_L74M3O_20_1_1_full_bc1611e2-df9e-4363-aaeb-7d0e57322cc9.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.1952
+            },
+            {
+              "rank": 2,
+              "name": "Sarvar",
+              "similarity": 0.1114
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1111
+            },
+            {
+              "rank": 4,
+              "name": "Jamshid",
+              "similarity": 0.0876
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0853
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0845
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0761
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0745
+            },
+            {
+              "rank": 9,
+              "name": "Mansurbek",
+              "similarity": 0.0311
+            },
+            {
+              "rank": 10,
+              "name": "SarvarX",
+              "similarity": 0.0277
+            }
+          ],
+          "latency_ms": 16.77
+        },
+        {
+          "file": "1765816044039_04HBA5_25_1_1_full_e956fda8-c6d4-47d1-881d-e2445026161a.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5013
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1947
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.0735
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.072
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0658
+            },
+            {
+              "rank": 6,
+              "name": "Jamshid",
+              "similarity": 0.0497
+            },
+            {
+              "rank": 7,
+              "name": "Nilufar",
+              "similarity": 0.0378
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0363
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0311
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0239
+            }
+          ],
+          "latency_ms": 17.02
+        },
+        {
+          "file": "1765816106533_NQSJO0_28_1_1_full_f7e324d8-eefa-4340-a106-2d80e33458af.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.2365
+            },
+            {
+              "rank": 2,
+              "name": "Abdulaziz",
+              "similarity": 0.1395
+            },
+            {
+              "rank": 3,
+              "name": "SarvarX",
+              "similarity": 0.1005
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.0731
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0723
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0648
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0615
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0467
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0371
+            },
+            {
+              "rank": 10,
+              "name": "Qudratilla",
+              "similarity": 0.0363
+            }
+          ],
+          "latency_ms": 20.63
+        },
+        {
+          "file": "1765866912003_A537JI_34_1_1_full_da38c675-7c63-484d-b144-1c576baf4e9b.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6539
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.183
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1413
+            },
+            {
+              "rank": 4,
+              "name": "Alisher",
+              "similarity": 0.1218
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0841
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.07
+            },
+            {
+              "rank": 7,
+              "name": "Jasur",
+              "similarity": 0.0643
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0612
+            },
+            {
+              "rank": 9,
+              "name": "Shaxzod",
+              "similarity": 0.0485
+            },
+            {
+              "rank": 10,
+              "name": "SarvarX",
+              "similarity": 0.0473
+            }
+          ],
+          "latency_ms": 32.56
+        },
+        {
+          "file": "1765868129984_A537JI_35_1_1_full_cf7a52e5-3968-4332-980f-6261bf3da60e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6959
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1527
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1491
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.1334
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.1316
+            },
+            {
+              "rank": 6,
+              "name": "Jamshid",
+              "similarity": 0.1207
+            },
+            {
+              "rank": 7,
+              "name": "SarvarX",
+              "similarity": 0.1107
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.1071
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0828
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0569
+            }
+          ],
+          "latency_ms": 46.0
+        },
+        {
+          "file": "1765875245353_A537JI_31_1_1_full_dd66bd78-9759-4cb1-a2e0-368058c9717f.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5736
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1583
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1237
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1073
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0728
+            },
+            {
+              "rank": 6,
+              "name": "Shaxzod",
+              "similarity": 0.0711
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0416
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.037
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0349
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0227
+            }
+          ],
+          "latency_ms": 21.43
+        },
+        {
+          "file": "1765875380025_7CHMTD_38_1_0_full_f52a34f5-d264-4a44-a018-c19d42fb755f.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6391
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2478
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1089
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1068
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0992
+            },
+            {
+              "rank": 6,
+              "name": "Jamshid",
+              "similarity": 0.0943
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.0675
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0651
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0534
+            },
+            {
+              "rank": 10,
+              "name": "Nilufar",
+              "similarity": 0.0522
+            }
+          ],
+          "latency_ms": 20.29
+        },
+        {
+          "file": "1765890591591_9Q5H0R_30_1_0_full_e9489cac-8174-40d9-8659-ca8505a38008.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5788
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2493
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.1181
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0876
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0679
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0674
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0543
+            },
+            {
+              "rank": 8,
+              "name": "Jamshid",
+              "similarity": 0.0458
+            },
+            {
+              "rank": 9,
+              "name": "Doniyor",
+              "similarity": 0.0337
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0294
+            }
+          ],
+          "latency_ms": 31.82
+        },
+        {
+          "file": "1765896076099_P2T1BE_27_1_0_full_0189c869-acbb-4bd7-9148-92f185e4d104.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4645
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2394
+            },
+            {
+              "rank": 3,
+              "name": "Sardor",
+              "similarity": 0.1752
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.077
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.07
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0663
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0496
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0447
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0303
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.0252
+            }
+          ],
+          "latency_ms": 20.18
+        },
+        {
+          "file": "1765896104380_UG67L5_27_1_0_full_90f1e523-1fb1-4a1f-98fb-15338e426903.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4613
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1758
+            },
+            {
+              "rank": 3,
+              "name": "Sardor",
+              "similarity": 0.1002
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0855
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0734
+            },
+            {
+              "rank": 6,
+              "name": "Nodir",
+              "similarity": 0.0603
+            },
+            {
+              "rank": 7,
+              "name": "Javohir",
+              "similarity": 0.0437
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0245
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0061
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0014
+            }
+          ],
+          "latency_ms": 20.23
+        },
+        {
+          "file": "1765898525371_DU8DEQ_21_1_1_full_15f8d3b5-d331-44b7-9c80-f68c12a08e98.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4195
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1282
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.105
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.09
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0838
+            },
+            {
+              "rank": 6,
+              "name": "SarvarX",
+              "similarity": 0.0822
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0631
+            },
+            {
+              "rank": 8,
+              "name": "Abdulaziz",
+              "similarity": 0.0592
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0531
+            },
+            {
+              "rank": 10,
+              "name": "Sardor",
+              "similarity": 0.0396
+            }
+          ],
+          "latency_ms": 19.97
+        },
+        {
+          "file": "1765916011841_A537JI_28_1_0_full_bc70c752-4033-4f57-b375-06aff5bec1fb.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5441
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1782
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.152
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.1504
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0751
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0736
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0725
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0524
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0521
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0478
+            }
+          ],
+          "latency_ms": 20.07
+        },
+        {
+          "file": "1765916049760_7G233A_28_1_0_full_9485b4fd-a126-4eb2-9a91-91fc04dc839d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5493
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1837
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.1513
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1491
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.1424
+            },
+            {
+              "rank": 6,
+              "name": "Nodir",
+              "similarity": 0.1231
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0705
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0631
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0607
+            },
+            {
+              "rank": 10,
+              "name": "Doniyor",
+              "similarity": 0.0555
+            }
+          ],
+          "latency_ms": 19.94
+        },
+        {
+          "file": "1765987021933_CQ0I82_24_1_0_full_f83c6471-b12e-4a50-a0a6-ef678af5f872.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5579
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1961
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1172
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0929
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.0919
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0917
+            },
+            {
+              "rank": 7,
+              "name": "SarvarX",
+              "similarity": 0.0855
+            },
+            {
+              "rank": 8,
+              "name": "Abdulaziz",
+              "similarity": 0.0837
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0665
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0487
+            }
+          ],
+          "latency_ms": 20.02
+        },
+        {
+          "file": "1765987067052_0SBG2R_24_0_0_full_cb094ca3-6238-4bba-9407-7ba8c53dd29b.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.2817
+            },
+            {
+              "rank": 2,
+              "name": "Doniyor",
+              "similarity": 0.1179
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.0965
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.0843
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0575
+            },
+            {
+              "rank": 6,
+              "name": "Javohir",
+              "similarity": 0.0499
+            },
+            {
+              "rank": 7,
+              "name": "SarvarX",
+              "similarity": 0.0369
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0283
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0139
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0017
+            }
+          ],
+          "latency_ms": 21.09
+        },
+        {
+          "file": "1766159583054_A537JI_38_100_1_7509e845-0378-4fa1-9e07-89cad9fae531.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6528
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.209
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1051
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.0923
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.0801
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0771
+            },
+            {
+              "rank": 7,
+              "name": "Shaxzod",
+              "similarity": 0.0585
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0583
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0435
+            },
+            {
+              "rank": 10,
+              "name": "Doniyor",
+              "similarity": 0.0425
+            }
+          ],
+          "latency_ms": 44.68
+        },
+        {
+          "file": "1766175463739_N6U5TT_46_1_0_196487c0-5742-43c1-a0e0-a5be673f6a35.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6302
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1862
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.119
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1035
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0972
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0882
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0804
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0769
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.07
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.0687
+            }
+          ],
+          "latency_ms": 31.97
+        },
+        {
+          "file": "1766176344487_A537JI_50_1_0_b6c5d91e-2516-4ac8-9d21-9c5f9d2936b8.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6834
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1665
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1207
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.0944
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0714
+            },
+            {
+              "rank": 6,
+              "name": "SarvarX",
+              "similarity": 0.0513
+            },
+            {
+              "rank": 7,
+              "name": "Alisher",
+              "similarity": 0.0453
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.039
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0341
+            },
+            {
+              "rank": 10,
+              "name": "Doniyor",
+              "similarity": 0.0242
+            }
+          ],
+          "latency_ms": 20.54
+        },
+        {
+          "file": "1766397302508_A537JI_49_1_0_4ea1ba8c-13e7-4e73-8539-ad2c77b64ba9.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6309
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1735
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1665
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1139
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0996
+            },
+            {
+              "rank": 6,
+              "name": "Doniyor",
+              "similarity": 0.0844
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0684
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0549
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0401
+            },
+            {
+              "rank": 10,
+              "name": "Sardor",
+              "similarity": 0.0378
+            }
+          ],
+          "latency_ms": 20.19
+        },
+        {
+          "file": "1766502736540_A537JI_42_1_1_39a01c6a-0b08-4e43-8853-7d9c7c2b41bf.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5887
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.1468
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.1365
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1188
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0897
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.0893
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.0778
+            },
+            {
+              "rank": 8,
+              "name": "Madina",
+              "similarity": 0.0693
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0593
+            },
+            {
+              "rank": 10,
+              "name": "Jamshid",
+              "similarity": 0.0492
+            }
+          ],
+          "latency_ms": 43.51
+        },
+        {
+          "file": "1766506585407_MO72OK_45_1_1_1f011176-185b-445d-8433-d10a5a2a645e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5019
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1645
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1156
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.1026
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0962
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0817
+            },
+            {
+              "rank": 7,
+              "name": "Ravshan",
+              "similarity": 0.0786
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0641
+            },
+            {
+              "rank": 9,
+              "name": "Jasur",
+              "similarity": 0.0609
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0527
+            }
+          ],
+          "latency_ms": 35.78
+        },
+        {
+          "file": "1766514191626_A537JI_45_1_0_26d133f3-8511-403c-a0fb-00d268e8b326.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6317
+            },
+            {
+              "rank": 2,
+              "name": "Abdulaziz",
+              "similarity": 0.1377
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1188
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1168
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.1116
+            },
+            {
+              "rank": 6,
+              "name": "Alisher",
+              "similarity": 0.0657
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0648
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0647
+            },
+            {
+              "rank": 9,
+              "name": "Davron",
+              "similarity": 0.0584
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0492
+            }
+          ],
+          "latency_ms": 31.9
+        },
+        {
+          "file": "1766515576780_A537JI_47_1_0_4a3bf523-5fa6-4382-a6e6-a6144d7f0a30.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6081
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1458
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1425
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1251
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0955
+            },
+            {
+              "rank": 6,
+              "name": "Madina",
+              "similarity": 0.0777
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0752
+            },
+            {
+              "rank": 8,
+              "name": "Ravshan",
+              "similarity": 0.0716
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0662
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.0581
+            }
+          ],
+          "latency_ms": 21.03
+        },
+        {
+          "file": "1766522715997_A537JI_38_1_0_d5f42e2e-0474-4c60-80ca-fb2cb2fa72a0.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5968
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1132
+            },
+            {
+              "rank": 3,
+              "name": "Ravshan",
+              "similarity": 0.111
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.0908
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0654
+            },
+            {
+              "rank": 6,
+              "name": "Alisher",
+              "similarity": 0.0563
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0428
+            },
+            {
+              "rank": 8,
+              "name": "Ilhom",
+              "similarity": 0.0387
+            },
+            {
+              "rank": 9,
+              "name": "Jasur",
+              "similarity": 0.0356
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0349
+            }
+          ],
+          "latency_ms": 33.53
+        },
+        {
+          "file": "1766769519891_N6U5TT_41_0_0_3920cab3-935c-4825-85b7-aec948c6e6fc.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5667
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1324
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.1218
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1023
+            },
+            {
+              "rank": 5,
+              "name": "Sarvar",
+              "similarity": 0.0873
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.0763
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0658
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0584
+            },
+            {
+              "rank": 9,
+              "name": "Abdulaziz",
+              "similarity": 0.0419
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.022
+            }
+          ],
+          "latency_ms": 20.12
+        },
+        {
+          "file": "1766769520267_47B1DS_46_1_0_99b500ff-8230-4f15-8fd5-287df253f132.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6427
+            },
+            {
+              "rank": 2,
+              "name": "Abdulaziz",
+              "similarity": 0.1285
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1221
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.1043
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0903
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0867
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0844
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0795
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0762
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0465
+            }
+          ],
+          "latency_ms": 21.41
+        },
+        {
+          "file": "1766774829687_47B1DS_43_0_0_6a1ae1c0-0fdc-4d60-9438-ed945f5a4baa.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5765
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.2114
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1307
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1256
+            },
+            {
+              "rank": 5,
+              "name": "Sarvar",
+              "similarity": 0.1012
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0923
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0907
+            },
+            {
+              "rank": 8,
+              "name": "Mansurbek",
+              "similarity": 0.0862
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0821
+            },
+            {
+              "rank": 10,
+              "name": "Alisher",
+              "similarity": 0.0789
+            }
+          ],
+          "latency_ms": 20.61
+        },
+        {
+          "file": "1766774890409_S22JEU_35_0_0_5d5c2607-6ae5-465b-a738-0e1a9ca4ab99.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6215
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.125
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.0794
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0673
+            },
+            {
+              "rank": 5,
+              "name": "Ravshan",
+              "similarity": 0.0583
+            },
+            {
+              "rank": 6,
+              "name": "Alisher",
+              "similarity": 0.0521
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.0485
+            },
+            {
+              "rank": 8,
+              "name": "Davron",
+              "similarity": 0.0457
+            },
+            {
+              "rank": 9,
+              "name": "Abdulaziz",
+              "similarity": 0.0421
+            },
+            {
+              "rank": 10,
+              "name": "Qudratilla",
+              "similarity": 0.0414
+            }
+          ],
+          "latency_ms": 33.3
+        },
+        {
+          "file": "1767020479718_A537JI_29_1_1_50cecc34-5061-42a3-bf10-80dc4c598a1b.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6173
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1391
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1361
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1187
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.1094
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.1046
+            },
+            {
+              "rank": 7,
+              "name": "SarvarX",
+              "similarity": 0.1044
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0981
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0961
+            },
+            {
+              "rank": 10,
+              "name": "Qudratilla",
+              "similarity": 0.0804
+            }
+          ],
+          "latency_ms": 20.98
+        },
+        {
+          "file": "1769692505373_7CH_1_1_0_18c20c05-6762-4714-b5da-4810504bb26a.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4476
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1165
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1046
+            },
+            {
+              "rank": 4,
+              "name": "Javohir",
+              "similarity": 0.0985
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0877
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0832
+            },
+            {
+              "rank": 7,
+              "name": "Shaxzod",
+              "similarity": 0.0795
+            },
+            {
+              "rank": 8,
+              "name": "Mansurbek",
+              "similarity": 0.0605
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0526
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0431
+            }
+          ],
+          "latency_ms": 20.0
+        },
+        {
+          "file": "1770819917672_A537JI_32_1_0_dataset_30a9019b-b6f6-486a-88d8-cb78ed1176b9.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6057
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1695
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1523
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.1306
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.1275
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0967
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.091
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0675
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0579
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0527
+            }
+          ],
+          "latency_ms": 20.62
+        },
+        {
+          "file": "1770820519877_A537JI_44_1_0_dataset_f701c525-dea2-4a02-b104-00386382edba.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6892
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1533
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1505
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1181
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.1017
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0958
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0793
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.075
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0718
+            },
+            {
+              "rank": 10,
+              "name": "Sardor",
+              "similarity": 0.0679
+            }
+          ],
+          "latency_ms": 32.01
+        },
+        {
+          "file": "1770820577327_A537JI_49_1_0_dataset_1379b9f2-93ad-4d6c-bdbd-5a53ad7aea97.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6842
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1599
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1141
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1066
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.1017
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0884
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0818
+            },
+            {
+              "rank": 8,
+              "name": "Ravshan",
+              "similarity": 0.0742
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0511
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0411
+            }
+          ],
+          "latency_ms": 20.04
+        },
+        {
+          "file": "1770832416245_A537JI_41_1_1_dataset_c2e01927-2501-4109-b189-0a5552417ec6.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4646
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.1734
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1629
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.139
+            },
+            {
+              "rank": 5,
+              "name": "Sarvar",
+              "similarity": 0.1322
+            },
+            {
+              "rank": 6,
+              "name": "Nodir",
+              "similarity": 0.1012
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0866
+            },
+            {
+              "rank": 8,
+              "name": "Javohir",
+              "similarity": 0.0831
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0805
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0776
+            }
+          ],
+          "latency_ms": 20.5
+        },
+        {
+          "file": "1770836964889_A537JI_65_1_1_dataset_36267d19-035a-407f-8b17-0f50f3422025.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6668
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1591
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1251
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1242
+            },
+            {
+              "rank": 5,
+              "name": "Madina",
+              "similarity": 0.0929
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0632
+            },
+            {
+              "rank": 7,
+              "name": "Alisher",
+              "similarity": 0.0517
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0478
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0433
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0415
+            }
+          ],
+          "latency_ms": 21.24
+        },
+        {
+          "file": "1770837437100_A537JI_59_1_1_dataset_d326a7b3-69a7-4ab4-9add-05d87f0318f1.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5485
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1165
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1073
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.1002
+            },
+            {
+              "rank": 5,
+              "name": "Alisher",
+              "similarity": 0.097
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0849
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.077
+            },
+            {
+              "rank": 8,
+              "name": "Shaxzod",
+              "similarity": 0.0711
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0691
+            },
+            {
+              "rank": 10,
+              "name": "Ilhom",
+              "similarity": 0.0494
+            }
+          ],
+          "latency_ms": 22.26
+        },
+        {
+          "file": "1771256314350_7CHMTD_46_1_1_dataset_63d210ae-1642-4af1-8a1f-8051c72c41b2.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5763
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1721
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1142
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1093
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.1013
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.1007
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0612
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0519
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0452
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0437
+            }
+          ],
+          "latency_ms": 20.25
+        },
+        {
+          "file": "1771256341084_N6U5TT_37_1_1_dataset_08272702-22e3-47e5-a86c-c5e1469e6a1a.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5969
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.185
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1381
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.0897
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.08
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0791
+            },
+            {
+              "rank": 7,
+              "name": "Jasur",
+              "similarity": 0.0787
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.075
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0685
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0518
+            }
+          ],
+          "latency_ms": 20.74
+        },
+        {
+          "file": "1771256367167_47B1DS_45_1_1_dataset_9c87e215-3c43-4adf-b350-772d542fb7ed.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6915
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.2044
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.203
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.2007
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.0942
+            },
+            {
+              "rank": 6,
+              "name": "Shaxzod",
+              "similarity": 0.0856
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0814
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.08
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0711
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0669
+            }
+          ],
+          "latency_ms": 19.99
+        },
+        {
+          "file": "1772051144115_PGGJK_47_1_0_dataset_862ecd5c-5ec4-4a71-96eb-c19cf30660df.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5142
+            },
+            {
+              "rank": 2,
+              "name": "Nodir",
+              "similarity": 0.1686
+            },
+            {
+              "rank": 3,
+              "name": "Ilhom",
+              "similarity": 0.1382
+            },
+            {
+              "rank": 4,
+              "name": "Saidakbar",
+              "similarity": 0.1283
+            },
+            {
+              "rank": 5,
+              "name": "Sirojiddin",
+              "similarity": 0.1047
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.086
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0725
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.062
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0615
+            },
+            {
+              "rank": 10,
+              "name": "Madina",
+              "similarity": 0.0564
+            }
+          ],
+          "latency_ms": 32.37
+        },
+        {
+          "file": "1772110392695_2SE8H_31_1_1_dataset_2ca53d00-4edb-45a6-bd93-65641d8f8832.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5163
+            },
+            {
+              "rank": 2,
+              "name": "Abdulaziz",
+              "similarity": 0.1474
+            },
+            {
+              "rank": 3,
+              "name": "Sarvar",
+              "similarity": 0.1162
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.0896
+            },
+            {
+              "rank": 5,
+              "name": "Madina",
+              "similarity": 0.0853
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0843
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0781
+            },
+            {
+              "rank": 8,
+              "name": "Jasur",
+              "similarity": 0.0776
+            },
+            {
+              "rank": 9,
+              "name": "Mansurbek",
+              "similarity": 0.0756
+            },
+            {
+              "rank": 10,
+              "name": "Nilufar",
+              "similarity": 0.075
+            }
+          ],
+          "latency_ms": 46.86
+        },
+        {
+          "file": "1772181938480_UYVZA_25_1_1_dataset_15e3a62e-cc11-4e07-b090-f3d007f51723.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.2339
+            },
+            {
+              "rank": 2,
+              "name": "Nodir",
+              "similarity": 0.1227
+            },
+            {
+              "rank": 3,
+              "name": "Sirojiddin",
+              "similarity": 0.0931
+            },
+            {
+              "rank": 4,
+              "name": "Ilhom",
+              "similarity": 0.0926
+            },
+            {
+              "rank": 5,
+              "name": "SarvarX",
+              "similarity": 0.0572
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0554
+            },
+            {
+              "rank": 7,
+              "name": "Ravshan",
+              "similarity": 0.0464
+            },
+            {
+              "rank": 8,
+              "name": "Javohir",
+              "similarity": 0.0414
+            },
+            {
+              "rank": 9,
+              "name": "Madina",
+              "similarity": 0.04
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0364
+            }
+          ],
+          "latency_ms": 32.71
+        },
+        {
+          "file": "1772183022321_J38MH_48_1_1_dataset_eb0a8d43-81ca-4b2c-ad74-5c27fe03af09.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5087
+            },
+            {
+              "rank": 2,
+              "name": "Sarvar",
+              "similarity": 0.149
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.1318
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1186
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.1133
+            },
+            {
+              "rank": 6,
+              "name": "Jasur",
+              "similarity": 0.0928
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0875
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0862
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0805
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0688
+            }
+          ],
+          "latency_ms": 31.81
+        },
+        {
+          "file": "1772183953068_SH0CL_33_1_1_dataset_bedef3ba-b201-4e13-a839-713e33bfc201.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.2849
+            },
+            {
+              "rank": 2,
+              "name": "Sarvar",
+              "similarity": 0.1289
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.1148
+            },
+            {
+              "rank": 4,
+              "name": "Alisher",
+              "similarity": 0.1107
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.0931
+            },
+            {
+              "rank": 6,
+              "name": "Jamshid",
+              "similarity": 0.0621
+            },
+            {
+              "rank": 7,
+              "name": "Shaxzod",
+              "similarity": 0.0599
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.058
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0579
+            },
+            {
+              "rank": 10,
+              "name": "Sirojiddin",
+              "similarity": 0.0541
+            }
+          ],
+          "latency_ms": 31.77
+        },
+        {
+          "file": "1772221805696_6LCRC_41_1_1_dataset_3e54880f-7c62-4a33-b499-50fab0ef1f9a.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6269
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1783
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1496
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1154
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0888
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0871
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0742
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0613
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.056
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0472
+            }
+          ],
+          "latency_ms": 20.13
+        },
+        {
+          "file": "1772297242351_XU9V6_44_1_0_dataset_6b027b27-cace-4ee8-af7e-9c683064c713.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.7379
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1818
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1794
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1066
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.078
+            },
+            {
+              "rank": 6,
+              "name": "SarvarX",
+              "similarity": 0.0619
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0575
+            },
+            {
+              "rank": 8,
+              "name": "Abdulaziz",
+              "similarity": 0.05
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0459
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.0318
+            }
+          ],
+          "latency_ms": 32.71
+        },
+        {
+          "file": "1772297261799_JSD5J_43_1_0_dataset_a54845a7-7e7d-4105-bfa2-c9c2792078c4.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5662
+            },
+            {
+              "rank": 2,
+              "name": "Saidakbar",
+              "similarity": 0.2235
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.1781
+            },
+            {
+              "rank": 4,
+              "name": "Ilhom",
+              "similarity": 0.1354
+            },
+            {
+              "rank": 5,
+              "name": "Sirojiddin",
+              "similarity": 0.1322
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.0974
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.094
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0891
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.0624
+            },
+            {
+              "rank": 10,
+              "name": "Jamshid",
+              "similarity": 0.0583
+            }
+          ],
+          "latency_ms": 33.04
+        },
+        {
+          "file": "1772297307232_I51KO_43_1_0_dataset_6539e663-fcf9-42a0-8822-d2b3e68ac7db.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5161
+            },
+            {
+              "rank": 2,
+              "name": "Nodir",
+              "similarity": 0.2418
+            },
+            {
+              "rank": 3,
+              "name": "Saidakbar",
+              "similarity": 0.189
+            },
+            {
+              "rank": 4,
+              "name": "Sirojiddin",
+              "similarity": 0.1718
+            },
+            {
+              "rank": 5,
+              "name": "Ilhom",
+              "similarity": 0.1632
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.1129
+            },
+            {
+              "rank": 7,
+              "name": "Alisher",
+              "similarity": 0.1022
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0838
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0748
+            },
+            {
+              "rank": 10,
+              "name": "Jamshid",
+              "similarity": 0.0675
+            }
+          ],
+          "latency_ms": 33.57
+        },
+        {
+          "file": "1772297976012_CZW58_69_1_0_dataset_4fbd2de1-41a6-4498-9009-fb0ab337ff12.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.7183
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.2216
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1659
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1266
+            },
+            {
+              "rank": 5,
+              "name": "Alisher",
+              "similarity": 0.1128
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.1055
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0832
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0715
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0681
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.068
+            }
+          ],
+          "latency_ms": 33.08
+        },
+        {
+          "file": "1772298019014_PS5XQ_34_1_0_dataset_8cd879e4-9ffe-4663-b9b0-65e55816ba46.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.7026
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1768
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.168
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.0703
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0658
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0594
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.0589
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0545
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.0438
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0192
+            }
+          ],
+          "latency_ms": 33.35
+        },
+        {
+          "file": "1772300189979_WWFSA_21_1_0_dataset_695d6afe-8001-41d9-9d37-f4680dee28df.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5617
+            },
+            {
+              "rank": 2,
+              "name": "Ilhom",
+              "similarity": 0.1656
+            },
+            {
+              "rank": 3,
+              "name": "Saidakbar",
+              "similarity": 0.147
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.1326
+            },
+            {
+              "rank": 5,
+              "name": "Sirojiddin",
+              "similarity": 0.0775
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0658
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0654
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0653
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0644
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0266
+            }
+          ],
+          "latency_ms": 33.24
+        },
+        {
+          "file": "1772300243679_YA652_50_1_0_dataset_a0c8ab52-b3d1-4303-b296-45d6a3fbe06c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6965
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1921
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1477
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1159
+            },
+            {
+              "rank": 5,
+              "name": "Alisher",
+              "similarity": 0.1096
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0834
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0811
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0764
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0677
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0649
+            }
+          ],
+          "latency_ms": 33.47
+        },
+        {
+          "file": "1772300286382_LLVJ1_44_1_0_dataset_dc853692-1ca8-4a98-8d09-638f2be7b7cf.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5314
+            },
+            {
+              "rank": 2,
+              "name": "Saidakbar",
+              "similarity": 0.2071
+            },
+            {
+              "rank": 3,
+              "name": "Ilhom",
+              "similarity": 0.1771
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.1498
+            },
+            {
+              "rank": 5,
+              "name": "Sarvar",
+              "similarity": 0.119
+            },
+            {
+              "rank": 6,
+              "name": "Sirojiddin",
+              "similarity": 0.104
+            },
+            {
+              "rank": 7,
+              "name": "Javohir",
+              "similarity": 0.0796
+            },
+            {
+              "rank": 8,
+              "name": "Jamshid",
+              "similarity": 0.0734
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0612
+            },
+            {
+              "rank": 10,
+              "name": "Jasur",
+              "similarity": 0.0588
+            }
+          ],
+          "latency_ms": 34.12
+        },
+        {
+          "file": "1772610132776_9CVXH_29_1_1_dataset_7f77b574-3326-4a16-81a6-3206bd41163c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4626
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1992
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.1364
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.1232
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.1162
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.1015
+            },
+            {
+              "rank": 7,
+              "name": "Shaxzod",
+              "similarity": 0.0822
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0794
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.0794
+            },
+            {
+              "rank": 10,
+              "name": "Alisher",
+              "similarity": 0.0721
+            }
+          ],
+          "latency_ms": 46.52
+        },
+        {
+          "file": "1772721945205_PYAJN_60_1_0_dataset_2642e77f-e637-4957-af71-58805ac20cdc.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5008
+            },
+            {
+              "rank": 2,
+              "name": "Qudratilla",
+              "similarity": 0.1464
+            },
+            {
+              "rank": 3,
+              "name": "Saidakbar",
+              "similarity": 0.1311
+            },
+            {
+              "rank": 4,
+              "name": "Jamshid",
+              "similarity": 0.1027
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0996
+            },
+            {
+              "rank": 6,
+              "name": "Sirojiddin",
+              "similarity": 0.0942
+            },
+            {
+              "rank": 7,
+              "name": "Nilufar",
+              "similarity": 0.0622
+            },
+            {
+              "rank": 8,
+              "name": "Madina",
+              "similarity": 0.0581
+            },
+            {
+              "rank": 9,
+              "name": "Ilhom",
+              "similarity": 0.0532
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0456
+            }
+          ],
+          "latency_ms": 34.93
+        },
+        {
+          "file": "1772721962183_R35LY_44_1_0_dataset_0f2c3fd0-fbc5-45e0-94ec-b2849992eb1e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5826
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1422
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1109
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1061
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0742
+            },
+            {
+              "rank": 6,
+              "name": "Shaxzod",
+              "similarity": 0.071
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0659
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0642
+            },
+            {
+              "rank": 9,
+              "name": "Sardor",
+              "similarity": 0.0603
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0552
+            }
+          ],
+          "latency_ms": 33.1
+        },
+        {
+          "file": "1772725109242_APBQE_61_1_0_dataset_79ba469e-5d26-42db-99ee-b636e930476e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6047
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1313
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1169
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1054
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0967
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0711
+            },
+            {
+              "rank": 7,
+              "name": "Alisher",
+              "similarity": 0.0708
+            },
+            {
+              "rank": 8,
+              "name": "Ravshan",
+              "similarity": 0.067
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0588
+            },
+            {
+              "rank": 10,
+              "name": "Doniyor",
+              "similarity": 0.0523
+            }
+          ],
+          "latency_ms": 20.14
+        },
+        {
+          "file": "1772727431064_BI23L_30_1_0_dataset_fe3a1696-0f5c-4f5f-af2b-7155ea68179d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5667
+            },
+            {
+              "rank": 2,
+              "name": "Sardor",
+              "similarity": 0.1547
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1397
+            },
+            {
+              "rank": 4,
+              "name": "Shaxzod",
+              "similarity": 0.139
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.114
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.1068
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.1031
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0656
+            },
+            {
+              "rank": 9,
+              "name": "Doniyor",
+              "similarity": 0.0644
+            },
+            {
+              "rank": 10,
+              "name": "Davron",
+              "similarity": 0.0489
+            }
+          ],
+          "latency_ms": 35.42
+        },
+        {
+          "file": "1772729271741_3EAQ7_30_1_0_dataset_f3794eed-2cdc-41fa-84f1-aabcfc3cd603.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.557
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1462
+            },
+            {
+              "rank": 3,
+              "name": "Alisher",
+              "similarity": 0.1172
+            },
+            {
+              "rank": 4,
+              "name": "Shaxzod",
+              "similarity": 0.0867
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0851
+            },
+            {
+              "rank": 6,
+              "name": "Davron",
+              "similarity": 0.0848
+            },
+            {
+              "rank": 7,
+              "name": "Madina",
+              "similarity": 0.0684
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0608
+            },
+            {
+              "rank": 9,
+              "name": "Jasur",
+              "similarity": 0.0492
+            },
+            {
+              "rank": 10,
+              "name": "SarvarX",
+              "similarity": 0.0492
+            }
+          ],
+          "latency_ms": 31.85
+        },
+        {
+          "file": "1772734249509_PVNYD_30_1_0_dataset_22a7ac60-8979-4684-ac99-ea8ff05c6c68.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6104
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1461
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.1154
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1087
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.1032
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.0964
+            },
+            {
+              "rank": 7,
+              "name": "Madina",
+              "similarity": 0.0924
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0773
+            },
+            {
+              "rank": 9,
+              "name": "Shaxzod",
+              "similarity": 0.0634
+            },
+            {
+              "rank": 10,
+              "name": "Doniyor",
+              "similarity": 0.0583
+            }
+          ],
+          "latency_ms": 20.05
+        },
+        {
+          "file": "1772738485986_SHUM2_1_1_1_dataset_8f637056-3a0f-4b22-aa97-ab7e6c3fb9fe.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4392
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.2145
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.0994
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0973
+            },
+            {
+              "rank": 5,
+              "name": "SarvarX",
+              "similarity": 0.0919
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.073
+            },
+            {
+              "rank": 7,
+              "name": "Alisher",
+              "similarity": 0.0524
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0386
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0349
+            },
+            {
+              "rank": 10,
+              "name": "Davron",
+              "similarity": 0.0321
+            }
+          ],
+          "latency_ms": 20.1
+        },
+        {
+          "file": "1772738505499_ZOA9V_0_24_1_dataset_faa0d8f4-bda9-4163-a3b6-3df133454ba2.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5329
+            },
+            {
+              "rank": 2,
+              "name": "Sardor",
+              "similarity": 0.1319
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1158
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1151
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.107
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0984
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0966
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0826
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0707
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0484
+            }
+          ],
+          "latency_ms": 20.01
+        },
+        {
+          "file": "1772741364209_OGYV7_1_49_1_dataset_6f570d0d-1b42-4b92-832f-86d51327496b.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5468
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.176
+            },
+            {
+              "rank": 3,
+              "name": "Sarvar",
+              "similarity": 0.1419
+            },
+            {
+              "rank": 4,
+              "name": "Madina",
+              "similarity": 0.1368
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.1352
+            },
+            {
+              "rank": 6,
+              "name": "Nodir",
+              "similarity": 0.0949
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0753
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0746
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0709
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.058
+            }
+          ],
+          "latency_ms": 20.06
+        },
+        {
+          "file": "1772741954411_PYFGP_62_1_1_dataset_d98c4a07-cade-42df-9544-91fff01458a8.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5794
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.157
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1506
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.0731
+            },
+            {
+              "rank": 5,
+              "name": "Madina",
+              "similarity": 0.061
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0578
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.0484
+            },
+            {
+              "rank": 8,
+              "name": "Alisher",
+              "similarity": 0.0446
+            },
+            {
+              "rank": 9,
+              "name": "Sardor",
+              "similarity": 0.0446
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0365
+            }
+          ],
+          "latency_ms": 20.02
+        },
+        {
+          "file": "1772742008345_TZT1P_45_1_1_dataset_8002137d-0b41-44c3-b179-99c9aa9a37ea.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5811
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1835
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1341
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.1011
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0968
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0908
+            },
+            {
+              "rank": 7,
+              "name": "Ravshan",
+              "similarity": 0.0807
+            },
+            {
+              "rank": 8,
+              "name": "Abdulaziz",
+              "similarity": 0.0646
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.062
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0524
+            }
+          ],
+          "latency_ms": 20.93
+        },
+        {
+          "file": "1775155748266_RI56R_36_1_1_dataset_9e844160-0d86-4e81-98ed-e165a11ce33c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.544
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1544
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.1314
+            },
+            {
+              "rank": 4,
+              "name": "Javohir",
+              "similarity": 0.0992
+            },
+            {
+              "rank": 5,
+              "name": "Davron",
+              "similarity": 0.099
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.0903
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.0849
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0826
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.0815
+            },
+            {
+              "rank": 10,
+              "name": "Sardor",
+              "similarity": 0.0805
+            }
+          ],
+          "latency_ms": 21.61
+        },
+        {
+          "file": "1775156536947_Q6X8D_39_1_1_dataset_fca4d627-aaac-4f61-b857-3f1f6221df80.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4631
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1876
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1592
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1327
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.106
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.0992
+            },
+            {
+              "rank": 7,
+              "name": "Javohir",
+              "similarity": 0.0846
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0835
+            },
+            {
+              "rank": 9,
+              "name": "Doniyor",
+              "similarity": 0.0672
+            },
+            {
+              "rank": 10,
+              "name": "Davron",
+              "similarity": 0.0665
+            }
+          ],
+          "latency_ms": 20.81
+        },
+        {
+          "file": "1775161541764_YSDLX_36_1_1_dataset_f60595b7-219a-4c04-b63e-83c8bba8e693.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6571
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2439
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1763
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.159
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.138
+            },
+            {
+              "rank": 6,
+              "name": "Shaxzod",
+              "similarity": 0.1196
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.0887
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0875
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0847
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0687
+            }
+          ],
+          "latency_ms": 20.46
+        },
+        {
+          "file": "1775163426861_UPLP4_48_0_1_dataset_0d656360-f19d-48be-be47-671945d610a2.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.616
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2199
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1406
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.129
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.1247
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.1081
+            },
+            {
+              "rank": 7,
+              "name": "Shaxzod",
+              "similarity": 0.1036
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0984
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0918
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0662
+            }
+          ],
+          "latency_ms": 20.1
+        },
+        {
+          "file": "1775168526140_1SM3I_28_1_1_dataset_7128f32c-8b3c-4cfb-8357-992a90354456.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5799
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2474
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.1259
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1232
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.1087
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0792
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0544
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.053
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0444
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0354
+            }
+          ],
+          "latency_ms": 20.23
+        },
+        {
+          "file": "1775177102413_3RTLM_30_1_1_dataset_c7811e0b-6016-4d81-a989-907ce018946c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6052
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1809
+            },
+            {
+              "rank": 3,
+              "name": "Doniyor",
+              "similarity": 0.1352
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1183
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0978
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.0913
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0889
+            },
+            {
+              "rank": 8,
+              "name": "Sardor",
+              "similarity": 0.0821
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0338
+            },
+            {
+              "rank": 10,
+              "name": "Jamshid",
+              "similarity": 0.026
+            }
+          ],
+          "latency_ms": 20.16
+        },
+        {
+          "file": "1775196922615_D8E8B_45_1_1_dataset_ecf19533-c681-4d29-bb92-8d9e9041bf7d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.3973
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1467
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1277
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1212
+            },
+            {
+              "rank": 5,
+              "name": "Ravshan",
+              "similarity": 0.1158
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0691
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0658
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0648
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0497
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0431
+            }
+          ],
+          "latency_ms": 21.5
+        },
+        {
+          "file": "1775307515356_P25KD_39_1_1_dataset_2df2eb1e-0320-48cd-8737-7483bbfa8b1d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5157
+            },
+            {
+              "rank": 2,
+              "name": "Nodir",
+              "similarity": 0.1053
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.0963
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.0908
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0726
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0528
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0437
+            },
+            {
+              "rank": 8,
+              "name": "Ravshan",
+              "similarity": 0.0437
+            },
+            {
+              "rank": 9,
+              "name": "Doniyor",
+              "similarity": 0.0433
+            },
+            {
+              "rank": 10,
+              "name": "Mansurbek",
+              "similarity": 0.0432
+            }
+          ],
+          "latency_ms": 20.01
+        },
+        {
+          "file": "1775310159720_SMXKK_33_1_1_dataset_ce38a59b-7e6d-4fef-93eb-1068999ac839.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4935
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1871
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.1303
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.0769
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0506
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0499
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0451
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0406
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0319
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0285
+            }
+          ],
+          "latency_ms": 20.05
+        },
+        {
+          "file": "1775317521397_8NNTL_30_0_1_dataset_b966ef37-045d-4862-9cdc-047d226d067b.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4956
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2788
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1073
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.0873
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0707
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0588
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0506
+            },
+            {
+              "rank": 8,
+              "name": "Sardor",
+              "similarity": 0.0435
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0425
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0386
+            }
+          ],
+          "latency_ms": 20.2
+        },
+        {
+          "file": "1775409342806_Z8NZK_40_0_1_dataset_efae2987-f475-4b9f-a712-c6a829f8577c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4436
+            },
+            {
+              "rank": 2,
+              "name": "Mansurbek",
+              "similarity": 0.1542
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.0873
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0738
+            },
+            {
+              "rank": 5,
+              "name": "Doniyor",
+              "similarity": 0.0651
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.0542
+            },
+            {
+              "rank": 7,
+              "name": "Sarvar",
+              "similarity": 0.0514
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0509
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0421
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0213
+            }
+          ],
+          "latency_ms": 21.55
+        },
+        {
+          "file": "1775410984616_GJTLA_29_1_1_dataset_096dc4e6-64d6-4226-893a-ee31de2a5d6c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5961
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2098
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1307
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1084
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.1034
+            },
+            {
+              "rank": 6,
+              "name": "Doniyor",
+              "similarity": 0.0689
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0532
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0456
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0401
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0184
+            }
+          ],
+          "latency_ms": 20.1
+        },
+        {
+          "file": "1775434937968_AOZJ6_38_1_1_dataset_1efbd079-9502-45c0-a502-3ac157025d07.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5454
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1587
+            },
+            {
+              "rank": 3,
+              "name": "Doniyor",
+              "similarity": 0.1159
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.0812
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0701
+            },
+            {
+              "rank": 6,
+              "name": "Qudratilla",
+              "similarity": 0.0696
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.067
+            },
+            {
+              "rank": 8,
+              "name": "Shaxzod",
+              "similarity": 0.0519
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0297
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0201
+            }
+          ],
+          "latency_ms": 20.31
+        },
+        {
+          "file": "1775438565870_E79A2_33_1_1_dataset_6b9d3988-8263-4a51-9165-b8b3764a0ac6.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5304
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2133
+            },
+            {
+              "rank": 3,
+              "name": "Doniyor",
+              "similarity": 0.0757
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.0696
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.069
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.069
+            },
+            {
+              "rank": 7,
+              "name": "Nilufar",
+              "similarity": 0.0611
+            },
+            {
+              "rank": 8,
+              "name": "Sardor",
+              "similarity": 0.0553
+            },
+            {
+              "rank": 9,
+              "name": "Shaxzod",
+              "similarity": 0.0477
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0399
+            }
+          ],
+          "latency_ms": 20.73
+        },
+        {
+          "file": "1775442539533_YQL3S_41_1_1_dataset_87a1c2b5-c760-4597-bd36-f0408cbb0e9e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5098
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1998
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1173
+            },
+            {
+              "rank": 4,
+              "name": "Doniyor",
+              "similarity": 0.0926
+            },
+            {
+              "rank": 5,
+              "name": "Shaxzod",
+              "similarity": 0.0695
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0468
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0416
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0405
+            },
+            {
+              "rank": 9,
+              "name": "SarvarX",
+              "similarity": 0.0349
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0257
+            }
+          ],
+          "latency_ms": 20.05
+        },
+        {
+          "file": "1775453457978_RMYRP_30_1_1_dataset_b3188f2f-2cdd-48ae-a6a8-bb106138a06c.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5333
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1802
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.0808
+            },
+            {
+              "rank": 4,
+              "name": "Mansurbek",
+              "similarity": 0.0744
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.059
+            },
+            {
+              "rank": 6,
+              "name": "Javohir",
+              "similarity": 0.0568
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0557
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0478
+            },
+            {
+              "rank": 9,
+              "name": "Jamshid",
+              "similarity": 0.0463
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0396
+            }
+          ],
+          "latency_ms": 20.03
+        },
+        {
+          "file": "1775492906905_ZD7DK_29_1_1_dataset_ed0c2c83-b7ca-43bd-98b4-16347764d965.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5627
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1879
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1612
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1308
+            },
+            {
+              "rank": 5,
+              "name": "Sardor",
+              "similarity": 0.0919
+            },
+            {
+              "rank": 6,
+              "name": "SarvarX",
+              "similarity": 0.0797
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0725
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0702
+            },
+            {
+              "rank": 9,
+              "name": "Javohir",
+              "similarity": 0.061
+            },
+            {
+              "rank": 10,
+              "name": "Abdulaziz",
+              "similarity": 0.0588
+            }
+          ],
+          "latency_ms": 20.0
+        },
+        {
+          "file": "1775550919080_AR4M9_31_1_1_dataset_b91238fc-2d4c-4da5-9868-fbab548dfe5a.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4719
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1033
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.102
+            },
+            {
+              "rank": 4,
+              "name": "Shaxzod",
+              "similarity": 0.0896
+            },
+            {
+              "rank": 5,
+              "name": "Javohir",
+              "similarity": 0.0681
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0673
+            },
+            {
+              "rank": 7,
+              "name": "Jamshid",
+              "similarity": 0.0672
+            },
+            {
+              "rank": 8,
+              "name": "Sardor",
+              "similarity": 0.0537
+            },
+            {
+              "rank": 9,
+              "name": "Abdulaziz",
+              "similarity": 0.0522
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0476
+            }
+          ],
+          "latency_ms": 20.8
+        },
+        {
+          "file": "1775576481825_GGDUT_23_1_1_dataset_c6c43323-c394-402e-b725-c701f6afcb41.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5579
+            },
+            {
+              "rank": 2,
+              "name": "Doniyor",
+              "similarity": 0.1541
+            },
+            {
+              "rank": 3,
+              "name": "Madina",
+              "similarity": 0.1489
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1257
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.1227
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.1091
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.1058
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0989
+            },
+            {
+              "rank": 9,
+              "name": "Sarvar",
+              "similarity": 0.0556
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0422
+            }
+          ],
+          "latency_ms": 21.17
+        },
+        {
+          "file": "1775579704268_2QG8C_32_1_1_dataset_a48313e2-2c06-4b61-8632-d324c4de4113.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5386
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1465
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.1178
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.1021
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0712
+            },
+            {
+              "rank": 6,
+              "name": "Doniyor",
+              "similarity": 0.0498
+            },
+            {
+              "rank": 7,
+              "name": "Sardor",
+              "similarity": 0.0355
+            },
+            {
+              "rank": 8,
+              "name": "SarvarX",
+              "similarity": 0.0293
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0256
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.021
+            }
+          ],
+          "latency_ms": 21.8
+        },
+        {
+          "file": "1775589081303_N2KY2_30_1_1_dataset_1476c65b-1be5-4f66-b610-638de0eca553.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4882
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1585
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.089
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.0758
+            },
+            {
+              "rank": 5,
+              "name": "Abdulaziz",
+              "similarity": 0.0691
+            },
+            {
+              "rank": 6,
+              "name": "Mansurbek",
+              "similarity": 0.054
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.046
+            },
+            {
+              "rank": 8,
+              "name": "Sarvar",
+              "similarity": 0.0392
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.036
+            },
+            {
+              "rank": 10,
+              "name": "Shaxzod",
+              "similarity": 0.0339
+            }
+          ],
+          "latency_ms": 20.08
+        },
+        {
+          "file": "1775589532902_F5BDZ_32_0_1_dataset_dd1f35cc-d1e3-4f78-9212-75c50a7ebec9.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5123
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1524
+            },
+            {
+              "rank": 3,
+              "name": "Javohir",
+              "similarity": 0.0592
+            },
+            {
+              "rank": 4,
+              "name": "Doniyor",
+              "similarity": 0.0549
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0501
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.049
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0318
+            },
+            {
+              "rank": 8,
+              "name": "Ravshan",
+              "similarity": 0.0205
+            },
+            {
+              "rank": 9,
+              "name": "Nilufar",
+              "similarity": 0.0203
+            },
+            {
+              "rank": 10,
+              "name": "Mansurbek",
+              "similarity": 0.0151
+            }
+          ],
+          "latency_ms": 20.17
+        },
+        {
+          "file": "1775590745148_HPVOM_32_0_1_dataset_2c3aff4b-972b-472d-a631-2fc64427331d.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4669
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1124
+            },
+            {
+              "rank": 3,
+              "name": "Nilufar",
+              "similarity": 0.085
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.0759
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0719
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0621
+            },
+            {
+              "rank": 7,
+              "name": "Mansurbek",
+              "similarity": 0.0516
+            },
+            {
+              "rank": 8,
+              "name": "Doniyor",
+              "similarity": 0.0438
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0412
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0354
+            }
+          ],
+          "latency_ms": 20.16
+        },
+        {
+          "file": "1775591979463_YGQH0_32_1_1_dataset_f8904175-c929-4492-bb75-311143ae8337.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4989
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1561
+            },
+            {
+              "rank": 3,
+              "name": "Nodir",
+              "similarity": 0.1024
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.0963
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.0703
+            },
+            {
+              "rank": 6,
+              "name": "Nilufar",
+              "similarity": 0.0645
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.0611
+            },
+            {
+              "rank": 8,
+              "name": "Jamshid",
+              "similarity": 0.0551
+            },
+            {
+              "rank": 9,
+              "name": "Qudratilla",
+              "similarity": 0.0537
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0477
+            }
+          ],
+          "latency_ms": 20.7
+        },
+        {
+          "file": "1775593337698_VUPHD_31_1_1_dataset_55890c77-2d06-433a-9575-c6d5e85441e7.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5631
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1779
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.1154
+            },
+            {
+              "rank": 4,
+              "name": "Doniyor",
+              "similarity": 0.1027
+            },
+            {
+              "rank": 5,
+              "name": "Mansurbek",
+              "similarity": 0.079
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0672
+            },
+            {
+              "rank": 7,
+              "name": "Nilufar",
+              "similarity": 0.049
+            },
+            {
+              "rank": 8,
+              "name": "Jamshid",
+              "similarity": 0.0445
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0415
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0381
+            }
+          ],
+          "latency_ms": 20.14
+        },
+        {
+          "file": "1775754959439_ZF1NG_28_1_1_dataset_e700ec80-89dc-4418-a020-48836ca135ce.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.3505
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1506
+            },
+            {
+              "rank": 3,
+              "name": "Qudratilla",
+              "similarity": 0.0985
+            },
+            {
+              "rank": 4,
+              "name": "Nodir",
+              "similarity": 0.0764
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0711
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.0694
+            },
+            {
+              "rank": 7,
+              "name": "Doniyor",
+              "similarity": 0.0663
+            },
+            {
+              "rank": 8,
+              "name": "Mansurbek",
+              "similarity": 0.0626
+            },
+            {
+              "rank": 9,
+              "name": "Sardor",
+              "similarity": 0.055
+            },
+            {
+              "rank": 10,
+              "name": "Javohir",
+              "similarity": 0.0456
+            }
+          ],
+          "latency_ms": 20.87
+        },
+        {
+          "file": "1775761202890_HY9QI_35_0_1_dataset_a77ae403-80c9-414b-921e-a1dbd74c4718.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5221
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.138
+            },
+            {
+              "rank": 3,
+              "name": "Doniyor",
+              "similarity": 0.1102
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.0955
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.0936
+            },
+            {
+              "rank": 6,
+              "name": "Shaxzod",
+              "similarity": 0.0746
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0506
+            },
+            {
+              "rank": 8,
+              "name": "Mansurbek",
+              "similarity": 0.041
+            },
+            {
+              "rank": 9,
+              "name": "Sardor",
+              "similarity": 0.0382
+            },
+            {
+              "rank": 10,
+              "name": "Ravshan",
+              "similarity": 0.0259
+            }
+          ],
+          "latency_ms": 20.92
+        },
+        {
+          "file": "1776016735658_VFTUK_43_1_0_dataset_a01781f2-a24d-4e22-9e12-2a9c6c1c689e.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6473
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2025
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1303
+            },
+            {
+              "rank": 4,
+              "name": "Nilufar",
+              "similarity": 0.1207
+            },
+            {
+              "rank": 5,
+              "name": "Alisher",
+              "similarity": 0.0565
+            },
+            {
+              "rank": 6,
+              "name": "Abdulaziz",
+              "similarity": 0.0528
+            },
+            {
+              "rank": 7,
+              "name": "SarvarX",
+              "similarity": 0.0481
+            },
+            {
+              "rank": 8,
+              "name": "Sardor",
+              "similarity": 0.0462
+            },
+            {
+              "rank": 9,
+              "name": "Ravshan",
+              "similarity": 0.0413
+            },
+            {
+              "rank": 10,
+              "name": "Nodir",
+              "similarity": 0.0344
+            }
+          ],
+          "latency_ms": 20.24
+        },
+        {
+          "file": "1776120337277_J7OD4_47_1_1_dataset_80de12e7-b946-471e-862d-91ff55d3ede6.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.5924
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.1442
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1214
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.0982
+            },
+            {
+              "rank": 5,
+              "name": "Madina",
+              "similarity": 0.0969
+            },
+            {
+              "rank": 6,
+              "name": "Nodir",
+              "similarity": 0.0673
+            },
+            {
+              "rank": 7,
+              "name": "Ravshan",
+              "similarity": 0.0667
+            },
+            {
+              "rank": 8,
+              "name": "Abdulaziz",
+              "similarity": 0.0659
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0648
+            },
+            {
+              "rank": 10,
+              "name": "SarvarX",
+              "similarity": 0.037
+            }
+          ],
+          "latency_ms": 20.11
+        },
+        {
+          "file": "1776122467402_U193B_44_1_1_dataset_6892a315-fb35-4b9c-abc5-04f7336cfaa2.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6151
+            },
+            {
+              "rank": 2,
+              "name": "Nilufar",
+              "similarity": 0.1378
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1221
+            },
+            {
+              "rank": 4,
+              "name": "Sardor",
+              "similarity": 0.1005
+            },
+            {
+              "rank": 5,
+              "name": "Ravshan",
+              "similarity": 0.0933
+            },
+            {
+              "rank": 6,
+              "name": "Sarvar",
+              "similarity": 0.0913
+            },
+            {
+              "rank": 7,
+              "name": "Qudratilla",
+              "similarity": 0.0895
+            },
+            {
+              "rank": 8,
+              "name": "Madina",
+              "similarity": 0.0775
+            },
+            {
+              "rank": 9,
+              "name": "Nodir",
+              "similarity": 0.0741
+            },
+            {
+              "rank": 10,
+              "name": "Alisher",
+              "similarity": 0.0733
+            }
+          ],
+          "latency_ms": 20.11
+        },
+        {
+          "file": "1776123363678_73VHA_36_1_1_dataset_8d16d1d9-dc2a-4dfa-9b19-0d3fb5f0e407.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6458
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.1427
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1397
+            },
+            {
+              "rank": 4,
+              "name": "Qudratilla",
+              "similarity": 0.1304
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.1297
+            },
+            {
+              "rank": 6,
+              "name": "Ravshan",
+              "similarity": 0.1128
+            },
+            {
+              "rank": 7,
+              "name": "Abdulaziz",
+              "similarity": 0.0641
+            },
+            {
+              "rank": 8,
+              "name": "Nodir",
+              "similarity": 0.0545
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0519
+            },
+            {
+              "rank": 10,
+              "name": "Jamshid",
+              "similarity": 0.0443
+            }
+          ],
+          "latency_ms": 20.19
+        },
+        {
+          "file": "1776161026661_36JUI_38_0_0_dataset_7971a468-bdc6-4cc3-a220-98b014336368.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.6085
+            },
+            {
+              "rank": 2,
+              "name": "Madina",
+              "similarity": 0.2137
+            },
+            {
+              "rank": 3,
+              "name": "Mansurbek",
+              "similarity": 0.1323
+            },
+            {
+              "rank": 4,
+              "name": "Abdulaziz",
+              "similarity": 0.0867
+            },
+            {
+              "rank": 5,
+              "name": "Qudratilla",
+              "similarity": 0.0852
+            },
+            {
+              "rank": 6,
+              "name": "Doniyor",
+              "similarity": 0.0727
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.058
+            },
+            {
+              "rank": 8,
+              "name": "Nilufar",
+              "similarity": 0.0547
+            },
+            {
+              "rank": 9,
+              "name": "Alisher",
+              "similarity": 0.0365
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0313
+            }
+          ],
+          "latency_ms": 20.48
+        },
+        {
+          "file": "1778189816314_KPMHQ_42_0_1_dataset_8416c597-f0df-4190-9081-07c2db7d0222.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Mansurbek",
+              "similarity": 0.5581
+            },
+            {
+              "rank": 2,
+              "name": "Saidakbar",
+              "similarity": 0.1253
+            },
+            {
+              "rank": 3,
+              "name": "Sarvar",
+              "similarity": 0.1235
+            },
+            {
+              "rank": 4,
+              "name": "Doniyor",
+              "similarity": 0.096
+            },
+            {
+              "rank": 5,
+              "name": "Nodir",
+              "similarity": 0.0925
+            },
+            {
+              "rank": 6,
+              "name": "Ilhom",
+              "similarity": 0.089
+            },
+            {
+              "rank": 7,
+              "name": "Ravshan",
+              "similarity": 0.0709
+            },
+            {
+              "rank": 8,
+              "name": "Qudratilla",
+              "similarity": 0.0445
+            },
+            {
+              "rank": 9,
+              "name": "Javohir",
+              "similarity": 0.0384
+            },
+            {
+              "rank": 10,
+              "name": "Madina",
+              "similarity": 0.0372
+            }
+          ],
+          "latency_ms": 32.59
+        },
+        {
+          "file": "1779061378029_GBQOQ_38_1_1_dataset_f91d4774-dfb7-49c5-bcef-d5a20927dec0.jpg",
+          "top10": [
+            {
+              "rank": 1,
+              "name": "Saidakbar",
+              "similarity": 0.4272
+            },
+            {
+              "rank": 2,
+              "name": "Qudratilla",
+              "similarity": 0.1168
+            },
+            {
+              "rank": 3,
+              "name": "Abdulaziz",
+              "similarity": 0.0898
+            },
+            {
+              "rank": 4,
+              "name": "Ravshan",
+              "similarity": 0.0883
+            },
+            {
+              "rank": 5,
+              "name": "Nilufar",
+              "similarity": 0.075
+            },
+            {
+              "rank": 6,
+              "name": "Sardor",
+              "similarity": 0.0546
+            },
+            {
+              "rank": 7,
+              "name": "Nodir",
+              "similarity": 0.0479
+            },
+            {
+              "rank": 8,
+              "name": "Jamshid",
+              "similarity": 0.0456
+            },
+            {
+              "rank": 9,
+              "name": "Mansurbek",
+              "similarity": 0.0454
+            },
+            {
+              "rank": 10,
+              "name": "Sarvar",
+              "similarity": 0.0365
+            }
+          ],
+          "latency_ms": 21.9
+        }
+      ]
+    }
+  ]
+}
