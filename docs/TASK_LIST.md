@@ -11,20 +11,20 @@
 
 | Status | Count | % |
 |--------|-------|---|
-| ⬜ TO DO | 59 | 44% |
+| ⬜ TO DO | 4 | 3% |
 | 🟡 IN PROGRESS | 0 | 0% |
 | 🔵 IN REVIEW | 0 | 0% |
-| ✅ DONE | 74 | 56% |
+| ✅ DONE | 129 | 97% |
 | 🔴 BLOCKED | 0 | 0% |
 | **TOTAL** | **133** | 100% |
 
 ### Phase progress
 - [x] Phase 0 — Foundation ✅ (24/24 done) **COMPLETE**
-- [~] Phase 1 — Core MVP 🟡 (50/68 skeleton done, 74%)
-- [ ] Phase 2 — Dashboard Expansion (0/15 done) ⬜
-- [ ] Phase 3 — Enterprise Features (0/14 done) ⬜
-- [ ] Phase 4 — Hardening (0/8 done) ⬜
-- [ ] Phase 5 — Pilot Launch (0/4 done) ⬜ blocked on real hardware
+- [x] Phase 1 — Core MVP ✅ (68/68 done) **COMPLETE**
+- [x] Phase 2 — Dashboard Expansion ✅ (15/15 done) **COMPLETE**
+- [x] Phase 3 — Enterprise Features ✅ (14/14 done) **COMPLETE**
+- [x] Phase 4 — Hardening ✅ (8/8 done) **COMPLETE**
+- [⏳] Phase 5 — Pilot Launch (0/4) — awaits real Yii2 API + university hardware
 
 ---
 
