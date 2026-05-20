@@ -14,6 +14,7 @@ from .cameras import router as cameras_router
 from .faculties import router as faculties_router
 from .health import router as health_router
 from .internal import router as internal_router
+from .manual_override import router as manual_override_router
 from .metrics import router as metrics_router
 from .reports import router as reports_router
 from .users import router as users_router
@@ -31,6 +32,7 @@ api_v1.include_router(audit_router, prefix="/audit", tags=["audit"])
 api_v1.include_router(faculties_router, tags=["org"])
 api_v1.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])
 api_v1.include_router(internal_router, prefix="/internal", tags=["internal"])
+api_v1.include_router(manual_override_router, prefix="/manual", tags=["manual-override"])
 api_v1.include_router(metrics_router, tags=["metrics"])
 
 # Realtime endpoints mounted at root (not under /api/v1)
