@@ -101,3 +101,7 @@ Thumbs.db
 tests/fixtures/sample_streams/*.mp4
 tests/fixtures/sample_streams/*.avi
 !tests/fixtures/sample_streams/.gitkeep
+
+# Test data (real photos — privacy)
+test_data/workers/
+test_data/result/

@@ -79,6 +79,12 @@ test-frontend: ## Run frontend tests only
 test-e2e: ## Run Playwright E2E tests
 	@pnpm --filter @sas/frontend exec playwright test
 
+test-detection: ## Step 1: Face detection on test_data/workers/* → test_data/result/
+	@uv run --project apps/worker-ai python scripts/test_detection.py
+
+test-recognition: ## Step 2: Full recognition pipeline (Phase 2 — pending)
+	@echo "⚠ Step 2 (recognition) not yet wired. Run after test-detection."
+
 lint: ## Run linters (ruff + eslint)
 	@echo "Ruff (Python)..."
 	@uv run ruff check .
