@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -12,7 +13,7 @@ import numpy.typing as npt
 class Embedding:
     """ArcFace 512-dimensional face embedding (L2-normalized)."""
 
-    DIMENSION: int = 512
+    DIMENSION: ClassVar[int] = 512
 
     vector: npt.NDArray[np.float32]
 

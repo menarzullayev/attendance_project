@@ -102,7 +102,7 @@ async def update_camera(
     return _camera_dto(cam)
 
 
-@router.delete("/{camera_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{camera_id}", status_code=status.HTTP_200_OK)
 async def delete_camera(
     camera_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],

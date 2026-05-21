@@ -25,12 +25,14 @@ export const useAuthStore = create<AuthState>()(
       login: (user, access, refresh) => {
         if (typeof window !== "undefined") {
           window.localStorage.setItem("sas-access-token", access);
+          window.localStorage.setItem("sas-refresh-token", refresh);
         }
         set({ user, accessToken: access, refreshToken: refresh });
       },
       logout: () => {
         if (typeof window !== "undefined") {
           window.localStorage.removeItem("sas-access-token");
+          window.localStorage.removeItem("sas-refresh-token");
         }
         set({ user: null, accessToken: null, refreshToken: null });
       },

@@ -137,8 +137,43 @@ start_all() {
              | grep -v onnxruntime | head -5
     ok "Sync tugadi"
 
-    # 4. Celery (worker-sync + beat)
-    echo -e "\n${BLUE}[4/5]${NC} Celery (sync + beat)..."
+    # 4. FastAPI Backend + Frontend
+    echo -e "\n${BLUE}[4/6]${NC} FastAPI Backend (port 8000)..."
+    cd "$ROOT/apps/backend"
+    run_bg "backend" \
+        env DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_NAME="$DB_NAME" \
+            DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" \
+            REDIS_HOST="$REDIS_HOST" REDIS_PORT="$REDIS_PORT" \
+            ENVIRONMENT=development JWT_ALGORITHM=HS256 \
+            MASTER_SYNC_ENABLED="$MASTER_SYNC_ENABLED" \
+            MASTER_SYNC_ENDPOINT="$MASTER_SYNC_ENDPOINT" \
+            YII2_API_TOKEN="$YII2_API_TOKEN" \
+        "$ROOT/.venv/bin/python" -m uvicorn main:app \
+            --host 0.0.0.0 --port 8000 --log-level warning
+    cd "$ROOT"
+    # Wait for backend to be ready
+    local tries=0
+    until curl -sf http://localhost:8000/api/v1/health >/dev/null 2>&1; do
+        tries=$((tries+1)); [ "$tries" -gt 15 ] && { warn "Backend 15s da tayyor bo'lmadi"; break; }
+        sleep 1
+    done
+    ok "FastAPI Backend → http://localhost:8000/docs"
+
+    echo -e "\n${BLUE}[5/6]${NC} Next.js Frontend (port 3000)..."
+    cd "$ROOT/apps/frontend"
+    run_bg "frontend" \
+        env NEXT_PUBLIC_API_URL="http://localhost:8000" \
+            NEXT_PUBLIC_WS_URL="ws://localhost:8000/ws/events" \
+        pnpm start 2>/dev/null || \
+    run_bg "frontend" \
+        env NEXT_PUBLIC_API_URL="http://localhost:8000" \
+            NEXT_PUBLIC_WS_URL="ws://localhost:8000/ws/events" \
+        pnpm dev
+    cd "$ROOT"
+    ok "Frontend → http://localhost:3000"
+
+    # 5. Celery (worker-sync + beat)  [formerly 4]
+    echo -e "\n${BLUE}[6/6]${NC} Celery (sync + beat)..."
     cd "$ROOT/apps/worker-sync"
     run_bg "celery-worker" \
         "$ROOT/.venv/bin/celery" -A celery_app worker \
@@ -148,8 +183,8 @@ start_all() {
         --loglevel=warning --schedule="$ROOT/.celery-beat-schedule"
     cd "$ROOT"
 
-    # 5. Recognition pipeline
-    echo -e "\n${BLUE}[5/5]${NC} Recognition pipeline..."
+    # Recognition pipeline
+    echo -e "\n${BLUE}  ↳${NC} Recognition pipeline..."
     HEADLESS_FLAG=""
     [ "$HEADLESS" = true ] && HEADLESS_FLAG="--headless"
 

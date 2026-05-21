@@ -151,19 +151,22 @@ async def faculty_comparison(
 ) -> FacultyComparisonResponse:
     """Per-faculty attendance comparison."""
     until = date_to or date_from
+    from infrastructure.db.models import FacultyModel
     stmt = (
         select(
             UserModel.faculty_id,
+            FacultyModel.name_uz.label("faculty_name"),
             func.count(func.distinct(RecognitionEventModel.user_id)).label("distinct_users"),
             func.count(RecognitionEventModel.id).label("total_events"),
         )
         .join(UserModel, UserModel.id == RecognitionEventModel.user_id)
+        .outerjoin(FacultyModel, FacultyModel.id == UserModel.faculty_id)
         .where(
             func.date(RecognitionEventModel.seen_at) >= date_from,
             func.date(RecognitionEventModel.seen_at) <= until,
             UserModel.faculty_id.is_not(None),
         )
-        .group_by(UserModel.faculty_id)
+        .group_by(UserModel.faculty_id, FacultyModel.name_uz)
         .order_by(func.count(RecognitionEventModel.id).desc())
     )
     rows = (await db.execute(stmt)).all()
@@ -173,7 +176,7 @@ async def faculty_comparison(
         items=[
             FacultyComparisonItem(
                 faculty_id=r.faculty_id,
-                name=f"Faculty #{r.faculty_id}",  # TODO join with faculties table
+                name=r.faculty_name or f"Faculty #{r.faculty_id}",
                 distinct_users=r.distinct_users,
                 total_events=r.total_events,
             )

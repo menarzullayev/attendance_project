@@ -108,13 +108,13 @@ async def refresh(
     )
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     payload: LogoutRequest,
     jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
     refresh_store: Annotated[RefreshTokenStore, Depends(get_refresh_store)],
-) -> None:
+) -> dict:
     """Revoke refresh token (idempotent)."""
     use_case = LogoutUseCase(jwt_service, refresh_store)
     await use_case.execute(payload.refresh_token)
-    return None
+    return {"ok": True}

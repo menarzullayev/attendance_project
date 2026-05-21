@@ -24,6 +24,9 @@ type UserList = {
   offset: number;
 };
 
+type Faculty = { id: number; name_uz: string };
+type FacultyList = { items: Faculty[] };
+
 export default function UsersPage(): JSX.Element {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<string>("");
@@ -42,6 +45,14 @@ export default function UsersPage(): JSX.Element {
       return api.get<UserList>(`/api/v1/users?${params.toString()}`);
     },
   });
+
+  const { data: faculties } = useQuery({
+    queryKey: ["faculties"],
+    queryFn: () => api.get<FacultyList>("/api/v1/faculties"),
+    staleTime: 10 * 60_000,
+  });
+
+  const facultyMap = new Map(faculties?.items.map((f) => [f.id, f.name_uz]));
 
   const totalPages = data ? Math.ceil(data.total / limit) : 0;
   const currentPage = Math.floor(offset / limit) + 1;
@@ -113,7 +124,7 @@ export default function UsersPage(): JSX.Element {
                   {u.role}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
-                  {u.faculty_id ?? "—"}
+                  {u.faculty_id ? (facultyMap.get(u.faculty_id) ?? `Faculty #${u.faculty_id}`) : "—"}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   {u.group_id ?? "—"}

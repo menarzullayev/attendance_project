@@ -37,7 +37,7 @@ class AlertmanagerWebhook(BaseModel):
     alerts: list[Alert] = []
 
 
-@router.post("/alerts", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/alerts", status_code=status.HTTP_200_OK)
 async def receive_alerts(payload: AlertmanagerWebhook) -> None:
     """Receive alerts from Alertmanager, forward to Telegram (if configured).
 

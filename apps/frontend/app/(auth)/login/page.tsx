@@ -15,6 +15,13 @@ type LoginResponse = {
   token_type: string;
 };
 
+type MeResponse = {
+  id: number;
+  email: string;
+  role: string;
+  full_name: string;
+};
+
 export default function LoginPage(): JSX.Element {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
@@ -22,18 +29,29 @@ export default function LoginPage(): JSX.Element {
   const [password, setPassword] = useState("");
 
   const loginMutation = useMutation({
-    mutationFn: () =>
-      api.post<LoginResponse>("/api/v1/auth/login", { email, password }),
-    onSuccess: (data) => {
+    mutationFn: async () => {
+      const tokens = await api.post<LoginResponse>("/api/v1/auth/login", { email, password });
+      // Store token immediately so /users/me can use it
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("sas-access-token", tokens.access_token);
+      }
+      // Fetch real user info
+      const me = await api.get<MeResponse>("/api/v1/users/me");
+      return { tokens, me };
+    },
+    onSuccess: ({ tokens, me }) => {
       login(
-        { id: 0, email, role: "admin" },
-        data.access_token,
-        data.refresh_token,
+        { id: me.id, email: me.email, role: me.role },
+        tokens.access_token,
+        tokens.refresh_token,
       );
-      toast.success("Muvaffaqiyatli kirildi");
+      toast.success(`Xush kelibsiz, ${me.full_name || me.email}`);
       router.push("/dashboard");
     },
     onError: (err) => {
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem("sas-access-token");
+      }
       toast.error(`Kirish xatosi: ${(err as Error).message}`);
     },
   });
