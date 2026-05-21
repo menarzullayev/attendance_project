@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -66,24 +67,25 @@ class JWTService:
         role: str,
     ) -> TokenPair:
         """Issue access + refresh token pair."""
-        now = datetime.utcnow()
-        access_exp = now + timedelta(seconds=self.settings.JWT_ACCESS_TOKEN_TTL_SECONDS)
-        refresh_exp = now + timedelta(seconds=self.settings.JWT_REFRESH_TOKEN_TTL_SECONDS)
+        now_ts = int(time.time())
+        now = datetime.now(timezone.utc)
+        access_exp = (now + timedelta(seconds=self.settings.JWT_ACCESS_TOKEN_TTL_SECONDS)).replace(tzinfo=None)
+        refresh_exp = (now + timedelta(seconds=self.settings.JWT_REFRESH_TOKEN_TTL_SECONDS)).replace(tzinfo=None)
 
         access_claims: dict[str, Any] = {
             "sub": str(user_id),
             "email": email,
             "role": role,
             "type": "access",
-            "iat": int(now.timestamp()),
-            "exp": int(access_exp.timestamp()),
+            "iat": now_ts,
+            "exp": now_ts + self.settings.JWT_ACCESS_TOKEN_TTL_SECONDS,
             "jti": str(uuid4()),
         }
         refresh_claims: dict[str, Any] = {
             "sub": str(user_id),
             "type": "refresh",
-            "iat": int(now.timestamp()),
-            "exp": int(refresh_exp.timestamp()),
+            "iat": now_ts,
+            "exp": now_ts + self.settings.JWT_REFRESH_TOKEN_TTL_SECONDS,
             "jti": str(uuid4()),
         }
 
