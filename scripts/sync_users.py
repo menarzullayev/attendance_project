@@ -97,9 +97,17 @@ def fetch_batch_photos(endpoint: str, token: str, timeout: float = 30.0) -> list
     return result
 
 
-def fetch_image(url: str, timeout: float = 15.0) -> np.ndarray | None:
+def fetch_image(url: str, timeout: float = 15.0, token: str | None = None) -> np.ndarray | None:
     """Download an image URL and decode to BGR numpy. Returns None on any error
-    (network, bad bytes, undecodable)."""
+    (network, bad bytes, undecodable).
+
+    sammu.uz profile photos are behind session auth, but after FileController.php
+    was patched (2026-05-21) they can be downloaded by appending
+    `&token=***REMOVED***` to the URL — same token used by the API.
+    """
+    if token:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}token={token}"
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             r = client.get(url)
@@ -213,18 +221,21 @@ def sync(
 
     conn = psycopg.connect(_conninfo()) if not dry_run else None
     try:
-        for w in workers:
+        for idx, w in enumerate(workers, 1):
             pinfl = str(w.get("pinfl", "")).strip()
             full_name = str(w.get("full_name", "")).strip()
             photo_url = str(w.get("photo_url", "")).strip()
             sammu_uid = w.get("sammu_user_id") or w.get("user_id")
+            if idx % 100 == 0:
+                logger.info(f"Progress: {idx}/{len(workers)}  enrolled={stats['users_upserted']}  no_face={stats['skipped_no_face']}")
             if not pinfl or not full_name or not photo_url:
                 logger.warning(f"skip — incomplete row: {w}")
                 continue
 
-            img = fetch_image(photo_url)
+            img = fetch_image(photo_url, token=token)
             if img is None:
                 stats["skipped_no_photo"] += 1
+                logger.warning(f"photo download failed: {full_name}")
                 continue
 
             faces = pipeline.analyze(img)
