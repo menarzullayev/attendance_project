@@ -25,18 +25,47 @@ class IFrameGrabber(Protocol):
 
 
 class RTSPGrabber:
-    """Live RTSP stream grabber (production)."""
+    """Live RTSP stream grabber with self-healing reconnect.
+
+    Resilience features (added after live demo dropped the stream twice while
+    a colleague was hot-swapping the PoE cable):
+
+      - **Exponential backoff** on reconnect: 1s → 2s → 4s → 8s → 16s → 30s cap.
+        Linear retries (the previous behaviour) hammered the camera the moment
+        it started booting back up and lost the race.
+      - **Stale-frame timeout**: even if `cap.read()` keeps returning True (it
+        can, with the same buffered frame), trigger reconnect after N seconds
+        without a new frame.
+      - **Max retries**: bounded so the loop eventually surfaces a permanent
+        failure (default unbounded with `max_retries=None`).
+      - **Health API**: `is_connected()`, `get_stats()` for observability.
+    """
 
     def __init__(
         self,
         rtsp_url: str,
+        *,
         timeout: int = 10,
-        reconnect_seconds: int = 5,
+        initial_backoff_seconds: float = 1.0,
+        max_backoff_seconds: float = 30.0,
+        stale_timeout_seconds: float = 10.0,
+        max_retries: int | None = None,
+        read_fail_threshold: int = 30,
     ) -> None:
         self.rtsp_url = rtsp_url
         self.timeout = timeout
-        self.reconnect_seconds = reconnect_seconds
+        self.initial_backoff = initial_backoff_seconds
+        self.max_backoff = max_backoff_seconds
+        self.stale_timeout = stale_timeout_seconds
+        self.max_retries = max_retries
+        self.read_fail_threshold = read_fail_threshold
+
         self.cap: cv2.VideoCapture | None = None
+        self._last_frame_time: float = 0.0
+        self._frame_count: int = 0
+        self._reconnect_count: int = 0
+        self._consecutive_failures: int = 0
+
         self._open()
 
     def _open(self) -> None:
@@ -44,31 +73,88 @@ class RTSPGrabber:
         self.cap = cv2.VideoCapture(self.rtsp_url, cv2.CAP_FFMPEG)
         if not self.cap.isOpened():
             raise RuntimeError(f"Failed to open RTSP: {self.rtsp_url}")
+        self._last_frame_time = time.monotonic()
+        self._consecutive_failures = 0
+
+    def _reconnect_with_backoff(self) -> bool:
+        """Tear down the capture, sleep (exponential backoff), and reopen.
+
+        Returns True when reconnect succeeded; False if `max_retries` is set
+        and exhausted. Caller is responsible for breaking the iterator loop
+        when False is returned.
+        """
+        attempt = 0
+        backoff = self.initial_backoff
+        while True:
+            attempt += 1
+            self._reconnect_count += 1
+            self.release()
+            logger.warning(
+                f"RTSP reconnect attempt {attempt}"
+                f"{f' / {self.max_retries}' if self.max_retries else ''} — "
+                f"sleeping {backoff:.1f}s"
+            )
+            time.sleep(backoff)
+            try:
+                self._open()
+                logger.info(f"✓ RTSP reconnected (total reconnects: {self._reconnect_count})")
+                return True
+            except RuntimeError as exc:
+                logger.warning(f"reconnect attempt {attempt} failed: {exc}")
+                if self.max_retries is not None and attempt >= self.max_retries:
+                    logger.error("RTSP reconnect exhausted — giving up")
+                    return False
+                backoff = min(backoff * 2, self.max_backoff)
 
     def __iter__(self) -> Iterator[npt.NDArray[np.uint8]]:
         if self.cap is None:
             self._open()
         assert self.cap is not None
 
-        consecutive_failures = 0
         while True:
             ret, frame = self.cap.read()
-            if not ret:
-                consecutive_failures += 1
-                logger.warning(
-                    "RTSP frame read failed",
-                    consecutive_failures=consecutive_failures,
-                )
-                if consecutive_failures >= 30:
-                    logger.error("RTSP stream lost — reconnecting")
-                    self.release()
-                    time.sleep(self.reconnect_seconds)
-                    self._open()
-                    consecutive_failures = 0
+            now = time.monotonic()
+            stale = (now - self._last_frame_time) > self.stale_timeout
+
+            if ret and frame is not None and not stale:
+                self._last_frame_time = now
+                self._consecutive_failures = 0
+                self._frame_count += 1
+                yield frame
                 continue
 
-            consecutive_failures = 0
-            yield frame
+            # Either read failed OR no fresh frame for too long.
+            self._consecutive_failures += 1
+            if stale:
+                logger.warning(
+                    f"stale RTSP stream — no fresh frame for "
+                    f"{now - self._last_frame_time:.1f}s"
+                )
+            else:
+                logger.warning(
+                    f"RTSP read fail (consecutive={self._consecutive_failures})"
+                )
+
+            if stale or self._consecutive_failures >= self.read_fail_threshold:
+                if not self._reconnect_with_backoff():
+                    break  # max retries exhausted
+
+    def is_connected(self) -> bool:
+        if self.cap is None or not self.cap.isOpened():
+            return False
+        return (time.monotonic() - self._last_frame_time) < self.stale_timeout
+
+    def get_stats(self) -> dict:
+        return {
+            "frame_count": self._frame_count,
+            "reconnect_count": self._reconnect_count,
+            "consecutive_failures": self._consecutive_failures,
+            "last_frame_age_s": (
+                time.monotonic() - self._last_frame_time
+                if self._last_frame_time else None
+            ),
+            "is_connected": self.is_connected(),
+        }
 
     def release(self) -> None:
         if self.cap is not None:

@@ -139,51 +139,125 @@ class GStreamerRTSPGrabber:
         width: int | None = None,
         height: int | None = None,
         read_timeout_s: float = 5.0,
+        # Reconnect knobs (same shape as RTSPGrabber for symmetry)
+        initial_backoff_seconds: float = 1.0,
+        max_backoff_seconds: float = 30.0,
+        stale_timeout_seconds: float = 10.0,
+        max_retries: int | None = None,
     ) -> None:
         _ensure_gst_init()
 
         self.rtsp_url = rtsp_url
+        self.user_id = user_id
+        self.user_pw = user_pw
+        self.latency_ms = latency_ms
         self.use_nvdec = use_nvdec
+        self.width = width
+        self.height = height
         self.read_timeout_s = read_timeout_s
+        self.initial_backoff = initial_backoff_seconds
+        self.max_backoff = max_backoff_seconds
+        self.stale_timeout = stale_timeout_seconds
+        self.max_retries = max_retries
+
+        self._pipeline = None
+        self._sink = None
+        self._bus = None
+        self._frame_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=1)
+        self._stop_event = threading.Event()
+        self._pipeline_error = threading.Event()
+
+        # Placeholder-buffer warmup state (see _on_new_sample for context).
+        self._real_data_seen = False
+        self._placeholder_count = 0
+
+        # Health / stats
+        self._last_frame_time: float = 0.0
+        self._frame_count: int = 0
+        self._reconnect_count: int = 0
+
+        self._start_pipeline()
+
+    def _start_pipeline(self) -> None:
+        """Build, configure, and start a fresh GStreamer pipeline.
+
+        Idempotent: tears down any previous pipeline before starting a new one.
+        Resets warmup state (we expect the first ~20 placeholder buffers again
+        after every reconnect because the decoder restarts from scratch).
+        """
+        self._teardown_pipeline()
 
         pipeline_str = _build_pipeline_str(
-            rtsp_url=rtsp_url,
-            user_id=user_id,
-            user_pw=user_pw,
-            latency_ms=latency_ms,
-            use_nvdec=use_nvdec,
-            width=width,
-            height=height,
+            rtsp_url=self.rtsp_url,
+            user_id=self.user_id,
+            user_pw=self.user_pw,
+            latency_ms=self.latency_ms,
+            use_nvdec=self.use_nvdec,
+            width=self.width,
+            height=self.height,
         )
-        # Mask credentials in logs
         masked = pipeline_str
-        if user_pw:
-            masked = masked.replace(user_pw, "***")
-        logger.bind(decoder="nvh264dec" if use_nvdec else "avdec_h264").info(
+        if self.user_pw:
+            masked = masked.replace(self.user_pw, "***")
+        logger.bind(decoder="nvh264dec" if self.use_nvdec else "avdec_h264").info(
             f"GStreamer pipeline: {masked}"
         )
 
         self._pipeline = Gst.parse_launch(pipeline_str)
         self._sink = self._pipeline.get_by_name("sink")
         self._sink.connect("new-sample", self._on_new_sample)
+        self._bus = self._pipeline.get_bus()
 
-        self._frame_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=1)
-        self._stop_event = threading.Event()
-        # Placeholder-buffer warmup state (see _on_new_sample for context).
+        # Reset per-pipeline state
         self._real_data_seen = False
         self._placeholder_count = 0
-
-        # NOTE: no GLib MainLoop here — appsink's `new-sample` signal fires from
-        # GStreamer's own streaming thread, which is enough for our needs. A
-        # GLib MainLoop in a background thread conflicts with Qt's event loop
-        # when this grabber is consumed by `cv2.imshow` (QBasicTimer / thread
-        # affinity errors). Bus messages are polled inline below.
-        self._bus = self._pipeline.get_bus()
+        self._pipeline_error.clear()
 
         ret = self._pipeline.set_state(Gst.State.PLAYING)
         if ret == Gst.StateChangeReturn.FAILURE:
-            self.release()
-            raise RuntimeError(f"Failed to start GStreamer pipeline for {rtsp_url}")
+            self._teardown_pipeline()
+            raise RuntimeError(f"Failed to start GStreamer pipeline for {self.rtsp_url}")
+        self._last_frame_time = time.monotonic()
+
+    def _teardown_pipeline(self) -> None:
+        if self._pipeline is not None:
+            self._pipeline.set_state(Gst.State.NULL)
+            self._pipeline = None
+        self._sink = None
+        self._bus = None
+
+    def _reconnect_with_backoff(self) -> bool:
+        """Exponential-backoff reconnect. Returns True on success."""
+        attempt = 0
+        backoff = self.initial_backoff
+        while True:
+            attempt += 1
+            self._reconnect_count += 1
+            logger.warning(
+                f"GStreamer reconnect attempt {attempt}"
+                f"{f' / {self.max_retries}' if self.max_retries else ''} — "
+                f"sleeping {backoff:.1f}s"
+            )
+            time.sleep(backoff)
+            try:
+                self._start_pipeline()
+                logger.info(
+                    f"✓ GStreamer reconnected "
+                    f"(total reconnects: {self._reconnect_count})"
+                )
+                # Drain any stale frame still in the queue
+                try:
+                    while True:
+                        self._frame_q.get_nowait()
+                except queue.Empty:
+                    pass
+                return True
+            except RuntimeError as exc:
+                logger.warning(f"reconnect attempt {attempt} failed: {exc}")
+                if self.max_retries is not None and attempt >= self.max_retries:
+                    logger.error("GStreamer reconnect exhausted — giving up")
+                    return False
+                backoff = min(backoff * 2, self.max_backoff)
 
     def _on_new_sample(self, sink: Any) -> int:
         sample = sink.emit("pull-sample")
@@ -230,6 +304,10 @@ class GStreamerRTSPGrabber:
         yuv = np.frombuffer(data, dtype=np.uint8).reshape(height * 3 // 2, width)
         frame = cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_I420)
 
+        # Health markers — feed into stale-timeout reconnect logic
+        self._last_frame_time = time.monotonic()
+        self._frame_count += 1
+
         # Single-slot queue — drop the previous unread frame.
         try:
             self._frame_q.put_nowait(frame)
@@ -242,37 +320,81 @@ class GStreamerRTSPGrabber:
         return Gst.FlowReturn.OK
 
     def _poll_bus(self) -> None:
-        """Non-blocking bus check for ERROR / EOS. Call from main thread."""
+        """Non-blocking bus check for ERROR / EOS. Sets _pipeline_error
+        (not _stop_event) so the iterator can attempt a reconnect rather
+        than terminate.
+        """
+        if self._bus is None:
+            return
         msg = self._bus.pop_filtered(Gst.MessageType.ERROR | Gst.MessageType.EOS)
         if msg is None:
             return
         if msg.type == Gst.MessageType.ERROR:
             err, dbg = msg.parse_error()
             logger.error(f"GStreamer error: {err} | {dbg}")
-            self._stop_event.set()
+            self._pipeline_error.set()
         elif msg.type == Gst.MessageType.EOS:
             logger.warning("GStreamer pipeline reached EOS")
-            self._stop_event.set()
+            self._pipeline_error.set()
 
     # ─── IFrameGrabber protocol ───
 
     def __iter__(self) -> Iterator[npt.NDArray[np.uint8]]:
         while not self._stop_event.is_set():
             self._poll_bus()
+
+            # Pipeline-level fault → reconnect
+            if self._pipeline_error.is_set():
+                logger.warning("GStreamer pipeline faulted — attempting reconnect")
+                if not self._reconnect_with_backoff():
+                    break
+                continue
+
+            # Stale-frame timeout (no frames for stale_timeout_seconds)
+            stale = (
+                self._last_frame_time > 0
+                and (time.monotonic() - self._last_frame_time) > self.stale_timeout
+            )
+            if stale:
+                logger.warning(
+                    f"GStreamer stream stale "
+                    f"({time.monotonic() - self._last_frame_time:.1f}s without a "
+                    "frame) — attempting reconnect"
+                )
+                if not self._reconnect_with_backoff():
+                    break
+                continue
+
             try:
                 frame = self._frame_q.get(timeout=self.read_timeout_s)
             except queue.Empty:
-                logger.warning(
-                    f"No frame for {self.read_timeout_s}s — pipeline may be stalled"
-                )
+                # Will be caught by the stale-timeout check on the next iteration
                 continue
             yield frame
+
+    def is_connected(self) -> bool:
+        if self._pipeline is None or self._pipeline_error.is_set():
+            return False
+        if self._last_frame_time == 0:
+            return False
+        return (time.monotonic() - self._last_frame_time) < self.stale_timeout
+
+    def get_stats(self) -> dict:
+        return {
+            "frame_count": self._frame_count,
+            "reconnect_count": self._reconnect_count,
+            "placeholder_count": self._placeholder_count,
+            "last_frame_age_s": (
+                time.monotonic() - self._last_frame_time
+                if self._last_frame_time else None
+            ),
+            "is_connected": self.is_connected(),
+        }
 
     def release(self) -> None:
         if not self._stop_event.is_set():
             self._stop_event.set()
-        if self._pipeline is not None:
-            self._pipeline.set_state(Gst.State.NULL)
+        self._teardown_pipeline()
 
 
 # ─── Helper ───
