@@ -8,8 +8,10 @@ from __future__ import annotations
 import argparse
 import random
 from datetime import datetime, timedelta
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Form, HTTPException, Query
+from fastapi.responses import FileResponse
 from loguru import logger
 from pydantic import BaseModel
 
@@ -192,6 +194,10 @@ class BatchRequest(BaseModel):
 
 @app.post("/api/v1/attendance/events/batch")
 async def receive_batch(payload: BatchRequest) -> dict:
+    """Legacy batch endpoint (kept for backward compatibility with old
+    worker-sync versions). New code uses the sammu.uz-shaped endpoints
+    below.
+    """
     logger.bind(count=len(payload.events)).info("received batch from edge")
     return {
         "accepted": len(payload.events),
@@ -204,6 +210,137 @@ async def receive_batch(payload: BatchRequest) -> dict:
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok", "service": "mock-yii2"}
+
+
+# ─── sammu.uz-shaped endpoints (mirror docs/api_guide.md) ───
+#
+# Real sammu.uz exposes a single dispatcher at `/uz/api?type=...` rather
+# than RESTful sub-paths. We mirror that here so worker-sync can be
+# pointed at the mock with NO code change between dev and prod.
+
+EXPECTED_TOKEN = "***REMOVED***"
+
+# Photos are served by this mock itself (real sammu.uz hosts them on
+# their own CDN). The local files come from `test_data/workers/<Name>/`.
+# Using local photos means sync_users gets a real face → real embedding.
+_WORKERS_DIR = (
+    Path(__file__).resolve().parent.parent / "test_data" / "workers"
+)
+
+
+def _first_photo_for(name: str) -> str | None:
+    folder = _WORKERS_DIR / name
+    if not folder.exists():
+        return None
+    for f in sorted(folder.iterdir()):
+        if f.suffix.lower() in {".jpg", ".jpeg", ".png"}:
+            return f.name
+    return None
+
+
+# Stable fake worker list — same names/pinfls every restart so embeddings
+# stay valid across reseeds. Photos point at THIS mock's own /file/download
+# endpoint so the round-trip works fully offline.
+def _make_worker(pinfl: str, user_id: int, full_name: str, folder: str) -> dict | None:
+    photo = _first_photo_for(folder)
+    if photo is None:
+        return None
+    return {
+        "pinfl": pinfl,
+        "user_id": user_id,
+        "full_name": full_name,
+        # The mock serves this from test_data/workers/<folder>/<filename>
+        "photo_url": f"http://localhost:9999/file/download?folder={folder}&filename={photo}",
+    }
+
+
+MOCK_WORKERS = [
+    w for w in (
+        _make_worker("31415926535897", 1001, "Saidakbar Narzullaev", "Saidakbar"),
+        _make_worker("27182818284590", 1002, "Davron Aliyev", "Davron"),
+        _make_worker("16180339887498", 1003, "Jamshid Toirov", "Jamshid"),
+    ) if w is not None
+]
+
+# In-memory log of accepted visit events — lets E2E tests assert
+_VISITS_LOG: list[dict] = []
+
+
+@app.get("/uz/api")
+async def sammu_api_get(
+    type: str = Query(...),
+    token: str = Query(...),
+) -> dict:
+    """Dispatcher for sammu.uz-style GET endpoints (`?type=…`)."""
+    if token != EXPECTED_TOKEN:
+        raise HTTPException(status_code=401, detail="bad token")
+    if type == "batch-profile-photos":
+        logger.bind(workers=len(MOCK_WORKERS)).info("batch-profile-photos served")
+        return {"ok": True, "result": MOCK_WORKERS}
+    raise HTTPException(status_code=400, detail="api-type-not-found")
+
+
+@app.post("/uz/api")
+async def sammu_api_post(
+    type: str = Query(...),
+    token: str = Query(...),
+    user_id: int = Form(...),
+    camera_id: int = Form(...),
+    threshold: float = Form(0.0),
+    type_field: int = Form(1, alias="type"),  # `type` is reserved on query
+    time: int = Form(0),
+) -> dict:
+    """Dispatcher for sammu.uz-style POST `visit-api`.
+
+    Body MUST be `application/x-www-form-urlencoded`, exactly as the real
+    Yii2 controller expects. A JSON body would be a 4xx in production.
+    """
+    if token != EXPECTED_TOKEN:
+        raise HTTPException(status_code=401, detail="bad token")
+    if type != "visit-api":
+        raise HTTPException(status_code=400, detail="api-type-not-found")
+
+    record = {
+        "user_id": user_id,
+        "camera_id": camera_id,
+        "threshold": threshold,
+        "type": type_field,
+        "time": time,
+    }
+    _VISITS_LOG.append(record)
+    logger.bind(**record).info("visit recorded")
+    return {"ok": True, "result": "Success"}
+
+
+@app.get("/file/download")
+async def file_download(folder: str, filename: str):
+    """Serve worker photos from test_data/workers/<folder>/<filename>.
+
+    Mirrors sammu.uz's photo-hosting URL shape (`/file/download?type=…&folder=…&filename=…`).
+    Real prod URLs hit sammu.uz's CDN; here we serve straight from disk
+    so sync_users can complete fully offline.
+    """
+    safe_folder = Path(folder).name  # strip any traversal
+    safe_filename = Path(filename).name
+    path = _WORKERS_DIR / safe_folder / safe_filename
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(str(path))
+
+
+@app.get("/uz/api/_debug/visits")
+async def debug_visits() -> dict:
+    """Test helper — return everything POSTed to visit-api so far.
+
+    Not part of the real sammu.uz API; only the mock exposes this.
+    """
+    return {"count": len(_VISITS_LOG), "visits": _VISITS_LOG}
+
+
+@app.post("/uz/api/_debug/visits/clear")
+async def debug_visits_clear() -> dict:
+    _VISITS_LOG.clear()
+    return {"cleared": True}
 
 
 if __name__ == "__main__":

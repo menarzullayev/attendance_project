@@ -190,26 +190,51 @@ def insert_recognition_event(
     confidence: float,
     camera_id: int = 1,
     snapshot_url: str | None = None,
+    visit_type: int = 1,
 ) -> str:
     """Append one immutable recognition_events row AND enqueue an outbox row
     for `worker-sync` to ship to the sammu.uz Yii2 master.
 
-    Both inserts share a single transaction so we can never end up with an
-    event in our DB that the master will never hear about.
+    The outbox payload carries the FOUR fields the visit-api needs:
+        sammu_user_id  (looked up from users.sammu_user_id)
+        camera_id
+        visit_type     (1 = Keldi / In, 2 = Ketdi / Out — for now, hardcoded
+                        per-cam in env or arg)
+        confidence     (renamed to `threshold` on the wire by worker-sync)
+    plus context fields (full_name, role, seen_at, snapshot_url) so the
+    edge UI and offline replays still have rich data.
+
+    `sammu_user_id` is fetched in the SAME transaction as the event insert,
+    so an event always carries the freshest mapping known to our DB at the
+    moment it was written. If it is missing, worker-sync logs a permanent
+    failure (no Yii2 push possible without it).
     """
     from datetime import datetime, timezone
     import json
 
     event_id = uuid4()
     seen_at = datetime.now(timezone.utc)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT sammu_user_id, pinfl FROM users WHERE id = %s",
+            (user_id,),
+        )
+        row = cur.fetchone()
+        sammu_user_id = row[0] if row else None
+        pinfl = row[1] if row else None
+
     outbox_payload = json.dumps({
         "event_id": str(event_id),
         "user_id": user_id,
+        "sammu_user_id": sammu_user_id,
+        "pinfl": pinfl,
         "full_name": full_name,
         "role": role,
         "seen_at": seen_at.isoformat(),
         "camera_id": camera_id,
         "confidence": round(confidence, 4),
+        "visit_type": visit_type,
         "snapshot_url": snapshot_url,
     })
 
