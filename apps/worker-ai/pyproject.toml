@@ -18,6 +18,7 @@ dependencies = [
     "pgvector==0.3.6",
     "httpx[http2]==0.28.1",
     "psycopg[binary]==3.2.3",
+    "supervision==0.27.0",  # ByteTrack (NOT 0.28+ — they deprecated it; ADR-012)
 ]
 
 [project.optional-dependencies]
