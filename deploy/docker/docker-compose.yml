@@ -11,7 +11,8 @@ services:
       POSTGRES_PASSWORD: devpass
       POSTGRES_DB: sas
     ports:
-      - "5432:5432"
+      # Host 5434 → container 5432 (5432 on host is occupied by another project)
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ../shared/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro

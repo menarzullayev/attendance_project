@@ -131,6 +131,7 @@ def build_grabber(
     loop: bool = True,
     use_gstreamer: bool = False,
     use_nvdec: bool = False,
+    gst_latency_ms: int = 100,
 ) -> IFrameGrabber:
     """Factory: build appropriate grabber from config.
 
@@ -168,6 +169,7 @@ def build_grabber(
                 user_id=user_id,
                 user_pw=user_pw,
                 use_nvdec=use_nvdec,
+                latency_ms=gst_latency_ms,
             )
         return RTSPGrabber(source)
     if mode == "video_file":
