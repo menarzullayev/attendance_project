@@ -125,10 +125,50 @@ class VideoFileGrabber:
 
 
 def build_grabber(
-    mode: str, source: str, *, loop: bool = True
+    mode: str,
+    source: str,
+    *,
+    loop: bool = True,
+    use_gstreamer: bool = False,
+    use_nvdec: bool = False,
 ) -> IFrameGrabber:
-    """Factory: build appropriate grabber from config."""
+    """Factory: build appropriate grabber from config.
+
+    Args:
+        mode: "rtsp" | "video_file" | "image_directory"
+        source: RTSP URL or file path. For RTSP, credentials may be embedded
+            (handled by GStreamerRTSPGrabber by splitting them out, or by
+            cv2.VideoCapture which passes them through to FFmpeg).
+        loop: For video_file mode, restart from the beginning on EOF.
+        use_gstreamer: For RTSP, use the GStreamer backend (lower latency,
+            optional hardware decode) instead of cv2+FFmpeg.
+        use_nvdec: GStreamer-only; route H.264 through NVIDIA NVDEC.
+    """
     if mode == "rtsp":
+        if use_gstreamer:
+            # Lazy import — only require gi/PyGObject when actually used.
+            from urllib.parse import urlparse, urlunparse
+
+            from .gst_grabber import GStreamerRTSPGrabber
+
+            user_id: str | None = None
+            user_pw: str | None = None
+            parsed = urlparse(source)
+            if parsed.username or parsed.password:
+                user_id = parsed.username
+                user_pw = parsed.password
+                # Strip credentials from URL — GStreamer reads them as properties
+                netloc = parsed.hostname or ""
+                if parsed.port:
+                    netloc = f"{netloc}:{parsed.port}"
+                source = urlunparse(parsed._replace(netloc=netloc))
+
+            return GStreamerRTSPGrabber(
+                source,
+                user_id=user_id,
+                user_pw=user_pw,
+                use_nvdec=use_nvdec,
+            )
         return RTSPGrabber(source)
     if mode == "video_file":
         return VideoFileGrabber(source, loop=loop)
