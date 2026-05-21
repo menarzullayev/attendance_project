@@ -1,17 +1,17 @@
 {
   "model": "arcface_r100",
   "query_person": "Saidakbar",
-  "total_images": 100,
+  "total_images": 91,
   "no_face_detected": 0,
-  "with_face": 100,
+  "with_face": 91,
   "rank1_match_query_person": 91,
-  "top10_match_query_person": 99,
-  "rank1_accuracy": 0.91,
-  "top10_recall": 0.99,
+  "top10_match_query_person": 91,
+  "rank1_accuracy": 1.0,
+  "top10_recall": 1.0,
   "rankings": [
     {
       "file": "1765792263329_0LK091_37_1_1_full_9009bd12-c66e-40e4-aadd-7b37d3cd968d.jpg",
-      "latency_ms": 18.72,
+      "latency_ms": 18.77,
       "top10": [
         {
           "rank": 1,
@@ -174,180 +174,8 @@
       ]
     },
     {
-      "file": "1765807294507_L74M3O_20_1_1_full_bc1611e2-df9e-4363-aaeb-7d0e57322cc9.jpg",
-      "latency_ms": 18.93,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Abdulaziz",
-          "best_similarity": 0.2023,
-          "mean_similarity": 0.2023,
-          "best_matching_photo": "Abdulaziz.jpg",
-          "per_photo": [
-            {
-              "photo": "Abdulaziz.jpg",
-              "sim": 0.2023
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Sarvar",
-          "best_similarity": 0.1939,
-          "mean_similarity": 0.1933,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1939
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1926
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Saidakbar",
-          "best_similarity": 0.1924,
-          "mean_similarity": 0.1545,
-          "best_matching_photo": "Saidakbar.jpg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1924
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.1912
-            },
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.08
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Nodir",
-          "best_similarity": 0.1251,
-          "mean_similarity": 0.1135,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1251
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1018
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Doniyor",
-          "best_similarity": 0.1153,
-          "mean_similarity": 0.1153,
-          "best_matching_photo": "Doniyor.JPG",
-          "per_photo": [
-            {
-              "photo": "Doniyor.JPG",
-              "sim": 0.1153
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Ravshan",
-          "best_similarity": 0.1137,
-          "mean_similarity": 0.1137,
-          "best_matching_photo": "Ravshan.jpg",
-          "per_photo": [
-            {
-              "photo": "Ravshan.jpg",
-              "sim": 0.1137
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Jasur",
-          "best_similarity": 0.1083,
-          "mean_similarity": 0.086,
-          "best_matching_photo": "Jasur01.jpg",
-          "per_photo": [
-            {
-              "photo": "Jasur01.jpg",
-              "sim": 0.1083
-            },
-            {
-              "photo": "Jasur.JPG",
-              "sim": 0.0637
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Jamshid",
-          "best_similarity": 0.096,
-          "mean_similarity": 0.0813,
-          "best_matching_photo": "Jamshid.jpg",
-          "per_photo": [
-            {
-              "photo": "Jamshid.jpg",
-              "sim": 0.096
-            },
-            {
-              "photo": "Jamshid02.jpg",
-              "sim": 0.0936
-            },
-            {
-              "photo": "Jamshid01.jpg",
-              "sim": 0.0544
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Qudratilla",
-          "best_similarity": 0.0802,
-          "mean_similarity": 0.0327,
-          "best_matching_photo": "Support02.JPG",
-          "per_photo": [
-            {
-              "photo": "Support02.JPG",
-              "sim": 0.0802
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": 0.0798
-            },
-            {
-              "photo": "Support01.JPG",
-              "sim": -0.0619
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Sardor",
-          "best_similarity": 0.0613,
-          "mean_similarity": 0.0613,
-          "best_matching_photo": "Sardor.JPG",
-          "per_photo": [
-            {
-              "photo": "Sardor.JPG",
-              "sim": 0.0613
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1765816044039_04HBA5_25_1_1_full_e956fda8-c6d4-47d1-881d-e2445026161a.jpg",
-      "latency_ms": 20.28,
+      "latency_ms": 19.08,
       "top10": [
         {
           "rank": 1,
@@ -527,7 +355,7 @@
     },
     {
       "file": "1765816106533_NQSJO0_28_1_1_full_f7e324d8-eefa-4340-a106-2d80e33458af.jpg",
-      "latency_ms": 19.02,
+      "latency_ms": 18.89,
       "top10": [
         {
           "rank": 1,
@@ -695,7 +523,7 @@
     },
     {
       "file": "1765866912003_A537JI_34_1_1_full_da38c675-7c63-484d-b144-1c576baf4e9b.jpg",
-      "latency_ms": 31.11,
+      "latency_ms": 40.46,
       "top10": [
         {
           "rank": 1,
@@ -863,7 +691,7 @@
     },
     {
       "file": "1765868129984_A537JI_35_1_1_full_cf7a52e5-3968-4332-980f-6261bf3da60e.jpg",
-      "latency_ms": 47.99,
+      "latency_ms": 55.11,
       "top10": [
         {
           "rank": 1,
@@ -1031,7 +859,7 @@
     },
     {
       "file": "1765875245353_A537JI_31_1_1_full_dd66bd78-9759-4cb1-a2e0-368058c9717f.jpg",
-      "latency_ms": 24.78,
+      "latency_ms": 24.07,
       "top10": [
         {
           "rank": 1,
@@ -1203,7 +1031,7 @@
     },
     {
       "file": "1765875380025_7CHMTD_38_1_0_full_f52a34f5-d264-4a44-a018-c19d42fb755f.jpg",
-      "latency_ms": 24.98,
+      "latency_ms": 23.93,
       "top10": [
         {
           "rank": 1,
@@ -1379,7 +1207,7 @@
     },
     {
       "file": "1765890591591_9Q5H0R_30_1_0_full_e9489cac-8174-40d9-8659-ca8505a38008.jpg",
-      "latency_ms": 41.03,
+      "latency_ms": 39.49,
       "top10": [
         {
           "rank": 1,
@@ -1551,7 +1379,7 @@
     },
     {
       "file": "1765896076099_P2T1BE_27_1_0_full_0189c869-acbb-4bd7-9148-92f185e4d104.jpg",
-      "latency_ms": 24.49,
+      "latency_ms": 23.87,
       "top10": [
         {
           "rank": 1,
@@ -1723,7 +1551,7 @@
     },
     {
       "file": "1765896104380_UG67L5_27_1_0_full_90f1e523-1fb1-4a1f-98fb-15338e426903.jpg",
-      "latency_ms": 25.15,
+      "latency_ms": 24.07,
       "top10": [
         {
           "rank": 1,
@@ -1895,7 +1723,7 @@
     },
     {
       "file": "1765898525371_DU8DEQ_21_1_1_full_15f8d3b5-d331-44b7-9c80-f68c12a08e98.jpg",
-      "latency_ms": 24.03,
+      "latency_ms": 24.37,
       "top10": [
         {
           "rank": 1,
@@ -2063,7 +1891,7 @@
     },
     {
       "file": "1765916011841_A537JI_28_1_0_full_bc70c752-4033-4f57-b375-06aff5bec1fb.jpg",
-      "latency_ms": 23.92,
+      "latency_ms": 25.09,
       "top10": [
         {
           "rank": 1,
@@ -2231,7 +2059,7 @@
     },
     {
       "file": "1765916049760_7G233A_28_1_0_full_9485b4fd-a126-4eb2-9a91-91fc04dc839d.jpg",
-      "latency_ms": 25.49,
+      "latency_ms": 25.31,
       "top10": [
         {
           "rank": 1,
@@ -2395,7 +2223,7 @@
     },
     {
       "file": "1765987021933_CQ0I82_24_1_0_full_f83c6471-b12e-4a50-a0a6-ef678af5f872.jpg",
-      "latency_ms": 25.05,
+      "latency_ms": 23.93,
       "top10": [
         {
           "rank": 1,
@@ -2559,7 +2387,7 @@
     },
     {
       "file": "1765987067052_0SBG2R_24_0_0_full_cb094ca3-6238-4bba-9407-7ba8c53dd29b.jpg",
-      "latency_ms": 23.94,
+      "latency_ms": 23.91,
       "top10": [
         {
           "rank": 1,
@@ -2743,7 +2571,7 @@
     },
     {
       "file": "1766159583054_A537JI_38_100_1_7509e845-0378-4fa1-9e07-89cad9fae531.jpg",
-      "latency_ms": 56.2,
+      "latency_ms": 57.21,
       "top10": [
         {
           "rank": 1,
@@ -2907,7 +2735,7 @@
     },
     {
       "file": "1766175463739_N6U5TT_46_1_0_196487c0-5742-43c1-a0e0-a5be673f6a35.jpg",
-      "latency_ms": 40.87,
+      "latency_ms": 40.67,
       "top10": [
         {
           "rank": 1,
@@ -3075,7 +2903,7 @@
     },
     {
       "file": "1766176344487_A537JI_50_1_0_b6c5d91e-2516-4ac8-9d21-9c5f9d2936b8.jpg",
-      "latency_ms": 25.49,
+      "latency_ms": 24.07,
       "top10": [
         {
           "rank": 1,
@@ -3259,7 +3087,7 @@
     },
     {
       "file": "1766397302508_A537JI_49_1_0_4ea1ba8c-13e7-4e73-8539-ad2c77b64ba9.jpg",
-      "latency_ms": 24.31,
+      "latency_ms": 23.85,
       "top10": [
         {
           "rank": 1,
@@ -3435,7 +3263,7 @@
     },
     {
       "file": "1766502736540_A537JI_42_1_1_39a01c6a-0b08-4e43-8853-7d9c7c2b41bf.jpg",
-      "latency_ms": 58.89,
+      "latency_ms": 56.72,
       "top10": [
         {
           "rank": 1,
@@ -3611,7 +3439,7 @@
     },
     {
       "file": "1766506585407_MO72OK_45_1_1_1f011176-185b-445d-8433-d10a5a2a645e.jpg",
-      "latency_ms": 40.65,
+      "latency_ms": 40.78,
       "top10": [
         {
           "rank": 1,
@@ -3783,7 +3611,7 @@
     },
     {
       "file": "1766514191626_A537JI_45_1_0_26d133f3-8511-403c-a0fb-00d268e8b326.jpg",
-      "latency_ms": 41.57,
+      "latency_ms": 39.44,
       "top10": [
         {
           "rank": 1,
@@ -3963,7 +3791,7 @@
     },
     {
       "file": "1766515576780_A537JI_47_1_0_4a3bf523-5fa6-4382-a6e6-a6144d7f0a30.jpg",
-      "latency_ms": 23.76,
+      "latency_ms": 23.88,
       "top10": [
         {
           "rank": 1,
@@ -4151,7 +3979,7 @@
     },
     {
       "file": "1766522715997_A537JI_38_1_0_d5f42e2e-0474-4c60-80ca-fb2cb2fa72a0.jpg",
-      "latency_ms": 39.48,
+      "latency_ms": 40.34,
       "top10": [
         {
           "rank": 1,
@@ -4315,7 +4143,7 @@
     },
     {
       "file": "1766769519891_N6U5TT_41_0_0_3920cab3-935c-4825-85b7-aec948c6e6fc.jpg",
-      "latency_ms": 24.04,
+      "latency_ms": 26.78,
       "top10": [
         {
           "rank": 1,
@@ -4503,7 +4331,7 @@
     },
     {
       "file": "1766769520267_47B1DS_46_1_0_99b500ff-8230-4f15-8fd5-287df253f132.jpg",
-      "latency_ms": 23.9,
+      "latency_ms": 25.22,
       "top10": [
         {
           "rank": 1,
@@ -4679,7 +4507,7 @@
     },
     {
       "file": "1766774829687_47B1DS_43_0_0_6a1ae1c0-0fdc-4d60-9438-ed945f5a4baa.jpg",
-      "latency_ms": 25.49,
+      "latency_ms": 25.0,
       "top10": [
         {
           "rank": 1,
@@ -4859,7 +4687,7 @@
     },
     {
       "file": "1766774890409_S22JEU_35_0_0_5d5c2607-6ae5-465b-a738-0e1a9ca4ab99.jpg",
-      "latency_ms": 41.55,
+      "latency_ms": 39.79,
       "top10": [
         {
           "rank": 1,
@@ -5043,7 +4871,7 @@
     },
     {
       "file": "1767020479718_A537JI_29_1_1_50cecc34-5061-42a3-bf10-80dc4c598a1b.jpg",
-      "latency_ms": 24.18,
+      "latency_ms": 24.46,
       "top10": [
         {
           "rank": 1,
@@ -5227,7 +5055,7 @@
     },
     {
       "file": "1769692505373_7CH_1_1_0_18c20c05-6762-4714-b5da-4810504bb26a.jpg",
-      "latency_ms": 23.97,
+      "latency_ms": 23.91,
       "top10": [
         {
           "rank": 1,
@@ -5415,7 +5243,7 @@
     },
     {
       "file": "1770819917672_A537JI_32_1_0_dataset_30a9019b-b6f6-486a-88d8-cb78ed1176b9.jpg",
-      "latency_ms": 23.72,
+      "latency_ms": 25.15,
       "top10": [
         {
           "rank": 1,
@@ -5587,7 +5415,7 @@
     },
     {
       "file": "1770820519877_A537JI_44_1_0_dataset_f701c525-dea2-4a02-b104-00386382edba.jpg",
-      "latency_ms": 39.62,
+      "latency_ms": 44.57,
       "top10": [
         {
           "rank": 1,
@@ -5747,7 +5575,7 @@
     },
     {
       "file": "1770820577327_A537JI_49_1_0_dataset_1379b9f2-93ad-4d6c-bdbd-5a53ad7aea97.jpg",
-      "latency_ms": 24.66,
+      "latency_ms": 25.99,
       "top10": [
         {
           "rank": 1,
@@ -5931,7 +5759,7 @@
     },
     {
       "file": "1770832416245_A537JI_41_1_1_dataset_c2e01927-2501-4109-b189-0a5552417ec6.jpg",
-      "latency_ms": 24.57,
+      "latency_ms": 24.58,
       "top10": [
         {
           "rank": 1,
@@ -6095,7 +5923,7 @@
     },
     {
       "file": "1770836964889_A537JI_65_1_1_dataset_36267d19-035a-407f-8b17-0f50f3422025.jpg",
-      "latency_ms": 24.03,
+      "latency_ms": 24.15,
       "top10": [
         {
           "rank": 1,
@@ -6283,7 +6111,7 @@
     },
     {
       "file": "1770837437100_A537JI_59_1_1_dataset_d326a7b3-69a7-4ab4-9add-05d87f0318f1.jpg",
-      "latency_ms": 23.94,
+      "latency_ms": 24.75,
       "top10": [
         {
           "rank": 1,
@@ -6447,7 +6275,7 @@
     },
     {
       "file": "1771256314350_7CHMTD_46_1_1_dataset_63d210ae-1642-4af1-8a1f-8051c72c41b2.jpg",
-      "latency_ms": 23.71,
+      "latency_ms": 25.1,
       "top10": [
         {
           "rank": 1,
@@ -6611,7 +6439,7 @@
     },
     {
       "file": "1771256341084_N6U5TT_37_1_1_dataset_08272702-22e3-47e5-a86c-c5e1469e6a1a.jpg",
-      "latency_ms": 23.94,
+      "latency_ms": 24.9,
       "top10": [
         {
           "rank": 1,
@@ -6775,7 +6603,7 @@
     },
     {
       "file": "1771256367167_47B1DS_45_1_1_dataset_9c87e215-3c43-4adf-b350-772d542fb7ed.jpg",
-      "latency_ms": 23.88,
+      "latency_ms": 24.24,
       "top10": [
         {
           "rank": 1,
@@ -6950,192 +6778,8 @@
       ]
     },
     {
-      "file": "1772051144115_PGGJK_47_1_0_dataset_862ecd5c-5ec4-4a71-96eb-c19cf30660df.jpg",
-      "latency_ms": 39.73,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5607,
-          "mean_similarity": 0.5607,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5607
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Saidakbar",
-          "best_similarity": 0.2121,
-          "mean_similarity": 0.1488,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.2121
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1205
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.114
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Nodir",
-          "best_similarity": 0.1856,
-          "mean_similarity": 0.1794,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1856
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1733
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Sarvar",
-          "best_similarity": 0.1804,
-          "mean_similarity": 0.1388,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1804
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.0971
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Qudratilla",
-          "best_similarity": 0.1277,
-          "mean_similarity": 0.0443,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.1277
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": 0.0277
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": -0.0226
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Ilhom",
-          "best_similarity": 0.0987,
-          "mean_similarity": 0.0987,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.0987
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Alisher",
-          "best_similarity": 0.0907,
-          "mean_similarity": 0.0876,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0907
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.0899
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.0821
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.0701,
-          "mean_similarity": 0.0691,
-          "best_matching_photo": "Sirojiddin01.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.0701
-            },
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.0681
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Jasur",
-          "best_similarity": 0.0688,
-          "mean_similarity": 0.0679,
-          "best_matching_photo": "Jasur.JPG",
-          "per_photo": [
-            {
-              "photo": "Jasur.JPG",
-              "sim": 0.0688
-            },
-            {
-              "photo": "Jasur01.jpg",
-              "sim": 0.0671
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Javohir",
-          "best_similarity": 0.0648,
-          "mean_similarity": 0.0302,
-          "best_matching_photo": "Javohir02.jpg",
-          "per_photo": [
-            {
-              "photo": "Javohir02.jpg",
-              "sim": 0.0648
-            },
-            {
-              "photo": "Javohir01.jpg",
-              "sim": 0.0533
-            },
-            {
-              "photo": "Javohir.png",
-              "sim": -0.0275
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772110392695_2SE8H_31_1_1_dataset_2ca53d00-4edb-45a6-bd93-65641d8f8832.jpg",
-      "latency_ms": 55.03,
+      "latency_ms": 55.04,
       "top10": [
         {
           "rank": 1,
@@ -7298,184 +6942,8 @@
       ]
     },
     {
-      "file": "1772181938480_UYVZA_25_1_1_dataset_15e3a62e-cc11-4e07-b090-f3d007f51723.jpg",
-      "latency_ms": 39.43,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.2178,
-          "mean_similarity": 0.2178,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.2178
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Sarvar",
-          "best_similarity": 0.16,
-          "mean_similarity": 0.1541,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.16
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1482
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Javohir",
-          "best_similarity": 0.1576,
-          "mean_similarity": 0.1166,
-          "best_matching_photo": "Javohir02.jpg",
-          "per_photo": [
-            {
-              "photo": "Javohir02.jpg",
-              "sim": 0.1576
-            },
-            {
-              "photo": "Javohir01.jpg",
-              "sim": 0.1485
-            },
-            {
-              "photo": "Javohir.png",
-              "sim": 0.0437
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Alisher",
-          "best_similarity": 0.1407,
-          "mean_similarity": 0.1209,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.1407
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.1361
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.0859
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Jasur",
-          "best_similarity": 0.1391,
-          "mean_similarity": 0.1318,
-          "best_matching_photo": "Jasur01.jpg",
-          "per_photo": [
-            {
-              "photo": "Jasur01.jpg",
-              "sim": 0.1391
-            },
-            {
-              "photo": "Jasur.JPG",
-              "sim": 0.1245
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Abdulaziz",
-          "best_similarity": 0.1347,
-          "mean_similarity": 0.1347,
-          "best_matching_photo": "Abdulaziz.jpg",
-          "per_photo": [
-            {
-              "photo": "Abdulaziz.jpg",
-              "sim": 0.1347
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Nilufar",
-          "best_similarity": 0.1338,
-          "mean_similarity": 0.1338,
-          "best_matching_photo": "Nilufar.JPG",
-          "per_photo": [
-            {
-              "photo": "Nilufar.JPG",
-              "sim": 0.1338
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Nodir",
-          "best_similarity": 0.1221,
-          "mean_similarity": 0.1126,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1221
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1031
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.1156,
-          "mean_similarity": 0.0937,
-          "best_matching_photo": "Sirojiddin.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.1156
-            },
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.0718
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Jamshid",
-          "best_similarity": 0.1154,
-          "mean_similarity": 0.0936,
-          "best_matching_photo": "Jamshid02.jpg",
-          "per_photo": [
-            {
-              "photo": "Jamshid02.jpg",
-              "sim": 0.1154
-            },
-            {
-              "photo": "Jamshid.jpg",
-              "sim": 0.0961
-            },
-            {
-              "photo": "Jamshid01.jpg",
-              "sim": 0.0693
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772183022321_J38MH_48_1_1_dataset_eb0a8d43-81ca-4b2c-ad74-5c27fe03af09.jpg",
-      "latency_ms": 39.27,
+      "latency_ms": 40.71,
       "top10": [
         {
           "rank": 1,
@@ -7659,7 +7127,7 @@
     },
     {
       "file": "1772183953068_SH0CL_33_1_1_dataset_bedef3ba-b201-4e13-a839-713e33bfc201.jpg",
-      "latency_ms": 39.4,
+      "latency_ms": 40.83,
       "top10": [
         {
           "rank": 1,
@@ -7835,7 +7303,7 @@
     },
     {
       "file": "1772221805696_6LCRC_41_1_1_dataset_3e54880f-7c62-4a33-b499-50fab0ef1f9a.jpg",
-      "latency_ms": 24.02,
+      "latency_ms": 24.88,
       "top10": [
         {
           "rank": 1,
@@ -7995,7 +7463,7 @@
     },
     {
       "file": "1772297242351_XU9V6_44_1_0_dataset_6b027b27-cace-4ee8-af7e-9c683064c713.jpg",
-      "latency_ms": 39.37,
+      "latency_ms": 39.46,
       "top10": [
         {
           "rank": 1,
@@ -8170,352 +7638,8 @@
       ]
     },
     {
-      "file": "1772297261799_JSD5J_43_1_0_dataset_a54845a7-7e7d-4105-bfa2-c9c2792078c4.jpg",
-      "latency_ms": 39.33,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5817,
-          "mean_similarity": 0.5817,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5817
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Saidakbar",
-          "best_similarity": 0.2674,
-          "mean_similarity": 0.201,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.2674
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1687
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.1669
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Nodir",
-          "best_similarity": 0.2276,
-          "mean_similarity": 0.2138,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.2276
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.2
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Sarvar",
-          "best_similarity": 0.1948,
-          "mean_similarity": 0.1719,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1948
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1491
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Nilufar",
-          "best_similarity": 0.1156,
-          "mean_similarity": 0.1156,
-          "best_matching_photo": "Nilufar.JPG",
-          "per_photo": [
-            {
-              "photo": "Nilufar.JPG",
-              "sim": 0.1156
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.1112,
-          "mean_similarity": 0.0972,
-          "best_matching_photo": "Sirojiddin.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.1112
-            },
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.0832
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Qudratilla",
-          "best_similarity": 0.1017,
-          "mean_similarity": 0.0366,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.1017
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": 0.0078
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": 0.0002
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "SarvarX",
-          "best_similarity": 0.0966,
-          "mean_similarity": 0.0966,
-          "best_matching_photo": "SarvarX.JPG",
-          "per_photo": [
-            {
-              "photo": "SarvarX.JPG",
-              "sim": 0.0966
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Alisher",
-          "best_similarity": 0.0872,
-          "mean_similarity": 0.0762,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0872
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.0754
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.066
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Ilhom",
-          "best_similarity": 0.0844,
-          "mean_similarity": 0.0844,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.0844
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "file": "1772297307232_I51KO_43_1_0_dataset_6539e663-fcf9-42a0-8822-d2b3e68ac7db.jpg",
-      "latency_ms": 39.4,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5967,
-          "mean_similarity": 0.5967,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5967
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Nodir",
-          "best_similarity": 0.3048,
-          "mean_similarity": 0.2791,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.3048
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.2534
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Saidakbar",
-          "best_similarity": 0.2905,
-          "mean_similarity": 0.204,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.2905
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.1645
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1571
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Sarvar",
-          "best_similarity": 0.1989,
-          "mean_similarity": 0.183,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1989
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.167
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Alisher",
-          "best_similarity": 0.1861,
-          "mean_similarity": 0.1621,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.1861
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.1547
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.1456
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.1687,
-          "mean_similarity": 0.1556,
-          "best_matching_photo": "Sirojiddin.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.1687
-            },
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.1426
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Ilhom",
-          "best_similarity": 0.167,
-          "mean_similarity": 0.167,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.167
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Nilufar",
-          "best_similarity": 0.1459,
-          "mean_similarity": 0.1459,
-          "best_matching_photo": "Nilufar.JPG",
-          "per_photo": [
-            {
-              "photo": "Nilufar.JPG",
-              "sim": 0.1459
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "SarvarX",
-          "best_similarity": 0.1415,
-          "mean_similarity": 0.1415,
-          "best_matching_photo": "SarvarX.JPG",
-          "per_photo": [
-            {
-              "photo": "SarvarX.JPG",
-              "sim": 0.1415
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Qudratilla",
-          "best_similarity": 0.1139,
-          "mean_similarity": 0.0155,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.1139
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": -0.0217
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": -0.0458
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772297976012_CZW58_69_1_0_dataset_4fbd2de1-41a6-4498-9009-fb0ab337ff12.jpg",
-      "latency_ms": 39.29,
+      "latency_ms": 39.61,
       "top10": [
         {
           "rank": 1,
@@ -8695,7 +7819,7 @@
     },
     {
       "file": "1772298019014_PS5XQ_34_1_0_dataset_8cd879e4-9ffe-4663-b9b0-65e55816ba46.jpg",
-      "latency_ms": 39.23,
+      "latency_ms": 40.68,
       "top10": [
         {
           "rank": 1,
@@ -8858,188 +7982,8 @@
       ]
     },
     {
-      "file": "1772300189979_WWFSA_21_1_0_dataset_695d6afe-8001-41d9-9d37-f4680dee28df.jpg",
-      "latency_ms": 40.25,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5555,
-          "mean_similarity": 0.5555,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5555
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Nodir",
-          "best_similarity": 0.2279,
-          "mean_similarity": 0.2116,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.2279
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1952
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Saidakbar",
-          "best_similarity": 0.1736,
-          "mean_similarity": 0.1519,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.1736
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1415
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.1406
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Sarvar",
-          "best_similarity": 0.1677,
-          "mean_similarity": 0.1409,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1677
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1141
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Ilhom",
-          "best_similarity": 0.1302,
-          "mean_similarity": 0.1302,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.1302
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.1145,
-          "mean_similarity": 0.1126,
-          "best_matching_photo": "Sirojiddin01.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.1145
-            },
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.1107
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Qudratilla",
-          "best_similarity": 0.1002,
-          "mean_similarity": 0.051,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.1002
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": 0.0555
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": -0.0027
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Javohir",
-          "best_similarity": 0.0958,
-          "mean_similarity": 0.0627,
-          "best_matching_photo": "Javohir02.jpg",
-          "per_photo": [
-            {
-              "photo": "Javohir02.jpg",
-              "sim": 0.0958
-            },
-            {
-              "photo": "Javohir01.jpg",
-              "sim": 0.0677
-            },
-            {
-              "photo": "Javohir.png",
-              "sim": 0.0246
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Alisher",
-          "best_similarity": 0.0944,
-          "mean_similarity": 0.0843,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0944
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.0923
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.066
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "SarvarX",
-          "best_similarity": 0.0652,
-          "mean_similarity": 0.0652,
-          "best_matching_photo": "SarvarX.JPG",
-          "per_photo": [
-            {
-              "photo": "SarvarX.JPG",
-              "sim": 0.0652
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772300243679_YA652_50_1_0_dataset_a0c8ab52-b3d1-4303-b296-45d6a3fbe06c.jpg",
-      "latency_ms": 40.81,
+      "latency_ms": 41.27,
       "top10": [
         {
           "rank": 1,
@@ -9218,188 +8162,8 @@
       ]
     },
     {
-      "file": "1772300286382_LLVJ1_44_1_0_dataset_dc853692-1ca8-4a98-8d09-638f2be7b7cf.jpg",
-      "latency_ms": 39.68,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5815,
-          "mean_similarity": 0.5815,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5815
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Saidakbar",
-          "best_similarity": 0.2595,
-          "mean_similarity": 0.1828,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.2595
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.147
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1418
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Sarvar",
-          "best_similarity": 0.2027,
-          "mean_similarity": 0.1907,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.2027
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1787
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Nodir",
-          "best_similarity": 0.1921,
-          "mean_similarity": 0.173,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1921
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1539
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.1526,
-          "mean_similarity": 0.1495,
-          "best_matching_photo": "Sirojiddin01.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.1526
-            },
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.1463
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Qudratilla",
-          "best_similarity": 0.1512,
-          "mean_similarity": 0.0183,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.1512
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": -0.0449
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": -0.0513
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Ilhom",
-          "best_similarity": 0.1317,
-          "mean_similarity": 0.1317,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.1317
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Javohir",
-          "best_similarity": 0.1115,
-          "mean_similarity": 0.0617,
-          "best_matching_photo": "Javohir02.jpg",
-          "per_photo": [
-            {
-              "photo": "Javohir02.jpg",
-              "sim": 0.1115
-            },
-            {
-              "photo": "Javohir01.jpg",
-              "sim": 0.0616
-            },
-            {
-              "photo": "Javohir.png",
-              "sim": 0.0119
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Alisher",
-          "best_similarity": 0.0992,
-          "mean_similarity": 0.0924,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0992
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.0939
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.0841
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "SarvarX",
-          "best_similarity": 0.0981,
-          "mean_similarity": 0.0981,
-          "best_matching_photo": "SarvarX.JPG",
-          "per_photo": [
-            {
-              "photo": "SarvarX.JPG",
-              "sim": 0.0981
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772610132776_9CVXH_29_1_1_dataset_7f77b574-3326-4a16-81a6-3206bd41163c.jpg",
-      "latency_ms": 54.97,
+      "latency_ms": 63.8,
       "top10": [
         {
           "rank": 1,
@@ -9578,204 +8342,8 @@
       ]
     },
     {
-      "file": "1772721945205_PYAJN_60_1_0_dataset_2642e77f-e637-4957-af71-58805ac20cdc.jpg",
-      "latency_ms": 39.5,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.531,
-          "mean_similarity": 0.531,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.531
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Qudratilla",
-          "best_similarity": 0.2717,
-          "mean_similarity": 0.1277,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.2717
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": 0.0667
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": 0.0447
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Saidakbar",
-          "best_similarity": 0.1708,
-          "mean_similarity": 0.1007,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.1708
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.0715
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.0597
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Nodir",
-          "best_similarity": 0.1481,
-          "mean_similarity": 0.1354,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1481
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1226
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Davron",
-          "best_similarity": 0.1434,
-          "mean_similarity": 0.1268,
-          "best_matching_photo": "Davron01.JPG",
-          "per_photo": [
-            {
-              "photo": "Davron01.JPG",
-              "sim": 0.1434
-            },
-            {
-              "photo": "Davron04.JPG",
-              "sim": 0.1407
-            },
-            {
-              "photo": "Davron02.JPG",
-              "sim": 0.1249
-            },
-            {
-              "photo": "Davron03.JPG",
-              "sim": 0.1142
-            },
-            {
-              "photo": "Davron05.JPG",
-              "sim": 0.1109
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Ilhom",
-          "best_similarity": 0.1132,
-          "mean_similarity": 0.1132,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.1132
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Jamshid",
-          "best_similarity": 0.1081,
-          "mean_similarity": 0.0858,
-          "best_matching_photo": "Jamshid02.jpg",
-          "per_photo": [
-            {
-              "photo": "Jamshid02.jpg",
-              "sim": 0.1081
-            },
-            {
-              "photo": "Jamshid.jpg",
-              "sim": 0.107
-            },
-            {
-              "photo": "Jamshid01.jpg",
-              "sim": 0.0422
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Madina",
-          "best_similarity": 0.0957,
-          "mean_similarity": 0.075,
-          "best_matching_photo": "Madina01.JPG",
-          "per_photo": [
-            {
-              "photo": "Madina01.JPG",
-              "sim": 0.0957
-            },
-            {
-              "photo": "Madina.png",
-              "sim": 0.0543
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Alisher",
-          "best_similarity": 0.0949,
-          "mean_similarity": 0.0805,
-          "best_matching_photo": "Alisher.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0949
-            },
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.0762
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.0704
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Sirojiddin",
-          "best_similarity": 0.0925,
-          "mean_similarity": 0.087,
-          "best_matching_photo": "Sirojiddin.jpg",
-          "per_photo": [
-            {
-              "photo": "Sirojiddin.jpg",
-              "sim": 0.0925
-            },
-            {
-              "photo": "Sirojiddin01.jpg",
-              "sim": 0.0815
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1772721962183_R35LY_44_1_0_dataset_0f2c3fd0-fbc5-45e0-94ec-b2849992eb1e.jpg",
-      "latency_ms": 39.63,
+      "latency_ms": 44.02,
       "top10": [
         {
           "rank": 1,
@@ -9951,7 +8519,7 @@
     },
     {
       "file": "1772725109242_APBQE_61_1_0_dataset_79ba469e-5d26-42db-99ee-b636e930476e.jpg",
-      "latency_ms": 23.93,
+      "latency_ms": 25.16,
       "top10": [
         {
           "rank": 1,
@@ -10119,7 +8687,7 @@
     },
     {
       "file": "1772727431064_BI23L_30_1_0_dataset_fe3a1696-0f5c-4f5f-af2b-7155ea68179d.jpg",
-      "latency_ms": 39.47,
+      "latency_ms": 42.72,
       "top10": [
         {
           "rank": 1,
@@ -10295,7 +8863,7 @@
     },
     {
       "file": "1772729271741_3EAQ7_30_1_0_dataset_f3794eed-2cdc-41fa-84f1-aabcfc3cd603.jpg",
-      "latency_ms": 39.56,
+      "latency_ms": 39.68,
       "top10": [
         {
           "rank": 1,
@@ -10487,7 +9055,7 @@
     },
     {
       "file": "1772734249509_PVNYD_30_1_0_dataset_22a7ac60-8979-4684-ac99-ea8ff05c6c68.jpg",
-      "latency_ms": 23.83,
+      "latency_ms": 24.01,
       "top10": [
         {
           "rank": 1,
@@ -10663,7 +9231,7 @@
     },
     {
       "file": "1772738485986_SHUM2_1_1_1_dataset_8f637056-3a0f-4b22-aa97-ab7e6c3fb9fe.jpg",
-      "latency_ms": 23.75,
+      "latency_ms": 26.26,
       "top10": [
         {
           "rank": 1,
@@ -10847,7 +9415,7 @@
     },
     {
       "file": "1772738505499_ZOA9V_0_24_1_dataset_faa0d8f4-bda9-4163-a3b6-3df133454ba2.jpg",
-      "latency_ms": 23.88,
+      "latency_ms": 24.4,
       "top10": [
         {
           "rank": 1,
@@ -11011,7 +9579,7 @@
     },
     {
       "file": "1772741364209_OGYV7_1_49_1_dataset_6f570d0d-1b42-4b92-832f-86d51327496b.jpg",
-      "latency_ms": 23.56,
+      "latency_ms": 25.8,
       "top10": [
         {
           "rank": 1,
@@ -11175,7 +9743,7 @@
     },
     {
       "file": "1772741954411_PYFGP_62_1_1_dataset_d98c4a07-cade-42df-9544-91fff01458a8.jpg",
-      "latency_ms": 23.77,
+      "latency_ms": 24.88,
       "top10": [
         {
           "rank": 1,
@@ -11355,7 +9923,7 @@
     },
     {
       "file": "1772742008345_TZT1P_45_1_1_dataset_8002137d-0b41-44c3-b179-99c9aa9a37ea.jpg",
-      "latency_ms": 24.33,
+      "latency_ms": 26.56,
       "top10": [
         {
           "rank": 1,
@@ -11519,7 +10087,7 @@
     },
     {
       "file": "1775155748266_RI56R_36_1_1_dataset_9e844160-0d86-4e81-98ed-e165a11ce33c.jpg",
-      "latency_ms": 24.77,
+      "latency_ms": 26.61,
       "top10": [
         {
           "rank": 1,
@@ -11699,7 +10267,7 @@
     },
     {
       "file": "1775156536947_Q6X8D_39_1_1_dataset_fca4d627-aaac-4f61-b857-3f1f6221df80.jpg",
-      "latency_ms": 24.11,
+      "latency_ms": 24.9,
       "top10": [
         {
           "rank": 1,
@@ -11879,7 +10447,7 @@
     },
     {
       "file": "1775161541764_YSDLX_36_1_1_dataset_f60595b7-219a-4c04-b63e-83c8bba8e693.jpg",
-      "latency_ms": 23.96,
+      "latency_ms": 24.17,
       "top10": [
         {
           "rank": 1,
@@ -12051,7 +10619,7 @@
     },
     {
       "file": "1775163426861_UPLP4_48_0_1_dataset_0d656360-f19d-48be-be47-671945d610a2.jpg",
-      "latency_ms": 23.89,
+      "latency_ms": 24.02,
       "top10": [
         {
           "rank": 1,
@@ -12211,7 +10779,7 @@
     },
     {
       "file": "1775168526140_1SM3I_28_1_1_dataset_7128f32c-8b3c-4cfb-8357-992a90354456.jpg",
-      "latency_ms": 23.99,
+      "latency_ms": 24.03,
       "top10": [
         {
           "rank": 1,
@@ -12375,7 +10943,7 @@
     },
     {
       "file": "1775177102413_3RTLM_30_1_1_dataset_c7811e0b-6016-4d81-a989-907ce018946c.jpg",
-      "latency_ms": 23.89,
+      "latency_ms": 24.12,
       "top10": [
         {
           "rank": 1,
@@ -12531,7 +11099,7 @@
     },
     {
       "file": "1775196922615_D8E8B_45_1_1_dataset_ecf19533-c681-4d29-bb92-8d9e9041bf7d.jpg",
-      "latency_ms": 24.14,
+      "latency_ms": 24.02,
       "top10": [
         {
           "rank": 1,
@@ -12711,7 +11279,7 @@
     },
     {
       "file": "1775307515356_P25KD_39_1_1_dataset_2df2eb1e-0320-48cd-8737-7483bbfa8b1d.jpg",
-      "latency_ms": 23.96,
+      "latency_ms": 25.38,
       "top10": [
         {
           "rank": 1,
@@ -12871,7 +11439,7 @@
     },
     {
       "file": "1775310159720_SMXKK_33_1_1_dataset_ce38a59b-7e6d-4fef-93eb-1068999ac839.jpg",
-      "latency_ms": 23.89,
+      "latency_ms": 23.95,
       "top10": [
         {
           "rank": 1,
@@ -13035,7 +11603,7 @@
     },
     {
       "file": "1775317521397_8NNTL_30_0_1_dataset_b966ef37-045d-4862-9cdc-047d226d067b.jpg",
-      "latency_ms": 24.57,
+      "latency_ms": 24.06,
       "top10": [
         {
           "rank": 1,
@@ -13199,7 +11767,7 @@
     },
     {
       "file": "1775409342806_Z8NZK_40_0_1_dataset_efae2987-f475-4b9f-a712-c6a829f8577c.jpg",
-      "latency_ms": 23.9,
+      "latency_ms": 25.54,
       "top10": [
         {
           "rank": 1,
@@ -13363,7 +11931,7 @@
     },
     {
       "file": "1775410984616_GJTLA_29_1_1_dataset_096dc4e6-64d6-4226-893a-ee31de2a5d6c.jpg",
-      "latency_ms": 23.93,
+      "latency_ms": 24.6,
       "top10": [
         {
           "rank": 1,
@@ -13535,7 +12103,7 @@
     },
     {
       "file": "1775434937968_AOZJ6_38_1_1_dataset_1efbd079-9502-45c0-a502-3ac157025d07.jpg",
-      "latency_ms": 24.2,
+      "latency_ms": 24.03,
       "top10": [
         {
           "rank": 1,
@@ -13695,7 +12263,7 @@
     },
     {
       "file": "1775438565870_E79A2_33_1_1_dataset_6b9d3988-8263-4a51-9165-b8b3764a0ac6.jpg",
-      "latency_ms": 24.72,
+      "latency_ms": 24.45,
       "top10": [
         {
           "rank": 1,
@@ -13847,7 +12415,7 @@
     },
     {
       "file": "1775442539533_YQL3S_41_1_1_dataset_87a1c2b5-c760-4597-bd36-f0408cbb0e9e.jpg",
-      "latency_ms": 23.99,
+      "latency_ms": 23.9,
       "top10": [
         {
           "rank": 1,
@@ -14003,7 +12571,7 @@
     },
     {
       "file": "1775453457978_RMYRP_30_1_1_dataset_b3188f2f-2cdd-48ae-a6a8-bb106138a06c.jpg",
-      "latency_ms": 24.95,
+      "latency_ms": 24.82,
       "top10": [
         {
           "rank": 1,
@@ -14163,7 +12731,7 @@
     },
     {
       "file": "1775492906905_ZD7DK_29_1_1_dataset_ed0c2c83-b7ca-43bd-98b4-16347764d965.jpg",
-      "latency_ms": 24.13,
+      "latency_ms": 23.91,
       "top10": [
         {
           "rank": 1,
@@ -14347,7 +12915,7 @@
     },
     {
       "file": "1775550919080_AR4M9_31_1_1_dataset_b91238fc-2d4c-4da5-9868-fbab548dfe5a.jpg",
-      "latency_ms": 23.8,
+      "latency_ms": 24.22,
       "top10": [
         {
           "rank": 1,
@@ -14511,7 +13079,7 @@
     },
     {
       "file": "1775576481825_GGDUT_23_1_1_dataset_c6c43323-c394-402e-b725-c701f6afcb41.jpg",
-      "latency_ms": 23.97,
+      "latency_ms": 24.13,
       "top10": [
         {
           "rank": 1,
@@ -14667,7 +13235,7 @@
     },
     {
       "file": "1775579704268_2QG8C_32_1_1_dataset_a48313e2-2c06-4b61-8632-d324c4de4113.jpg",
-      "latency_ms": 23.88,
+      "latency_ms": 23.94,
       "top10": [
         {
           "rank": 1,
@@ -14827,7 +13395,7 @@
     },
     {
       "file": "1775589081303_N2KY2_30_1_1_dataset_1476c65b-1be5-4f66-b610-638de0eca553.jpg",
-      "latency_ms": 23.77,
+      "latency_ms": 23.96,
       "top10": [
         {
           "rank": 1,
@@ -14991,7 +13559,7 @@
     },
     {
       "file": "1775589532902_F5BDZ_32_0_1_dataset_dd1f35cc-d1e3-4f78-9212-75c50a7ebec9.jpg",
-      "latency_ms": 23.9,
+      "latency_ms": 24.1,
       "top10": [
         {
           "rank": 1,
@@ -15163,7 +13731,7 @@
     },
     {
       "file": "1775590745148_HPVOM_32_0_1_dataset_2c3aff4b-972b-472d-a631-2fc64427331d.jpg",
-      "latency_ms": 23.92,
+      "latency_ms": 24.09,
       "top10": [
         {
           "rank": 1,
@@ -15327,7 +13895,7 @@
     },
     {
       "file": "1775591979463_YGQH0_32_1_1_dataset_f8904175-c929-4492-bb75-311143ae8337.jpg",
-      "latency_ms": 24.1,
+      "latency_ms": 24.27,
       "top10": [
         {
           "rank": 1,
@@ -15483,7 +14051,7 @@
     },
     {
       "file": "1775593337698_VUPHD_31_1_1_dataset_55890c77-2d06-433a-9575-c6d5e85441e7.jpg",
-      "latency_ms": 23.88,
+      "latency_ms": 24.57,
       "top10": [
         {
           "rank": 1,
@@ -15643,7 +14211,7 @@
     },
     {
       "file": "1775754959439_ZF1NG_28_1_1_dataset_e700ec80-89dc-4418-a020-48836ca135ce.jpg",
-      "latency_ms": 23.83,
+      "latency_ms": 24.38,
       "top10": [
         {
           "rank": 1,
@@ -15815,7 +14383,7 @@
     },
     {
       "file": "1775761202890_HY9QI_35_0_1_dataset_a77ae403-80c9-414b-921e-a1dbd74c4718.jpg",
-      "latency_ms": 23.91,
+      "latency_ms": 24.37,
       "top10": [
         {
           "rank": 1,
@@ -15983,7 +14551,7 @@
     },
     {
       "file": "1776016735658_VFTUK_43_1_0_dataset_a01781f2-a24d-4e22-9e12-2a9c6c1c689e.jpg",
-      "latency_ms": 23.95,
+      "latency_ms": 23.89,
       "top10": [
         {
           "rank": 1,
@@ -16159,7 +14727,7 @@
     },
     {
       "file": "1776120337277_J7OD4_47_1_1_dataset_80de12e7-b946-471e-862d-91ff55d3ede6.jpg",
-      "latency_ms": 24.07,
+      "latency_ms": 23.89,
       "top10": [
         {
           "rank": 1,
@@ -16335,7 +14903,7 @@
     },
     {
       "file": "1776122467402_U193B_44_1_1_dataset_6892a315-fb35-4b9c-abc5-04f7336cfaa2.jpg",
-      "latency_ms": 24.76,
+      "latency_ms": 24.72,
       "top10": [
         {
           "rank": 1,
@@ -16511,7 +15079,7 @@
     },
     {
       "file": "1776123363678_73VHA_36_1_1_dataset_8d16d1d9-dc2a-4dfa-9b19-0d3fb5f0e407.jpg",
-      "latency_ms": 23.82,
+      "latency_ms": 23.9,
       "top10": [
         {
           "rank": 1,
@@ -16683,7 +15251,7 @@
     },
     {
       "file": "1776161026661_36JUI_38_0_0_dataset_7971a468-bdc6-4cc3-a220-98b014336368.jpg",
-      "latency_ms": 23.92,
+      "latency_ms": 24.09,
       "top10": [
         {
           "rank": 1,
@@ -16838,200 +15406,8 @@
       ]
     },
     {
-      "file": "1778189816314_KPMHQ_42_0_1_dataset_8416c597-f0df-4190-9081-07c2db7d0222.jpg",
-      "latency_ms": 39.53,
-      "top10": [
-        {
-          "rank": 1,
-          "worker": "Mansurbek",
-          "best_similarity": 0.5961,
-          "mean_similarity": 0.5961,
-          "best_matching_photo": "Mansurbek.jpg",
-          "per_photo": [
-            {
-              "photo": "Mansurbek.jpg",
-              "sim": 0.5961
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "worker": "Saidakbar",
-          "best_similarity": 0.2171,
-          "mean_similarity": 0.1388,
-          "best_matching_photo": "Saidakbar_passport.jpeg",
-          "per_photo": [
-            {
-              "photo": "Saidakbar_passport.jpeg",
-              "sim": 0.2171
-            },
-            {
-              "photo": "Saidakbar.jpg",
-              "sim": 0.1035
-            },
-            {
-              "photo": "Saidakbar01.jpg",
-              "sim": 0.0957
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "worker": "Nodir",
-          "best_similarity": 0.1883,
-          "mean_similarity": 0.167,
-          "best_matching_photo": "Nodir01.JPG",
-          "per_photo": [
-            {
-              "photo": "Nodir01.JPG",
-              "sim": 0.1883
-            },
-            {
-              "photo": "Nodir.JPG",
-              "sim": 0.1457
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "worker": "Sarvar",
-          "best_similarity": 0.1778,
-          "mean_similarity": 0.1605,
-          "best_matching_photo": "Sarvar01.JPG",
-          "per_photo": [
-            {
-              "photo": "Sarvar01.JPG",
-              "sim": 0.1778
-            },
-            {
-              "photo": "Sarvar.jpg",
-              "sim": 0.1432
-            }
-          ]
-        },
-        {
-          "rank": 5,
-          "worker": "Qudratilla",
-          "best_similarity": 0.0889,
-          "mean_similarity": 0.0211,
-          "best_matching_photo": "Support01.JPG",
-          "per_photo": [
-            {
-              "photo": "Support01.JPG",
-              "sim": 0.0889
-            },
-            {
-              "photo": "Support03.JPG",
-              "sim": -0.0053
-            },
-            {
-              "photo": "Support02.JPG",
-              "sim": -0.0205
-            }
-          ]
-        },
-        {
-          "rank": 6,
-          "worker": "Ilhom",
-          "best_similarity": 0.0868,
-          "mean_similarity": 0.0868,
-          "best_matching_photo": "Ilhom.jpg",
-          "per_photo": [
-            {
-              "photo": "Ilhom.jpg",
-              "sim": 0.0868
-            }
-          ]
-        },
-        {
-          "rank": 7,
-          "worker": "Ravshan",
-          "best_similarity": 0.0788,
-          "mean_similarity": 0.0788,
-          "best_matching_photo": "Ravshan.jpg",
-          "per_photo": [
-            {
-              "photo": "Ravshan.jpg",
-              "sim": 0.0788
-            }
-          ]
-        },
-        {
-          "rank": 8,
-          "worker": "Davron",
-          "best_similarity": 0.0762,
-          "mean_similarity": 0.0664,
-          "best_matching_photo": "Davron04.JPG",
-          "per_photo": [
-            {
-              "photo": "Davron04.JPG",
-              "sim": 0.0762
-            },
-            {
-              "photo": "Davron01.JPG",
-              "sim": 0.0661
-            },
-            {
-              "photo": "Davron03.JPG",
-              "sim": 0.0654
-            },
-            {
-              "photo": "Davron02.JPG",
-              "sim": 0.065
-            },
-            {
-              "photo": "Davron05.JPG",
-              "sim": 0.0594
-            }
-          ]
-        },
-        {
-          "rank": 9,
-          "worker": "Alisher",
-          "best_similarity": 0.0653,
-          "mean_similarity": 0.0543,
-          "best_matching_photo": "Alisher01.JPG",
-          "per_photo": [
-            {
-              "photo": "Alisher01.JPG",
-              "sim": 0.0653
-            },
-            {
-              "photo": "Alisher02.jpg",
-              "sim": 0.053
-            },
-            {
-              "photo": "Alisher.JPG",
-              "sim": 0.0445
-            }
-          ]
-        },
-        {
-          "rank": 10,
-          "worker": "Jamshid",
-          "best_similarity": 0.0534,
-          "mean_similarity": 0.0334,
-          "best_matching_photo": "Jamshid02.jpg",
-          "per_photo": [
-            {
-              "photo": "Jamshid02.jpg",
-              "sim": 0.0534
-            },
-            {
-              "photo": "Jamshid.jpg",
-              "sim": 0.0525
-            },
-            {
-              "photo": "Jamshid01.jpg",
-              "sim": -0.0058
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "1779061378029_GBQOQ_38_1_1_dataset_f91d4774-dfb7-49c5-bcef-d5a20927dec0.jpg",
-      "latency_ms": 23.83,
+      "latency_ms": 23.87,
       "top10": [
         {
           "rank": 1,
