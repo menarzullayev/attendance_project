@@ -423,9 +423,13 @@ def run_live(
     gst_latency_ms: int,
     scale: float,
     debug: bool,
+    headless: bool = False,
 ) -> int:
     det = os.getenv("DETECTION_MODEL", "yolov11n-face")
     rec = os.getenv("RECOGNITION_MODEL", "arcface_r50")
+
+    if headless:
+        print("Headless mode — no GUI window (server/SSH mode)")
 
     profile = Profile() if debug else None
 
@@ -435,8 +439,9 @@ def run_live(
         gst_latency_ms=gst_latency_ms,
     )
     tracker = FaceByteTracker(frame_rate=25)
-    cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(WINDOW, 1280, 720)
+    if not headless:
+        cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(WINDOW, 1280, 720)
     fps_window: collections.deque[float] = collections.deque(maxlen=30)
 
     conn = psycopg.connect(_conninfo())
@@ -522,10 +527,13 @@ def run_live(
             if profile:
                 profile.add("draw", (time.monotonic() - t0) * 1000)
 
-            # 6) Display + hotkey poll
+            # 6) Display + hotkey poll (GUI only)
             t0 = time.monotonic()
-            cv2.imshow(WINDOW, annotated)
-            key = cv2.waitKey(1) & 0xFF
+            if not headless:
+                cv2.imshow(WINDOW, annotated)
+                key = cv2.waitKey(1) & 0xFF
+            else:
+                key = 0xFF  # no key in headless mode
             if profile:
                 profile.add("imshow", (time.monotonic() - t0) * 1000)
 
@@ -553,7 +561,8 @@ def run_live(
     finally:
         grabber.release()
         conn.close()
-        cv2.destroyAllWindows()
+        if not headless:
+            cv2.destroyAllWindows()
     print(f"\nSession ended. Total events written: {events_written}")
     if profile:
         logger.info("Final timing breakdown:\n" + profile.report(prefix="  "))
@@ -575,6 +584,11 @@ def main() -> int:
         default=bool(os.environ.get("RECOGNIZE_DEBUG")),
         help="Per-stage timing breakdown printed every 30 frames",
     )
+    parser.add_argument(
+        "--headless", action="store_true",
+        default=bool(os.environ.get("HEADLESS", "")),
+        help="No GUI window — log events to console only (SSH/server mode)",
+    )
     args = parser.parse_args()
     if not args.url:
         sys.exit("Set CAMERA_SOURCE env or pass --url")
@@ -591,6 +605,7 @@ def main() -> int:
         gst_latency_ms=args.gst_latency,
         scale=args.scale,
         debug=args.debug,
+        headless=args.headless,
     )
 
 
