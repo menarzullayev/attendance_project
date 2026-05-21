@@ -273,7 +273,9 @@ def sync(
             existing = get_existing_pinfls(conn)
             new_workers = [
                 w for w in all_workers
-                if str(w.get("pinfl") or "").strip() not in existing
+                if str(w.get("pinfl") or "").strip()                              # bo'sh pinfl skip
+                and str(w.get("pinfl") or "").strip() not in existing             # allaqachon DBda bor
+                and "user-not-found" not in str(w.get("photo_url") or "")        # stub rasm skip
             ]
             existing_workers = [
                 w for w in all_workers
