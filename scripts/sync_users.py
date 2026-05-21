@@ -192,26 +192,74 @@ def upsert_embedding(
 # ─── Driver ───
 
 
+def get_existing_pinfls(conn: psycopg.Connection) -> set[str]:
+    """Return the set of pinfls already enrolled (with at least 1 embedding)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT DISTINCT u.pinfl
+            FROM users u
+            JOIN user_embeddings e ON e.user_id = u.id
+            WHERE u.pinfl IS NOT NULL
+            """
+        )
+        return {row[0] for row in cur.fetchall()}
+
+
+def update_sammu_user_ids(
+    conn: psycopg.Connection, workers: list[dict]
+) -> int:
+    """Batch-update sammu_user_id for workers that already exist but lack it."""
+    updated = 0
+    for w in workers:
+        pinfl = str(w.get("pinfl") or "").strip()
+        uid = w.get("user_id")
+        if not pinfl or not uid:
+            continue
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET sammu_user_id=%s WHERE pinfl=%s AND sammu_user_id IS NULL",
+                (int(uid), pinfl),
+            )
+            updated += cur.rowcount
+    conn.commit()
+    return updated
+
+
 def sync(
     endpoint: str,
     token: str,
     *,
     dry_run: bool = False,
     limit: int | None = None,
+    incremental: bool = True,
 ) -> dict:
-    pipeline = FacePipeline()
-    pipeline.warmup()
+    """Sync workers from sammu.uz.
+
+    Incremental mode (default, recommended):
+      - Fetches full worker list from the API.
+      - Queries DB for pinfls that already have embeddings.
+      - Only downloads photos and runs FacePipeline for NEW workers.
+      - Existing workers: only sammu_user_id is updated if missing (cheap SQL).
+      - Result: typical runtime <10s when no new workers were added.
+
+    Full mode (--no-incremental):
+      - Processes every worker regardless of DB state.
+      - ~10 minutes for 2365 workers.
+    """
     det = os.getenv("DETECTION_MODEL", "yolov11n-face")
     rec = os.getenv("RECOGNITION_MODEL", "arcface_r50")
 
     logger.info(f"fetching workers from {endpoint}")
-    workers = fetch_batch_photos(endpoint, token)
-    logger.info(f"received {len(workers)} workers")
+    all_workers = fetch_batch_photos(endpoint, token)
+    logger.info(f"received {len(all_workers)} workers from server")
     if limit:
-        workers = workers[:limit]
+        all_workers = all_workers[:limit]
 
     stats = {
-        "received": len(workers),
+        "received": len(all_workers),
+        "new_enrolled": 0,
+        "existing_updated": 0,
         "users_upserted": 0,
         "photos_embedded": 0,
         "skipped_no_face": 0,
@@ -220,6 +268,39 @@ def sync(
     }
 
     conn = psycopg.connect(_conninfo()) if not dry_run else None
+    try:
+        if incremental and conn is not None:
+            existing = get_existing_pinfls(conn)
+            new_workers = [
+                w for w in all_workers
+                if str(w.get("pinfl") or "").strip() not in existing
+            ]
+            existing_workers = [
+                w for w in all_workers
+                if str(w.get("pinfl") or "").strip() in existing
+            ]
+            logger.info(
+                f"incremental: {len(new_workers)} new, "
+                f"{len(existing_workers)} existing (sammu_user_id update only)"
+            )
+            n_updated = update_sammu_user_ids(conn, existing_workers)
+            stats["existing_updated"] = n_updated
+            workers = new_workers
+        else:
+            workers = all_workers
+
+        if not workers:
+            logger.info("no new workers to process — done")
+            return stats
+
+        # Only load FacePipeline if there are new workers to embed
+        pipeline = FacePipeline()
+        pipeline.warmup()
+    except Exception:
+        if conn:
+            conn.close()
+        raise
+
     try:
         for idx, w in enumerate(workers, 1):
             pinfl = str(w.get("pinfl", "")).strip()
@@ -296,9 +377,16 @@ def main() -> int:
                         help="Don't write to DB — just probe API + embeddings")
     parser.add_argument("--limit", type=int, default=None,
                         help="Process only first N workers (debugging)")
+    parser.add_argument("--no-incremental", action="store_true",
+                        help="Force full re-sync (ignores already-enrolled workers)")
     args = parser.parse_args()
 
-    stats = sync(args.endpoint, args.token, dry_run=args.dry_run, limit=args.limit)
+    stats = sync(
+        args.endpoint, args.token,
+        dry_run=args.dry_run,
+        limit=args.limit,
+        incremental=not args.no_incremental,
+    )
 
     print("\n" + "═" * 60)
     print("  sync_users result")
