@@ -191,17 +191,46 @@ def insert_recognition_event(
     camera_id: int = 1,
     snapshot_url: str | None = None,
 ) -> str:
-    """Append one immutable recognition_events row. Returns event UUID."""
+    """Append one immutable recognition_events row AND enqueue an outbox row
+    for `worker-sync` to ship to the sammu.uz Yii2 master.
+
+    Both inserts share a single transaction so we can never end up with an
+    event in our DB that the master will never hear about.
+    """
+    from datetime import datetime, timezone
+    import json
+
     event_id = uuid4()
+    seen_at = datetime.now(timezone.utc)
+    outbox_payload = json.dumps({
+        "event_id": str(event_id),
+        "user_id": user_id,
+        "full_name": full_name,
+        "role": role,
+        "seen_at": seen_at.isoformat(),
+        "camera_id": camera_id,
+        "confidence": round(confidence, 4),
+        "snapshot_url": snapshot_url,
+    })
+
     with conn.cursor() as cur:
         cur.execute(
             """
             INSERT INTO recognition_events
                 (id, user_id, full_name, role, seen_at, camera_id,
                  confidence, snapshot_url, status)
-            VALUES (%s, %s, %s, %s, now(), %s, %s, %s, 'pending')
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending')
             """,
-            (str(event_id), user_id, full_name, role, camera_id, confidence, snapshot_url),
+            (str(event_id), user_id, full_name, role, seen_at, camera_id,
+             confidence, snapshot_url),
+        )
+        cur.execute(
+            """
+            INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
+            VALUES (%s, %s, %s, 'pending', 0)
+            ON CONFLICT (event_id) DO NOTHING
+            """,
+            (str(uuid4()), str(event_id), outbox_payload),
         )
         conn.commit()
     return str(event_id)
