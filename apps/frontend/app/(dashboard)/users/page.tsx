@@ -24,8 +24,7 @@ type UserList = {
   offset: number;
 };
 
-type Faculty = { id: number; name_uz: string };
-type FacultyList = { items: Faculty[] };
+type Faculty = { id: number; name_uz: string; code?: string };
 
 export default function UsersPage(): JSX.Element {
   const [search, setSearch] = useState("");
@@ -48,11 +47,11 @@ export default function UsersPage(): JSX.Element {
 
   const { data: faculties } = useQuery({
     queryKey: ["faculties"],
-    queryFn: () => api.get<FacultyList>("/api/v1/faculties"),
+    queryFn: () => api.get<Faculty[]>("/api/v1/faculties"),
     staleTime: 10 * 60_000,
   });
 
-  const facultyMap = new Map(faculties?.items.map((f) => [f.id, f.name_uz]));
+  const facultyMap = new Map((faculties ?? []).map((f) => [f.id, f.name_uz]));
 
   const totalPages = data ? Math.ceil(data.total / limit) : 0;
   const currentPage = Math.floor(offset / limit) + 1;
