@@ -49,8 +49,9 @@ THUMBNAIL_SIZE = 90
 
 
 RECOGNITION_MODELS = {
-    "arcface_r50": "buffalo_l",     # ArcFace ResNet-50, 167MB
-    "arcface_r100": "antelopev2",    # ArcFace ResNet-100, 261MB
+    "arcface_mbf": "buffalo_s",      # MobileFaceNet, ~13MB (fastest)
+    "arcface_r50": "buffalo_l",      # ArcFace ResNet-50, ~166MB
+    "arcface_r100": "antelopev2",    # ArcFace ResNet-100, ~250MB (most accurate)
 }
 
 

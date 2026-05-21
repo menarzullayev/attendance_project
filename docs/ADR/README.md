@@ -25,3 +25,4 @@ Har ADR quyidagi tuzilishga ega:
 | [008](008-edge-master-architecture.md) | Edge PC + Master Server arxitekturasi | ACCEPTED | 2026-05-20 |
 | [009](009-jwt-rbac-standalone-auth.md) | JWT + RBAC mustaqil auth | ACCEPTED | 2026-05-20 |
 | [010](010-systemd-primary-docker-alternative.md) | systemd primary + Docker alternative | ACCEPTED | 2026-05-20 |
+| [011](011-dynamic-ai-model-selection.md) | Dinamik AI model tanlash (Detection + Recognition) | ACCEPTED | 2026-05-21 |

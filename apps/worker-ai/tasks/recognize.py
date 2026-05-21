@@ -21,7 +21,7 @@ from infrastructure.db_writer import (
     publish_event,
     search_face,
 )
-from pipeline import InsightFacePipeline
+from pipeline import FacePipeline
 
 
 CONFIDENCE_THRESHOLD = float(os.getenv("AI_CONFIDENCE_THRESHOLD", "0.50"))
@@ -30,16 +30,15 @@ SNAPSHOT_DIR = os.getenv("STORAGE_LOCAL_PATH", "/var/storage/sas") + "/snapshots
 
 
 @cache
-def _get_pipeline() -> InsightFacePipeline:
-    """Lazy singleton (load model once per worker process)."""
-    providers_env = os.getenv("AI_PROVIDERS", "CPUExecutionProvider")
-    providers = [p.strip() for p in providers_env.split(",") if p.strip()]
-    return InsightFacePipeline(
-        model_name=os.getenv("AI_MODEL_NAME", "buffalo_l"),
-        providers=providers,
-        det_size=(640, 640),
-        ctx_id=0,
-    )
+def _get_pipeline() -> FacePipeline:
+    """Lazy singleton (load model once per worker process).
+
+    DETECTION_MODEL and RECOGNITION_MODEL are read from environment inside
+    FacePipeline — no extra plumbing required here.
+    """
+    pipeline = FacePipeline()
+    pipeline.warmup()
+    return pipeline
 
 
 @celery_app.task(name="tasks.recognize.process_frame", bind=True, max_retries=2)

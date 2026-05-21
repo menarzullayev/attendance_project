@@ -1,8 +1,9 @@
 # ADR-005: InsightFace + ArcFace yuz tanish modeli
 
-**Status:** ACCEPTED
+**Status:** ACCEPTED (qisman supersed — pastga qarang)
 **Sana:** 2026-05-20
 **Mas'ul:** CTO
+**Qisman supersed:** [ADR-011](011-dynamic-ai-model-selection.md) — `buffalo_l` hardcoded qarori dinamik tanlash mexanizmiga (3 detection × 3 recognition) o'tkazildi. Umumiy AI stack (InsightFace + ArcFace family + ONNX Runtime + pgvector 512-D) saqlanib qoldi.
 
 ## Context
 

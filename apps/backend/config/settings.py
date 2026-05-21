@@ -85,8 +85,11 @@ class Settings(BaseSettings):
     AI_DEDUPE_WINDOW_SECONDS: int = 10
 
     # ─── AI: Recognition (Step 2 — ArcFace embedding) ───
-    # Available: arcface_r50 (in buffalo_l) | arcface_r100 (in antelopev2)
-    RECOGNITION_MODEL: Literal["arcface_r50", "arcface_r100"] = "arcface_r100"
+    # Available (production tested):
+    #   arcface_mbf   — MobileFaceNet (~13MB),   rank-1 97.80%, 14.9ms — edge/CPU
+    #   arcface_r50   — ResNet-50    (~166MB),  rank-1 100%,    23.9ms — production default
+    #   arcface_r100  — ResNet-100   (~250MB),  rank-1 100%,    29.2ms — max margin
+    RECOGNITION_MODEL: Literal["arcface_mbf", "arcface_r50", "arcface_r100"] = "arcface_r50"
 
     # ─── Camera ───
     CAMERA_MODE: Literal["rtsp", "video_file", "image_directory"] = "video_file"
