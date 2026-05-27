@@ -148,7 +148,7 @@ start_all() {
             MASTER_SYNC_ENABLED="$MASTER_SYNC_ENABLED" \
             MASTER_SYNC_ENDPOINT="$MASTER_SYNC_ENDPOINT" \
             YII2_API_TOKEN="$YII2_API_TOKEN" \
-        "$ROOT/.venv/bin/python" -m uvicorn main:app \
+        "../../.venv/bin/python" -m uvicorn main:app \
             --host 0.0.0.0 --port 8000 --log-level warning
     cd "$ROOT"
     # Wait for backend to be ready
@@ -164,10 +164,6 @@ start_all() {
     run_bg "frontend" \
         env NEXT_PUBLIC_API_URL="http://localhost:8000" \
             NEXT_PUBLIC_WS_URL="ws://localhost:8000/ws/events" \
-        pnpm start 2>/dev/null || \
-    run_bg "frontend" \
-        env NEXT_PUBLIC_API_URL="http://localhost:8000" \
-            NEXT_PUBLIC_WS_URL="ws://localhost:8000/ws/events" \
         pnpm dev
     cd "$ROOT"
     ok "Frontend → http://localhost:3000"
@@ -176,10 +172,10 @@ start_all() {
     echo -e "\n${BLUE}[6/6]${NC} Celery (sync + beat)..."
     cd "$ROOT/apps/worker-sync"
     run_bg "celery-worker" \
-        "$ROOT/.venv/bin/celery" -A celery_app worker \
+        "../../.venv/bin/celery" -A celery_app worker \
         --loglevel=warning --concurrency=4 --queues=sync,notifications
     run_bg "celery-beat" \
-        "$ROOT/.venv/bin/celery" -A celery_app beat \
+        "../../.venv/bin/celery" -A celery_app beat \
         --loglevel=warning --schedule="$ROOT/.celery-beat-schedule"
     cd "$ROOT"
 

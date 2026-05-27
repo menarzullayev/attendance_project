@@ -293,8 +293,8 @@ class TrackResolver:
         conn: psycopg.Connection,
         *,
         min_frames_to_resolve: int = 5,
-        confident_threshold: float = 0.55,
-        candidate_threshold: float = 0.40,
+        confident_threshold: float = 0.30,
+        candidate_threshold: float = 0.20,
         camera_id: int = 1,
         profile: Profile | None = None,
     ) -> None:
@@ -357,19 +357,48 @@ class TrackResolver:
         if total_embeddings < self.min_frames_to_resolve:
             existing.is_confident = False
 
-        # Write event ONCE if confident and not yet recorded
-        if existing.is_confident and existing.event_id is None and improved:
+        # Write event ONCE if confident and not yet recorded, or UPDATE if we found a better similarity
+        if existing.is_confident and improved:
             assert existing.user_id is not None
             assert existing.full_name is not None
             assert existing.role is not None
-            existing.event_id = insert_recognition_event(
-                self._conn,
-                user_id=existing.user_id,
-                full_name=existing.full_name,
-                role=existing.role,
-                confidence=existing.best_similarity,
-                camera_id=self.camera_id,
-            )
+            if existing.event_id is None:
+                # First time: insert
+                existing.event_id = insert_recognition_event(
+                    self._conn,
+                    user_id=existing.user_id,
+                    full_name=existing.full_name,
+                    role=existing.role,
+                    confidence=existing.best_similarity,
+                    camera_id=self.camera_id,
+                )
+            else:
+                # Sub-sequent frames with improved confidence: update recognition_events and sync_outbox
+                try:
+                    import json
+                    with self._conn.cursor() as cur:
+                        # 1. Update recognition_events confidence
+                        cur.execute(
+                            "UPDATE recognition_events SET confidence = %s WHERE id = %s",
+                            (existing.best_similarity, existing.event_id)
+                        )
+                        # 2. Update outbox payload with new confidence
+                        cur.execute(
+                            "SELECT payload FROM sync_outbox WHERE event_id = %s",
+                            (existing.event_id,)
+                        )
+                        outbox_row = cur.fetchone()
+                        if outbox_row:
+                            payload_data = json.loads(outbox_row[0])
+                            payload_data["confidence"] = round(existing.best_similarity, 4)
+                            cur.execute(
+                                "UPDATE sync_outbox SET payload = %s WHERE event_id = %s",
+                                (json.dumps(payload_data), existing.event_id)
+                            )
+                        self._conn.commit()
+                except Exception as e:
+                    logger.error(f"Failed to update confidence in DB for event {existing.event_id}: {e}")
+                    self._conn.rollback()
 
         self._resolutions[track.track_id] = existing
         return existing

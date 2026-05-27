@@ -65,13 +65,15 @@ logs/
 *.log
 
 # Secrets & env
-.env
-.env.*
+# Commented out to track in private repo:
+# .env
+# .env.*
 !.env.example
-*.secrets.env
+# *.secrets.env
 *.key
 *.pem
 *.p12
+
 
 # Storage
 /var/storage/
