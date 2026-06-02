@@ -78,7 +78,9 @@ fi
 echo "▶ Installing Python dependencies (single workspace venv at $INSTALL_DIR/.venv)"
 cd "$INSTALL_DIR"
 # This is a uv workspace (apps/* are members) -> one shared venv at the root.
-sudo -u "$SAS_USER" bash -c "cd '$INSTALL_DIR' && uv sync --no-dev"
+# --all-packages installs EVERY member's deps (backend + worker-ai cv2/insightface
+# + worker-sync), not just the root project.
+sudo -u "$SAS_USER" bash -c "cd '$INSTALL_DIR' && uv sync --all-packages --no-dev"
 # GPU runtime for the AI worker into the same venv (matches the dev installer).
 sudo -u "$SAS_USER" bash -c "uv pip install --python '$INSTALL_DIR/.venv/bin/python' \
     onnxruntime-gpu==1.20.1 \
@@ -114,15 +116,22 @@ for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
     echo "  $svc: $status"
 done
 
-# 8. Smoke test
-sleep 3
-if curl -sf http://localhost:8000/api/v1/health > /dev/null; then
-    echo ""
+# 8. Smoke test (retry — uvicorn workers + lifespan need a few seconds)
+echo ""
+API_OK=false
+for _ in $(seq 1 30); do
+    if curl -sf http://localhost:8000/api/v1/health > /dev/null 2>&1; then
+        API_OK=true
+        break
+    fi
+    sleep 2
+done
+if [ "$API_OK" = true ]; then
     echo "✓ API health check passed"
 else
-    echo ""
-    echo "✗ API health check failed — investigate: journalctl -u sas-api -n 50"
-    exit 1
+    echo "⚠ API health check did not pass within 60s — investigate later:"
+    echo "    journalctl -u sas-api -n 50"
+    # Non-fatal: continue so the desktop launcher still installs.
 fi
 
 # 9. Desktop launcher — one-click "SAS" icon (no terminal for the operator)

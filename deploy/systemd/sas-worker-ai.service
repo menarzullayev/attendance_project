@@ -10,6 +10,10 @@ User=sas
 Group=sas
 WorkingDirectory=/opt/sas/apps/worker-ai
 EnvironmentFile=/opt/sas/.env
+Environment="LOG_DIR=/var/log/sas"
+# Each app has its own top-level `infrastructure`/`celery_app`; pin import
+# priority to this app so the shared workspace venv doesn't shadow it.
+Environment="PYTHONPATH=/opt/sas/apps/worker-ai"
 ExecStart=/opt/sas/.venv/bin/celery \
     -A celery_app worker \
     --loglevel=info \

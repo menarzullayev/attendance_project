@@ -10,6 +10,8 @@ User=sas
 Group=sas
 WorkingDirectory=/opt/sas/apps/worker-sync
 EnvironmentFile=/opt/sas/.env
+Environment="LOG_DIR=/var/log/sas"
+Environment="PYTHONPATH=/opt/sas/apps/worker-sync"
 ExecStart=/opt/sas/.venv/bin/celery \
     -A celery_app worker \
     --loglevel=info \

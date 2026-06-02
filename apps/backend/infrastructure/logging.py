@@ -41,7 +41,7 @@ def setup_logging() -> None:
 
     # File sinks (production)
     if not settings.DEBUG:
-        log_dir = Path("logs")
+        log_dir = Path(settings.LOG_DIR)
         log_dir.mkdir(parents=True, exist_ok=True)
 
         logger.add(

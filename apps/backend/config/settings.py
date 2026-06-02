@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # ─── Logging ───
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "text"] = "json"
+    # Directory for file logs. Relative "logs" for dev; set to a writable
+    # absolute path (e.g. /var/log/sas) under systemd ProtectSystem=strict.
+    LOG_DIR: str = "logs"
 
     # ─── Database ───
     DB_ENGINE: Literal["postgresql", "mysql"] = "postgresql"
