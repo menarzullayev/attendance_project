@@ -6,6 +6,7 @@ Run: uv run python tools/mock_yii2_server.py --port 9999
 from __future__ import annotations
 
 import argparse
+import os
 import random
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -218,7 +219,7 @@ async def health() -> dict:
 # than RESTful sub-paths. We mirror that here so worker-sync can be
 # pointed at the mock with NO code change between dev and prod.
 
-EXPECTED_TOKEN = "***REMOVED***"
+EXPECTED_TOKEN = os.getenv("YII2_API_TOKEN", "mock_token_dev")
 
 # Photos are served by this mock itself (real sammu.uz hosts them on
 # their own CDN). The local files come from `test_data/workers/<Name>/`.

@@ -10,18 +10,19 @@ PID_BEAT="$ROOT/.celery-beat.pid"
 PID_WORKER="$ROOT/.celery-worker.pid"
 LOG_DIR="/tmp"
 
-export DB_HOST=localhost
-export DB_PORT=5434
-export DB_NAME=sas
-export DB_USER=sas_dev
-export DB_PASSWORD=devpass
-export REDIS_HOST=localhost
-export REDIS_PORT=6379
-export MASTER_SYNC_ENABLED=true
-export MASTER_SYNC_ENDPOINT='https://www.sammu.uz/uz/api'
-export YII2_API_TOKEN='***REMOVED***'
-export EDGE_NODE_ID="$(hostname)"
-export SYNC_BATCH_SIZE=50
+# Config + maxfiy ma'lumotlar lokal .env fayldan (gitignored)
+# shellcheck source=scripts/load_env.sh
+source "$ROOT/scripts/load_env.sh"
+export DB_HOST="${DB_HOST:-localhost}"
+export DB_PORT="${DB_PORT:-5434}"
+export DB_NAME="${DB_NAME:-sas}"
+export DB_USER="${DB_USER:-sas_dev}"
+export REDIS_HOST="${REDIS_HOST:-localhost}"
+export REDIS_PORT="${REDIS_PORT:-6379}"
+export MASTER_SYNC_ENABLED="${MASTER_SYNC_ENABLED:-false}"
+export MASTER_SYNC_ENDPOINT="${MASTER_SYNC_ENDPOINT:-}"
+export EDGE_NODE_ID="${EDGE_NODE_ID:-$(hostname)}"
+export SYNC_BATCH_SIZE="${SYNC_BATCH_SIZE:-50}"
 
 stop() {
     echo "Stopping worker-sync Celery..."

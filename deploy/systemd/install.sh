@@ -33,6 +33,27 @@ rsync -a --delete \
     --exclude=".env" \
     "$(pwd)/" "$INSTALL_DIR/"
 
+# 2b. Config file — secrets live in $INSTALL_DIR/.env (never in git)
+echo "▶ Checking config: $INSTALL_DIR/.env"
+if [ ! -f "$INSTALL_DIR/.env" ]; then
+    if [ -f "$INSTALL_DIR/.env.example" ]; then
+        cp "$INSTALL_DIR/.env.example" "$INSTALL_DIR/.env"
+        chown "$SAS_USER:$SAS_USER" "$INSTALL_DIR/.env"
+    fi
+    echo "✗ $INSTALL_DIR/.env yo'q edi — shablondan yaratildi."
+    echo "  To'ldiring (DB_PASSWORD, CAMERA_SOURCE, YII2_API_TOKEN), so'ng qayta ishga tushiring:"
+    echo "    sudo nano $INSTALL_DIR/.env && sudo bash deploy/systemd/install.sh"
+    exit 1
+fi
+if grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP' "$INSTALL_DIR/.env"; then
+    echo "✗ $INSTALL_DIR/.env hali to'ldirilmagan (placeholder qiymatlar mavjud)."
+    echo "  DB_PASSWORD / CAMERA_SOURCE / YII2_API_TOKEN ni real qiymatlar bilan almashtiring."
+    exit 1
+fi
+chmod 600 "$INSTALL_DIR/.env"
+chown "$SAS_USER:$SAS_USER" "$INSTALL_DIR/.env"
+echo "  ✓ Config tayyor (egasi: $SAS_USER, ruxsat: 600)"
+
 # 3. Install dependencies
 echo "▶ Installing Python dependencies"
 cd "$INSTALL_DIR"

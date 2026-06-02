@@ -39,20 +39,25 @@ done
 
 mkdir -p "$PIDS_DIR"
 
-# ─── ENV ───
-export DB_HOST=localhost
-export DB_PORT=5434
-export DB_NAME=sas
-export DB_USER=sas_dev
-export DB_PASSWORD=devpass
-export REDIS_HOST=localhost
-export REDIS_PORT=6379
-export MASTER_SYNC_ENABLED=true
-export MASTER_SYNC_ENDPOINT='https://www.sammu.uz/uz/api'
-export YII2_API_TOKEN='***REMOVED***'
+# ─── ENV — barcha config + maxfiy ma'lumotlar lokal .env fayldan o'qiladi ───
+# (.env gitignored; "cp .env.example .env" qilib to'ldiring)
+# shellcheck source=scripts/load_env.sh
+source "$ROOT/scripts/load_env.sh"
+
+# Non-secret defaultlar (agar .env da ko'rsatilmagan bo'lsa)
+export ENVIRONMENT="${ENVIRONMENT:-development}"
+export DB_HOST="${DB_HOST:-localhost}"
+export DB_PORT="${DB_PORT:-5434}"
+export DB_NAME="${DB_NAME:-sas}"
+export DB_USER="${DB_USER:-sas_dev}"
+export REDIS_HOST="${REDIS_HOST:-localhost}"
+export REDIS_PORT="${REDIS_PORT:-6379}"
+export MASTER_SYNC_ENABLED="${MASTER_SYNC_ENABLED:-false}"
+export MASTER_SYNC_ENDPOINT="${MASTER_SYNC_ENDPOINT:-}"
 export DETECTION_MODEL="${DETECTION_MODEL:-yolov11n-face}"
 export RECOGNITION_MODEL="${RECOGNITION_MODEL:-arcface_r50}"
-CAMERA_URL="${CAMERA_SOURCE:-rtsp://admin:Securus@2468@10.100.143.50:554/live/device0/channel0/stream0}"
+# Maxfiy (DB_PASSWORD, YII2_API_TOKEN, CAMERA_SOURCE) — .env dan keldi, load_env tekshirdi
+CAMERA_URL="$CAMERA_SOURCE"
 
 # ─── STOP ───
 stop_all() {
@@ -127,15 +132,19 @@ start_all() {
     ok "Migrations OK"
     cd "$ROOT"
 
-    # 3. Incremental sync
+    # 3. Incremental sync (faqat MASTER_SYNC_ENABLED=true bo'lsa)
     echo -e "\n${BLUE}[3/5]${NC} Yangi xodimlarni tekshirish (incremental sync)..."
-    bash "$ROOT/scripts/run_with_gpu.sh" "$ROOT/.venv/bin/python" \
-        "$ROOT/scripts/sync_users.py" \
-        --endpoint "$MASTER_SYNC_ENDPOINT" \
-        --token "$YII2_API_TOKEN" \
-        2>&1 | grep -E "incremental:|new_enrolled|no new workers|sync_users result" \
-             | grep -v onnxruntime | head -5
-    ok "Sync tugadi"
+    if [ "${MASTER_SYNC_ENABLED:-false}" = "true" ] && [ -n "${YII2_API_TOKEN:-}" ]; then
+        bash "$ROOT/scripts/run_with_gpu.sh" "$ROOT/.venv/bin/python" \
+            "$ROOT/scripts/sync_users.py" \
+            --endpoint "$MASTER_SYNC_ENDPOINT" \
+            --token "$YII2_API_TOKEN" \
+            2>&1 | grep -E "incremental:|new_enrolled|no new workers|sync_users result" \
+                 | grep -v onnxruntime | head -5
+        ok "Sync tugadi"
+    else
+        warn "MASTER_SYNC_ENABLED=false — sync o'tkazib yuborildi"
+    fi
 
     # 4. FastAPI Backend + Frontend
     echo -e "\n${BLUE}[4/6]${NC} FastAPI Backend (port 8000)..."
@@ -144,7 +153,7 @@ start_all() {
         env DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_NAME="$DB_NAME" \
             DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" \
             REDIS_HOST="$REDIS_HOST" REDIS_PORT="$REDIS_PORT" \
-            ENVIRONMENT=development JWT_ALGORITHM=HS256 \
+            ENVIRONMENT="$ENVIRONMENT" JWT_ALGORITHM="${JWT_ALGORITHM:-HS256}" \
             MASTER_SYNC_ENABLED="$MASTER_SYNC_ENABLED" \
             MASTER_SYNC_ENDPOINT="$MASTER_SYNC_ENDPOINT" \
             YII2_API_TOKEN="$YII2_API_TOKEN" \

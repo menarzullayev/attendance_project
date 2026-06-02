@@ -6,7 +6,7 @@ pipeline has something to iterate over.
 
 Run:
   bash scripts/run_with_gpu.sh .venv/bin/python scripts/seed_cameras.py \
-    --rtsp 'rtsp://admin:Securus@2468@10.100.143.228:554/live/device0/channel0/stream0' \
+    --rtsp 'rtsp://USER:PASSWORD@CAMERA_IP:554/live/device0/channel0/stream0' \
     --name 'WS-I4N1C1 (office)' --location 'Office front desk'
 
 Or:

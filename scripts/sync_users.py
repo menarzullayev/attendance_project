@@ -31,7 +31,7 @@ Run:
     bash scripts/run_with_gpu.sh .venv/bin/python scripts/sync_users.py
     bash scripts/run_with_gpu.sh .venv/bin/python scripts/sync_users.py --dry-run
     bash scripts/run_with_gpu.sh .venv/bin/python scripts/sync_users.py \
-        --endpoint http://localhost:9999/uz/api --token ***REMOVED***
+        --endpoint http://localhost:9999/uz/api --token $YII2_API_TOKEN
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ from pipeline import FacePipeline  # noqa: E402
 DEFAULT_ENDPOINT = os.getenv(
     "YII2_API_BASE_URL", "https://www.sammu.uz/uz/api"
 )
-DEFAULT_TOKEN = os.getenv("YII2_API_TOKEN", "***REMOVED***")
+DEFAULT_TOKEN = os.getenv("YII2_API_TOKEN", "")
 
 
 def _conninfo() -> str:
@@ -103,7 +103,7 @@ def fetch_image(url: str, timeout: float = 15.0, token: str | None = None) -> np
 
     sammu.uz profile photos are behind session auth, but after FileController.php
     was patched (2026-05-21) they can be downloaded by appending
-    `&token=***REMOVED***` to the URL — same token used by the API.
+    `&token=$YII2_API_TOKEN` to the URL — same token used by the API.
     """
     if token:
         sep = "&" if "?" in url else "?"
@@ -374,7 +374,7 @@ def main() -> int:
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT,
                         help=f"sammu.uz API base (default: {DEFAULT_ENDPOINT})")
     parser.add_argument("--token", default=DEFAULT_TOKEN,
-                        help="***REMOVED***")
+                        help="$YII2_API_TOKEN")
     parser.add_argument("--dry-run", action="store_true",
                         help="Don't write to DB — just probe API + embeddings")
     parser.add_argument("--limit", type=int, default=None,

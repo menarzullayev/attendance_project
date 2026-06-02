@@ -64,12 +64,12 @@ coverage.xml
 logs/
 *.log
 
-# Secrets & env
-# Commented out to track in private repo:
-# .env
-# .env.*
+# Secrets & env (local only — NEVER commit real secrets)
+.env
+.env.*
 !.env.example
-# *.secrets.env
+*.secrets.env
+!config/secrets/example.secrets.env
 *.key
 *.pem
 *.p12
