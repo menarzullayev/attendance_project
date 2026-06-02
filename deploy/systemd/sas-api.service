@@ -1,8 +1,10 @@
 [Unit]
 Description=SAS FastAPI Backend
 Documentation=https://github.com/menarzullayev/attendance_project
-After=network.target postgresql.service redis.service
-Requires=postgresql.service redis.service
+After=network-online.target docker.service
+Wants=network-online.target
+# PostgreSQL + Redis run as Docker containers (not systemd units); the app
+# retries on failure until they are reachable (see Restart=on-failure).
 
 [Service]
 Type=simple

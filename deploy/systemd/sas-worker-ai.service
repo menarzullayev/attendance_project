@@ -1,7 +1,8 @@
 [Unit]
 Description=SAS AI Worker (Celery GPU)
-After=network.target redis.service
-Requires=redis.service
+After=network-online.target docker.service
+Wants=network-online.target
+# Redis runs as a Docker container; the worker retries until it is reachable.
 
 [Service]
 Type=simple

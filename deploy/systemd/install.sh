@@ -65,9 +65,9 @@ echo "▶ Installing Node dependencies + build frontend"
 sudo -u "$SAS_USER" bash -c "pnpm install --frozen-lockfile"
 sudo -u "$SAS_USER" bash -c "pnpm --filter @sas/frontend build"
 
-# 4. Database migrations
+# 4. Database migrations (load $INSTALL_DIR/.env so alembic uses the same DB as the services)
 echo "▶ Running migrations"
-sudo -u "$SAS_USER" bash -c "cd $INSTALL_DIR/apps/backend && uv run alembic upgrade head"
+sudo -u "$SAS_USER" bash -c "set -a; . '$INSTALL_DIR/.env'; set +a; cd $INSTALL_DIR/apps/backend && uv run alembic upgrade head"
 
 # 5. Install systemd units
 echo "▶ Installing systemd units"

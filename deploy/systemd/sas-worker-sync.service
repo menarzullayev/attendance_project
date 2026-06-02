@@ -1,7 +1,8 @@
 [Unit]
 Description=SAS Sync Worker (Celery I/O)
-After=network.target redis.service postgresql.service
-Requires=redis.service postgresql.service
+After=network-online.target docker.service
+Wants=network-online.target
+# PostgreSQL + Redis run as Docker containers; retries on failure.
 
 [Service]
 Type=simple
