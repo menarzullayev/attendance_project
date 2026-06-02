@@ -1,0 +1,25 @@
+[Unit]
+Description=SAS Camera Frame Grabber (RTSP -> Celery ai_gpu)
+After=network-online.target docker.service sas-worker-ai.service
+Wants=network-online.target
+# Camera/Redis run elsewhere (Docker / network); the grabber self-heals and
+# Restart=on-failure retries until the RTSP camera is reachable.
+
+[Service]
+Type=simple
+User=sas
+Group=sas
+WorkingDirectory=/opt/sas/apps/worker-ai
+EnvironmentFile=/opt/sas/.env
+Environment="LOG_DIR=/var/log/sas"
+Environment="PYTHONPATH=/opt/sas/apps/worker-ai"
+ExecStart=/opt/sas/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

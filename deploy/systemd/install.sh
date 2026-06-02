@@ -102,7 +102,7 @@ cp deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
 
 # 6. Enable & start services
-for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat sas-frontend; do
     systemctl enable "$svc"
     systemctl restart "$svc"
 done
@@ -111,7 +111,7 @@ done
 sleep 5
 echo ""
 echo "▶ Service status:"
-for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat sas-frontend; do
     status=$(systemctl is-active "$svc" || true)
     echo "  $svc: $status"
 done
