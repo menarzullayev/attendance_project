@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from infrastructure.db import get_db
 from infrastructure.redis import get_redis
 from infrastructure.security import JWTService, RefreshTokenStore
+from presentation.ratelimit import limiter
 from use_cases.auth.login import InvalidCredentialsError, LoginUseCase
 from use_cases.auth.logout import LogoutUseCase
 from use_cases.auth.refresh import RefreshFailedError, RefreshTokenUseCase
@@ -56,7 +57,9 @@ def get_refresh_store() -> RefreshTokenStore:
 
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     payload: LoginRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
     jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
@@ -86,7 +89,9 @@ async def login(
 
 
 @router.post("/refresh", response_model=TokenResponse)
+@limiter.limit("20/minute")
 async def refresh(
+    request: Request,
     payload: RefreshRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
     jwt_service: Annotated[JWTService, Depends(get_jwt_service)],

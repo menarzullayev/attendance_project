@@ -77,10 +77,30 @@ def test_cors_origins_list(monkeypatch) -> None:  # type: ignore[no-untyped-def]
 def test_is_production_flag(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from config.settings import get_settings
 
+    # Production refuses to boot with dev/mock default secrets (HIGH.8),
+    # so provide non-default values before asserting the flag.
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DB_PASSWORD", "prod-db-secret")
+    monkeypatch.setenv("YII2_WEBHOOK_SECRET", "prod-webhook-secret")
+    monkeypatch.setenv("YII2_API_TOKEN", "prod-api-token")
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "Prod-Admin-Pass-123!")
     get_settings.cache_clear()
     assert get_settings().is_production is True
 
     monkeypatch.setenv("ENVIRONMENT", "development")
     get_settings.cache_clear()
     assert get_settings().is_production is False
+
+
+def test_production_rejects_insecure_default_secrets(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """HIGH.8: production must refuse to start with known dev/mock secrets."""
+    from config.settings import get_settings
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DB_PASSWORD", "devpass")
+    monkeypatch.setenv("YII2_WEBHOOK_SECRET", "mock_secret_dev")
+    monkeypatch.setenv("YII2_API_TOKEN", "mock_token_dev")
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "Test1234!")
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="Insecure default secrets"):
+        get_settings()

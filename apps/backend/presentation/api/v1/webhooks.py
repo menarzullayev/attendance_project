@@ -11,6 +11,7 @@ from loguru import logger
 from pydantic import BaseModel
 
 from config.settings import get_settings
+from presentation.ratelimit import limiter
 
 router = APIRouter()
 
@@ -37,6 +38,7 @@ def _verify_signature(body: bytes, signature: str | None) -> bool:
 
 
 @router.post("/yii2/user", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("60/minute")
 async def yii2_user_webhook(
     request: Request,
     payload: Yii2WebhookPayload,

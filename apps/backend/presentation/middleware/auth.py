@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from domain.entities import Role
@@ -28,6 +28,7 @@ class CurrentUser:
 
 
 async def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> CurrentUser:
     """Decode JWT and return current user."""
@@ -48,11 +49,14 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
-    return CurrentUser(
+    current = CurrentUser(
         id=int(claims["sub"]),
         email=claims.get("email", ""),
         role=Role(claims.get("role", "viewer")),
     )
+    request.state.user_id = current.id
+    request.state.user_email = current.email
+    return current
 
 
 def require_min_role(min_role: Role) -> object:

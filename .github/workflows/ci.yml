@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -25,8 +26,8 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install --user ruff==0.8.4
-      - run: ruff check . || true
-      - run: ruff format --check . || true
+      - run: ruff check .
+      - run: ruff format --check .
 
   typecheck-python:
     name: MyPy (Python)
@@ -41,7 +42,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install mypy==1.13.0 pydantic==2.10.3 sqlalchemy==2.0.36
-      - run: .venv/bin/mypy apps/backend --ignore-missing-imports || true
+      - run: .venv/bin/mypy apps/backend --ignore-missing-imports
 
   security-python:
     name: Security (bandit)
@@ -52,7 +53,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install --user bandit==1.8.0
-      - run: bandit -r apps/ -x tests/,migrations/ -ll || true
+      - run: bandit -r apps/ -x tests/,migrations/ -ll
 
   test-backend:
     name: Backend tests (pytest)
@@ -103,7 +104,7 @@ jobs:
           ENVIRONMENT: development
         run: |
           cd apps/backend
-          PYTHONPATH=. ../../.venv/bin/pytest tests/unit -v --tb=short || true
+          PYTHONPATH=. ../../.venv/bin/pytest tests/unit -v --tb=short
 
   lint-frontend:
     name: Lint TypeScript (eslint)
@@ -117,7 +118,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" lint || true
+      - run: pnpm --filter "@sas/frontend" lint
 
   typecheck-frontend:
     name: TypeScript (tsc)
@@ -131,7 +132,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" typecheck || true
+      - run: pnpm --filter "@sas/frontend" typecheck
 
   test-frontend:
     name: Frontend tests (vitest)
@@ -145,7 +146,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" test || true
+      - run: pnpm --filter "@sas/frontend" test
 
   security-trivy:
     name: Trivy filesystem scan
@@ -157,7 +158,7 @@ jobs:
           scan-type: "fs"
           ignore-unfixed: true
           severity: "CRITICAL,HIGH"
-          exit-code: "0"
+          exit-code: "1"
 
   ci-passed:
     name: CI Status
@@ -174,5 +175,4 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "All CI jobs completed (errors allowed during bootstrap)."
-          echo "Hard failures will be re-enabled per Phase."
+          echo "All CI gates passed (hard-fail enabled)."

@@ -45,8 +45,15 @@ class JWTService:
         priv_path = self.settings.JWT_PRIVATE_KEY_PATH
         pub_path = self.settings.JWT_PUBLIC_KEY_PATH
 
-        if priv_path and pub_path and Path(priv_path).exists() and Path(pub_path).exists():
+        if priv_path and pub_path and Path(priv_path).is_file() and Path(pub_path).is_file():
             return Path(priv_path).read_text(), Path(pub_path).read_text()
+
+        if self.settings.is_production:
+            raise RuntimeError(
+                "JWT RS256 keys not configured "
+                "(JWT_PRIVATE_KEY_PATH / JWT_PUBLIC_KEY_PATH); refusing to start "
+                "in production with insecure HS256 fallback."
+            )
 
         # Dev fallback — HS256
         logger.warning(

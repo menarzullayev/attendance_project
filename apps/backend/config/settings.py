@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -148,6 +148,25 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
+
+    @model_validator(mode="after")
+    def _reject_insecure_defaults_in_production(self) -> "Settings":
+        if self.ENVIRONMENT != "production":
+            return self
+        insecure: list[str] = []
+        if self.DB_PASSWORD.get_secret_value() == "devpass":
+            insecure.append("DB_PASSWORD")
+        if self.YII2_WEBHOOK_SECRET.get_secret_value() == "mock_secret_dev":
+            insecure.append("YII2_WEBHOOK_SECRET")
+        if self.YII2_API_TOKEN.get_secret_value() == "mock_token_dev":
+            insecure.append("YII2_API_TOKEN")
+        if self.BOOTSTRAP_ADMIN_PASSWORD.get_secret_value() == "Test1234!":
+            insecure.append("BOOTSTRAP_ADMIN_PASSWORD")
+        if insecure:
+            raise ValueError(
+                "Insecure default secrets present in production: " + ", ".join(insecure)
+            )
+        return self
 
 
 @lru_cache(maxsize=1)

@@ -10,8 +10,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from domain.entities import Role
 from infrastructure.db import RecognitionEventModel, UserModel, get_db
-from presentation.middleware import CurrentUser, get_current_user
+from presentation.middleware import CurrentUser, get_current_user, require_min_role
 
 router = APIRouter()
 
@@ -71,6 +72,7 @@ async def get_me(
 
 @router.get("", response_model=UserListResponse)
 async def list_users(
+    _user: Annotated[CurrentUser, Depends(require_min_role(Role.DEPT_HEAD))],
     db: Annotated[AsyncSession, Depends(get_db)],
     role: str | None = Query(default=None, pattern="^(student|teacher|admin)$"),
     faculty_id: int | None = None,
@@ -115,6 +117,7 @@ async def list_users(
 
 @router.get("/{user_id}", response_model=UserOut)
 async def get_user(
+    _user: Annotated[CurrentUser, Depends(require_min_role(Role.TEACHER))],
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserOut:
@@ -127,6 +130,7 @@ async def get_user(
 
 @router.get("/{user_id}/attendance", response_model=AttendanceHistoryResponse)
 async def get_attendance_history(
+    _user: Annotated[CurrentUser, Depends(require_min_role(Role.TEACHER))],
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
     days: int = Query(default=30, ge=1, le=365),

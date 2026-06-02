@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import json
 import os
-from contextlib import contextmanager
+import threading
+from contextlib import contextmanager, suppress
 from datetime import datetime
 from typing import Any, Iterator
 from uuid import UUID, uuid4
 
 import psycopg
 from loguru import logger
-from psycopg.types.json import Jsonb
 
 
 def _conninfo() -> str:
@@ -27,11 +27,33 @@ def _conninfo() -> str:
     )
 
 
+_conn_lock = threading.Lock()
+_shared_conn: psycopg.Connection | None = None
+
+
+def _get_shared_conn() -> psycopg.Connection:
+    """Lazily create / reuse a process-local autocommit connection."""
+    global _shared_conn  # noqa: PLW0603
+    with _conn_lock:
+        if _shared_conn is None or _shared_conn.closed:
+            _shared_conn = psycopg.connect(_conninfo(), autocommit=True)
+        return _shared_conn
+
+
 @contextmanager
 def _conn() -> Iterator[psycopg.Connection]:
-    """Short-lived connection context."""
-    with psycopg.connect(_conninfo()) as connection:
+    """Yield the reused connection; on connection failure, drop it so the
+    next call reconnects."""
+    connection = _get_shared_conn()
+    try:
         yield connection
+    except psycopg.OperationalError:
+        with _conn_lock:
+            global _shared_conn  # noqa: PLW0603
+            with suppress(Exception):
+                connection.close()
+            _shared_conn = None
+        raise
 
 
 def search_face(
@@ -91,7 +113,7 @@ def insert_recognition_event(
         VALUES
             (%s, %s, %s, %s, %s, %s, %s, %s, 'pending')
     """
-    with _conn() as conn, conn.cursor() as cur:
+    with _conn() as conn, conn.transaction(), conn.cursor() as cur:
         cur.execute(
             sql,
             (
@@ -119,9 +141,8 @@ def insert_recognition_event(
             INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
             VALUES (%s, %s, %s, 'pending', 0)
             """,
-            (str(uuid4()), str(event_id), Jsonb(outbox_payload)),
+            (str(uuid4()), str(event_id), json.dumps(outbox_payload)),
         )
-        conn.commit()
 
     logger.bind(event_id=str(event_id), user_id=user_id).info("event saved")
     return event_id
@@ -133,7 +154,7 @@ def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) 
         SELECT 1 FROM recognition_events
         WHERE user_id = %s
           AND camera_id = %s
-          AND seen_at > NOW() - INTERVAL '%s seconds'
+          AND seen_at > (now() at time zone 'utc') - make_interval(secs => %s)
         LIMIT 1
     """
     with _conn() as conn, conn.cursor() as cur:
@@ -153,7 +174,6 @@ def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
         cur.execute(sql, (vec_str, user_id))
         if cur.rowcount == 0:
             logger.warning("user not found", user_id=user_id)
-        conn.commit()
 
 
 def publish_event(event: dict[str, Any]) -> None:
