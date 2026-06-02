@@ -33,6 +33,10 @@ rsync -a --delete \
     --exclude=".env" \
     "$(pwd)/" "$INSTALL_DIR/"
 
+# rsync -a preserves the source (operator) ownership; reclaim everything for
+# the service user so it can create its venv and write runtime files.
+chown -R "$SAS_USER:$SAS_USER" "$INSTALL_DIR"
+
 # 2b. Config file — secrets live in $INSTALL_DIR/.env (never in git)
 echo "▶ Checking config: $INSTALL_DIR/.env"
 if [ ! -f "$INSTALL_DIR/.env" ]; then
@@ -55,11 +59,32 @@ chown "$SAS_USER:$SAS_USER" "$INSTALL_DIR/.env"
 echo "  ✓ Config tayyor (egasi: $SAS_USER, ruxsat: 600)"
 
 # 3. Install dependencies
-echo "▶ Installing Python dependencies"
+# Ensure `uv` is on a system PATH so the dedicated $SAS_USER can run it
+# (it is usually installed per-user under ~/.local/bin of the human operator).
+if ! command -v uv >/dev/null 2>&1 && [ ! -x /usr/local/bin/uv ]; then
+    UV_SRC=""
+    for cand in "/home/${SUDO_USER:-}/.local/bin/uv" "/root/.local/bin/uv" "$HOME/.local/bin/uv"; do
+        [ -n "$cand" ] && [ -x "$cand" ] && UV_SRC="$cand" && break
+    done
+    if [ -n "$UV_SRC" ]; then
+        cp "$UV_SRC" /usr/local/bin/uv && chmod 755 /usr/local/bin/uv
+        echo "▶ uv -> /usr/local/bin/uv (system-wide, for $SAS_USER)"
+    else
+        echo "✗ uv topilmadi. O'rnating: curl -LsSf https://astral.sh/uv/install.sh | sh"
+        exit 1
+    fi
+fi
+
+echo "▶ Installing Python dependencies (single workspace venv at $INSTALL_DIR/.venv)"
 cd "$INSTALL_DIR"
-sudo -u "$SAS_USER" bash -c "cd apps/backend && uv sync --no-dev"
-sudo -u "$SAS_USER" bash -c "cd apps/worker-ai && uv sync --extra gpu --no-dev"
-sudo -u "$SAS_USER" bash -c "cd apps/worker-sync && uv sync --no-dev"
+# This is a uv workspace (apps/* are members) -> one shared venv at the root.
+sudo -u "$SAS_USER" bash -c "cd '$INSTALL_DIR' && uv sync --no-dev"
+# GPU runtime for the AI worker into the same venv (matches the dev installer).
+sudo -u "$SAS_USER" bash -c "uv pip install --python '$INSTALL_DIR/.venv/bin/python' \
+    onnxruntime-gpu==1.20.1 \
+    nvidia-cuda-runtime-cu12==12.4.127 nvidia-cuda-nvrtc-cu12==12.4.127 \
+    nvidia-cublas-cu12==12.4.5.8 nvidia-cudnn-cu12==9.1.0.70" || \
+    echo "  ⚠ GPU paketlari o'rnatilmadi (CPU rejimida ishlaydi)"
 
 echo "▶ Installing Node dependencies + build frontend"
 sudo -u "$SAS_USER" bash -c "pnpm install --frozen-lockfile"

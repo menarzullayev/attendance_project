@@ -10,7 +10,7 @@ User=sas
 Group=sas
 WorkingDirectory=/opt/sas/apps/worker-ai
 EnvironmentFile=/opt/sas/.env
-ExecStart=/opt/sas/apps/worker-ai/.venv/bin/celery \
+ExecStart=/opt/sas/.venv/bin/celery \
     -A celery_app worker \
     --loglevel=info \
     --queues=ai_gpu \

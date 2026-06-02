@@ -12,7 +12,7 @@ User=sas
 Group=sas
 WorkingDirectory=/opt/sas/apps/backend
 EnvironmentFile=/opt/sas/.env
-ExecStart=/opt/sas/apps/backend/.venv/bin/uvicorn main:app \
+ExecStart=/opt/sas/.venv/bin/uvicorn main:app \
     --host 127.0.0.1 \
     --port 8000 \
     --workers 4 \
