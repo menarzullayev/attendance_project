@@ -100,8 +100,25 @@ else
     exit 1
 fi
 
+# 9. Desktop launcher — one-click "SAS" icon (no terminal for the operator)
+echo "▶ Installing desktop launcher (SAS icon)"
+chmod +x "$INSTALL_DIR/scripts/sas_launch.sh" 2>/dev/null || true
+if [ -f "$INSTALL_DIR/deploy/desktop/sas.desktop.template" ]; then
+    mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps
+    sed "s#__INSTALL_DIR__#$INSTALL_DIR#g" \
+        "$INSTALL_DIR/deploy/desktop/sas.desktop.template" \
+        > /usr/share/applications/sas.desktop
+    cp "$INSTALL_DIR/deploy/desktop/sas.svg" \
+        /usr/share/icons/hicolor/scalable/apps/sas.svg 2>/dev/null || true
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+    echo "  ✓ 'SAS — Sammu Attendance' ilovalar menyusiga qo'shildi (double-click)"
+else
+    echo "  ⚠ desktop template topilmadi — o'tkazib yuborildi"
+fi
+
 echo ""
 echo "✓ Installation complete. Next steps:"
 echo "  - Configure Nginx: cp deploy/nginx/sas.conf /etc/nginx/conf.d/ && nginx -s reload"
 echo "  - Obtain TLS: certbot --nginx -d sas.sammu.uz"
 echo "  - Logs: journalctl -fu sas-api"
+echo "  - App: 'SAS — Sammu Attendance' ikonkasini bosing (yoki $INSTALL_DIR/scripts/sas_launch.sh)"
