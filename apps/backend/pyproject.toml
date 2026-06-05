@@ -35,11 +35,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-admin = [
-    "Django==5.1.4",
-    "djangorestframework==3.15.2",
-    "django-celery-beat==2.7.0",
-]
 dev = [
     "pytest==8.3.4",
     "pytest-asyncio==0.25.0",
