@@ -40,7 +40,7 @@ VENV := $(shell pwd)/.venv
 NVIDIA_LIBS := $(shell find $(VENV)/lib/python3.12/site-packages/nvidia -name "lib" -type d 2>/dev/null | tr '\n' ':')
 
 dev: ## Run backend (camera + AI + sync, GPU CUDA, port 8080)
-	@LD_LIBRARY_PATH="$(NVIDIA_LIBS)$$LD_LIBRARY_PATH" \
+	@PYTHONPATH=$(shell pwd) LD_LIBRARY_PATH="$(NVIDIA_LIBS)$$LD_LIBRARY_PATH" \
 	  $(VENV)/bin/python -m uvicorn apps.backend.main:app \
 	  --host 0.0.0.0 --port 8080 --log-level info
 

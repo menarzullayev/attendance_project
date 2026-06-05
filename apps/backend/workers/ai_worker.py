@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -91,6 +91,7 @@ def _process_frame(
 
         match = matches[0]
         user_id = int(match["user_id"])
+        sammu_user_id = int(match["sammu_user_id"])
         confidence = float(match["similarity"])
         full_name = str(match["full_name"])
 
@@ -105,6 +106,7 @@ def _process_frame(
         snapshot_url = _save_snapshot(frame, user_id, camera_id)
         event_id = insert_recognition_event(
             user_id=user_id,
+            sammu_user_id=sammu_user_id,
             full_name=full_name,
             role=str(match["role"]),
             camera_id=camera_id,
@@ -122,7 +124,7 @@ def _process_frame(
                 "camera_id": camera_id,
                 "snapshot_url": snapshot_url,
             },
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         })
 
     annotated = _draw_overlay(frame, annotations)
@@ -132,7 +134,7 @@ def _process_frame(
 def _save_snapshot(frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
     try:
         storage = get_settings().STORAGE_LOCAL_PATH
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         sub = Path(storage) / "snapshots" / f"{now:%Y-%m-%d}" / f"cam-{camera_id}"
         sub.mkdir(parents=True, exist_ok=True)
         filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"

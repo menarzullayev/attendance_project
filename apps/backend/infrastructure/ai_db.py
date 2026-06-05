@@ -11,7 +11,7 @@ import os
 import sqlite3
 import threading
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Iterator
 from uuid import UUID, uuid4
 
@@ -33,6 +33,7 @@ def _get_ai_conn() -> sqlite3.Connection:
             path = _db_path()
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
             _ai_conn = sqlite3.connect(path, check_same_thread=False)
+            _ai_conn.execute("PRAGMA journal_mode=WAL")
             _ai_conn.row_factory = sqlite3.Row
         return _ai_conn
 
@@ -80,7 +81,9 @@ def search_face(
     query_norm = query / (np.linalg.norm(query) + 1e-8)
 
     sql = """
-        SELECT id AS user_id, full_name, role, group_id, embedding
+        SELECT id AS user_id,
+               COALESCE(sammu_user_id, id) AS sammu_user_id,
+               full_name, role, group_id, embedding
         FROM users
         WHERE embedding IS NOT NULL AND is_active = 1
     """
@@ -95,6 +98,7 @@ def search_face(
         if similarity >= threshold:
             results.append({
                 "user_id": row["user_id"],
+                "sammu_user_id": row["sammu_user_id"],
                 "full_name": row["full_name"],
                 "role": row["role"],
                 "group_id": row["group_id"],
@@ -107,6 +111,7 @@ def search_face(
 
 def insert_recognition_event(
     user_id: int,
+    sammu_user_id: int,
     full_name: str,
     role: str,
     camera_id: int,
@@ -114,7 +119,7 @@ def insert_recognition_event(
     snapshot_url: str | None,
 ) -> UUID:
     event_id = uuid4()
-    seen_at = datetime.utcnow().isoformat()
+    seen_at = datetime.now(timezone.utc).isoformat()
     outbox_id = uuid4()
 
     sql_event = """
@@ -125,8 +130,9 @@ def insert_recognition_event(
     """
     outbox_payload = json.dumps({
         "event_id": str(event_id),
+        "sammu_user_id": sammu_user_id,
         "user_id": user_id,
-        "seen_at": seen_at + "Z",
+        "seen_at": seen_at,
         "camera_id": camera_id,
         "confidence": confidence,
         "snapshot_url": snapshot_url,
@@ -211,16 +217,18 @@ def mark_failed(outbox_ids: list[UUID], error: str) -> int:
 def upsert_user(data: dict) -> None:
     sql = """
         INSERT OR REPLACE INTO users
-            (id, full_name, role, group_id, department_id, faculty_id,
+            (id, sammu_user_id, full_name, role, group_id, department_id, faculty_id,
              photo_url, email, phone, is_active, synced_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
+    sammu_uid = data.get("sammu_user_id") or data["id"]
     with _sync_db() as c:
         c.execute(sql, (
-            data["id"], data.get("full_name", ""), data.get("role", "student"),
+            data["id"], sammu_uid,
+            data.get("full_name", ""), data.get("role", "staff"),
             data.get("group_id"), data.get("department_id"), data.get("faculty_id"),
             data.get("photo_url"), data.get("email"), data.get("phone"),
             1 if data.get("is_active", True) else 0,
-            datetime.utcnow().isoformat(),
+            datetime.now(timezone.utc).isoformat(),
         ))
     logger.bind(user_id=data["id"]).info("user upserted")

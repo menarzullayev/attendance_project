@@ -20,7 +20,7 @@ from infrastructure.ai_db import fetch_pending_outbox, mark_failed, mark_synced
 
 
 def _payload_to_form(payload: dict[str, Any]) -> dict[str, str]:
-    sammu_user_id = payload.get("sammu_user_id")
+    sammu_user_id = payload.get("sammu_user_id") or payload.get("user_id")
     seen_at = payload.get("seen_at")
     if isinstance(seen_at, str):
         try:
