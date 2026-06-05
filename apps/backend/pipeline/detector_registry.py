@@ -102,6 +102,11 @@ class _YOLOAdapter:
     """Wraps YOLOFaceDetector to unified interface."""
 
     def __init__(self, model_path: Path, conf_thresh: float = 0.25) -> None:
+        import sys
+        # scripts/ lives at project root, two levels above apps/backend/
+        _root = Path(__file__).resolve().parent.parent.parent.parent
+        if str(_root) not in sys.path:
+            sys.path.insert(0, str(_root))
         from scripts.yolo_face_detector import YOLOFaceDetector  # type: ignore[import]
 
         self._impl = YOLOFaceDetector(

@@ -46,7 +46,7 @@
 ### Phase 4 — Hardening ✅ 85%
 - Prometheus + Grafana stack (Docker Compose)
 - 8 alert rules (API/sync/camera/disk/memory/PG/Redis)
-- Grafana dashboard (SAS Overview, 8 panels)
+- Grafana dashboard (Attendance Overview, 8 panels)
 - Alertmanager config
 - AES-256-GCM encryption module
 - 5 Prometheus metrics (recognitions, latency, queue, requests, cameras)
@@ -114,16 +114,29 @@
 2026-06-01T22:34:12Z [INFO]  Subagent 'unknown' returned: 
 2026-06-01T22:34:34Z [INFO]  Subagent 'unknown' returned: 
 2026-06-01T22:34:48Z [INFO]  Subagent 'unknown' returned: 
-2026-06-01T22:51:11Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:52:05Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:52:39Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:55:11Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:56:00Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:56:06Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:57:43Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
-2026-06-01T22:58:42Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to SAS attendance project, then adversarially verify each
+2026-06-01T22:51:11Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:52:05Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:52:39Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:55:11Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:56:00Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:56:06Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:57:43Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
+2026-06-01T22:58:42Z [INFO]  Subagent 'unknown' returned: Apply P0/HIGH security+correctness fixes to Attendance attendance project, then adversarially verify each
 2026-06-05T08:14:53Z [INFO]  Context compaction triggered — state preserved
 2026-06-05T08:18:28Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T08:47:06Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T08:47:07Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T08:49:39Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T09:49:03Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T09:51:07Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T10:02:00Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T10:07:51Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T10:39:46Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T10:41:51Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T10:41:56Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T12:33:06Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T12:33:07Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T12:35:14Z [INFO]  Subagent 'unknown' returned: 
 ```
 
 ---

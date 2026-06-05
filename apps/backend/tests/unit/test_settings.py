@@ -18,44 +18,16 @@ def test_settings_loads_defaults(monkeypatch) -> None:  # type: ignore[no-untype
     settings = get_settings()
     assert settings.APP_NAME == "sammu-attendance-system"
     assert settings.API_PREFIX == "/api/v1"
-    assert settings.DB_ENGINE in ("postgresql", "mysql")
 
 
-def test_database_url_postgres(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_database_url_sqlite(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from config.settings import get_settings
 
-    monkeypatch.setenv("DB_ENGINE", "postgresql")
-    monkeypatch.setenv("DB_HOST", "db.example.com")
-    monkeypatch.setenv("DB_PORT", "5432")
-    monkeypatch.setenv("DB_NAME", "test_db")
-    monkeypatch.setenv("DB_USER", "tuser")
-    monkeypatch.setenv("DB_PASSWORD", "tpass")
-
+    monkeypatch.setenv("DB_PATH", "/tmp/test.sqlite3")
     get_settings.cache_clear()
     settings = get_settings()
-    url = settings.database_url
-    assert "postgresql+asyncpg" in url
-    assert "db.example.com:5432" in url
-    assert "test_db" in url
-
-
-def test_database_url_mysql(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    from config.settings import get_settings
-
-    monkeypatch.setenv("DB_ENGINE", "mysql")
-    get_settings.cache_clear()
-    settings = get_settings()
-    assert "mysql+aiomysql" in settings.database_url
-
-
-def test_redis_url_no_password(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    from config.settings import get_settings
-
-    monkeypatch.setenv("REDIS_PASSWORD", "")
-    get_settings.cache_clear()
-    settings = get_settings()
-    assert "localhost:6379" in settings.redis_url
-    assert "@" not in settings.redis_url
+    assert "sqlite+aiosqlite" in settings.database_url
+    assert "/tmp/test.sqlite3" in settings.database_url
 
 
 def test_cors_origins_list(monkeypatch) -> None:  # type: ignore[no-untyped-def]

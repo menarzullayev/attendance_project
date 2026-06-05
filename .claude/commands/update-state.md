@@ -38,7 +38,7 @@ DONE=$(grep -c "✅" docs/TASK_LIST.md)
 BLOCKED=$(grep -c "🔴" docs/TASK_LIST.md)
 
 # 2. Per-Phase progress
-PHASE_0_DONE=$(awk '/EPIC: SAS-E-001/,/EPIC: SAS-E-002/' docs/TASK_LIST.md | grep -c "✅")
+PHASE_0_DONE=$(awk '/EPIC: Attendance-E-001/,/EPIC: Attendance-E-002/' docs/TASK_LIST.md | grep -c "✅")
 PHASE_0_TOTAL=24
 
 # 3. Read recent commits → recent completions

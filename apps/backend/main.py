@@ -12,23 +12,22 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from config.settings import get_settings
+from domain.exceptions import DomainError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from loguru import logger
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
-
-from config.settings import get_settings
-from domain.exceptions import DomainError
 from infrastructure.logging import setup_logging
-from infrastructure.redis import close_redis, get_redis
+from loguru import logger
 from presentation.api.v1 import api_v1, realtime_router
 from presentation.middleware import AuditMiddleware, SecurityHeadersMiddleware
 from presentation.ratelimit import limiter
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from workers.ai_worker import ai_worker_loop
 from workers.camera import camera_loop
+from workers.enrollment_worker import enrollment_worker_loop
 from workers.sync_worker import sync_worker_loop
 
 
@@ -41,13 +40,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app=settings.APP_NAME,
         env=settings.ENVIRONMENT,
     ).info("application starting")
-
-    # Redis — used only for refresh-token store
-    try:
-        await get_redis().ping()
-        logger.info("redis ready")
-    except Exception:
-        logger.warning("redis unavailable — refresh-token revocation disabled")
 
     # Shared shutdown signal and frame queue
     shutdown = asyncio.Event()
@@ -87,9 +79,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             name="camera-2",
         ))
 
-    # Periodic Yii2 sync worker
+    # Periodic Yii2 sync worker (Edge → Master outbound)
     tasks.append(asyncio.create_task(
         sync_worker_loop(shutdown), name="sync-worker"
+    ))
+
+    # Enrollment worker: pull users + generate embeddings from Yii2 (Master → Edge)
+    tasks.append(asyncio.create_task(
+        enrollment_worker_loop(shutdown), name="enrollment-worker"
     ))
 
     logger.info("all workers started", count=len(tasks))
@@ -103,10 +100,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         task.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
 
-    try:
-        await close_redis()
-    except Exception:
-        pass
     logger.info("shutdown complete")
 
 

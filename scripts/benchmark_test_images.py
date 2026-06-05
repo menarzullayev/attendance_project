@@ -272,7 +272,7 @@ def write_html_comparison(results: list[dict]) -> None:
 
     html = ["<!DOCTYPE html>"]
     html.append("<html><head><meta charset='utf-8'>")
-    html.append("<title>SAS Detection Comparison</title>")
+    html.append("<title>Attendance Detection Comparison</title>")
     html.append("<style>")
     html.append("body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f5f5f7; }")
     html.append("h1 { font-size: 28px; margin: 0 0 20px 0; }")
@@ -288,7 +288,7 @@ def write_html_comparison(results: list[dict]) -> None:
     html.append(".no-face { color: #999; font-style: italic; }")
     html.append("</style></head><body>")
 
-    html.append("<h1>SAS Face Detection — 6 Models Comparison</h1>")
+    html.append("<h1>Attendance Face Detection — 6 Models Comparison</h1>")
 
     # Summary table
     html.append("<table>")
@@ -335,7 +335,7 @@ def write_html_comparison(results: list[dict]) -> None:
 
 def main() -> int:
     print("═" * 70)
-    print("  SAS Detection Benchmark on TEST IMAGES (challenging cases)")
+    print("  Attendance Detection Benchmark on TEST IMAGES (challenging cases)")
     print("═" * 70)
 
     images = collect_images()

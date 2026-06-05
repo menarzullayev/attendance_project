@@ -93,7 +93,7 @@
 - 5 application metrics (recognitions, latency, queue, requests, cameras)
 - node_exporter, postgres_exporter, redis_exporter
 - 8 alert rules (P0/P1 severity)
-- Grafana dashboard JSON (SAS Overview, 8 panels)
+- Grafana dashboard JSON (Attendance Overview, 8 panels)
 
 ### ✅ Security
 - JWT (RS256 prod / HS256 dev) with refresh rotation
@@ -139,7 +139,7 @@
 ### Path 1 — systemd (PRIMARY, single PC)
 ```bash
 sudo bash deploy/systemd/install.sh
-# Installs to /opt/sas, creates user, enables services
+# Installs to /opt/attendance, creates user, enables services
 ```
 
 ### Path 2 — Docker Compose (dynamic alternative)
@@ -163,7 +163,7 @@ uv run python scripts/verify_setup.py
 cd apps/backend && uv run pytest tests/unit -v
 
 # Run frontend tests
-pnpm --filter @sas/frontend test
+pnpm --filter @attendance/frontend test
 
 # Run AI worker tests
 cd apps/worker-ai && uv run pytest tests/ -v
@@ -240,8 +240,8 @@ For new developers:
 
 For CTO/PM:
 → Monitor `docs/TASK_LIST.md` (JIRA-style live status)
-→ Production health: `https://sas.sammu.uz/api/v1/health`
-→ Grafana: `https://grafana.sas.sammu.uz`
+→ Production health: `https://attendance.sammu.uz/api/v1/health`
+→ Grafana: `https://grafana.attendance.sammu.uz`
 
 ---
 

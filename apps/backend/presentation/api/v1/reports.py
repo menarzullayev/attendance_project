@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-
-from infrastructure.redis import get_redis
 
 router = APIRouter()
 
@@ -50,64 +48,39 @@ class ReportStatusResponse(BaseModel):
 # ─── Endpoints ───
 
 
+_jobs: dict[str, dict] = {}
+
+
 @router.post("/generate", response_model=ReportJobResponse, status_code=status.HTTP_202_ACCEPTED)
 async def generate(payload: ReportRequest) -> ReportJobResponse:
-    """Queue a report generation job (Celery task in worker-sync).
-
-    Returns immediately with job_id. Use /reports/{job_id} to poll status.
-    """
     job_id = uuid4()
-    redis = get_redis()
-
-    # Store job metadata (Redis hash)
-    key = f"sas:report:{job_id}"
-    await redis.hset(
-        key,
-        mapping={
-            "status": "queued",
-            "progress": "0",
-            "created_at": datetime.utcnow().isoformat(),
-            "payload": payload.model_dump_json(),
-        },
-    )
-    await redis.expire(key, 86400)  # 24h
-
-    # Dispatch to Celery (worker-sync)
-    # In Phase 2 full impl: celery.send_task("tasks.reports.generate", ...)
-
+    _jobs[str(job_id)] = {
+        "status": "queued",
+        "progress": 0,
+        "created_at": datetime.utcnow().isoformat(),
+        "payload": payload.model_dump_json(),
+    }
     return ReportJobResponse(job_id=job_id, status="queued")
 
 
 @router.get("/{job_id}", response_model=ReportStatusResponse)
 async def get_status(job_id: UUID) -> ReportStatusResponse:
     """Poll report generation status."""
-    redis = get_redis()
-    key = f"sas:report:{job_id}"
-    data = await redis.hgetall(key)
-
+    data = _jobs.get(str(job_id))
     if not data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Report job not found"
         )
 
-    def _decode(value: bytes | str | None) -> str | None:
-        if value is None:
-            return None
-        return value.decode() if isinstance(value, bytes) else value
-
-    status_str = _decode(data.get(b"status")) or "unknown"
-    progress = int(_decode(data.get(b"progress")) or "0")
-    download_url = _decode(data.get(b"download_url"))
-    error = _decode(data.get(b"error"))
-    created_at_str = _decode(data.get(b"created_at"))
-    completed_at_str = _decode(data.get(b"completed_at"))
+    created_at_str = data.get("created_at")
+    completed_at_str = data.get("completed_at")
 
     return ReportStatusResponse(
         job_id=job_id,
-        status=status_str,  # type: ignore[arg-type]
-        progress=progress,
-        download_url=download_url,
-        error=error,
+        status=data.get("status", "queued"),
+        progress=int(data.get("progress", 0)),
+        download_url=data.get("download_url"),
+        error=data.get("error"),
         created_at=datetime.fromisoformat(created_at_str) if created_at_str else datetime.utcnow(),
         completed_at=datetime.fromisoformat(completed_at_str) if completed_at_str else None,
     )

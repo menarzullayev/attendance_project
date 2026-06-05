@@ -1,5 +1,5 @@
 [project]
-name = "sas-backend"
+name = "attendance-backend"
 version = "1.0.0"
 description = "Sammu Attendance System - FastAPI Backend"
 requires-python = ">=3.12"
@@ -11,13 +11,10 @@ dependencies = [
     "pydantic-settings==2.7.0",
     "sqlalchemy==2.0.36",
     "alembic==1.14.0",
-    "asyncpg==0.30.0",
-    "aiomysql==0.2.0",
-    "pgvector==0.3.6",
-    "redis==5.2.1",
+    "aiosqlite==0.20.0",
     "loguru==0.7.3",
     "python-jose[cryptography]==3.3.0",
-    "passlib[bcrypt]==1.7.4",
+    "bcrypt==4.2.1",
     "casbin==1.36.3",
     "cryptography==44.0.0",
     "slowapi==0.1.9",
@@ -32,7 +29,6 @@ dependencies = [
     "prometheus-client==0.21.1",
     "openpyxl==3.1.5",
     "weasyprint==63.1",
-    "psycopg[binary]==3.2.3",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +39,6 @@ dev = [
     "pytest-mock==3.14.0",
     "testcontainers==4.9.0",
     "factory-boy==3.3.1",
-    "fakeredis==2.26.1",
     "ruff==0.8.4",
     "mypy==1.13.0",
     "bandit==1.8.0",

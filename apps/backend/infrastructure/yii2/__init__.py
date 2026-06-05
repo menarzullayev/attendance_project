@@ -1,7 +1,15 @@
-"""Yii2 HTTP client implementation."""
+"""Yii2 HTTP client implementation — real sammu.uz API.
+
+Auth: token query param (not Bearer header).
+Base URL: https://www.sammu.uz/uz/api
+Endpoints:
+  GET  ?type=batch-profile-photos  → all staff with photo URLs
+  POST ?type=visit-api             → record attendance visit
+"""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
@@ -20,35 +28,40 @@ from domain.entities import Role, User
 
 
 class Yii2HttpClient(IYii2Client):
-    """Async HTTP client for sammu.uz Yii2 API."""
+    """Async HTTP client for sammu.uz Yii2 API.
+
+    Auth is passed as ?token= query param per sammu.uz API design.
+    All requests must use /uz/ language prefix to avoid redirects that lose POST body.
+    """
 
     def __init__(self) -> None:
         settings = get_settings()
-        self.base_url = settings.YII2_API_BASE_URL
+        self.base_url = settings.YII2_API_BASE_URL  # https://www.sammu.uz/uz/api
         self.token = settings.YII2_API_TOKEN.get_secret_value()
         self.timeout = 30.0
 
     def _client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=self.base_url,
-            headers={"Authorization": f"Bearer {self.token}"},
-            timeout=self.timeout,
-            http2=True,
-        )
+        return httpx.AsyncClient(timeout=self.timeout, follow_redirects=True)
 
-    def _user_from_dict(self, data: dict[str, Any]) -> User:
-        """Map Yii2 user dict → domain User."""
+    def _params(self, api_type: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {"type": api_type, "token": self.token}
+        if extra:
+            params.update(extra)
+        return params
+
+    def _user_from_batch(self, data: dict[str, Any]) -> User:
+        """Map batch-profile-photos record → domain User."""
         return User(
-            id=int(data["id"]),
+            id=int(data["user_id"]),
             full_name=data.get("full_name", ""),
-            role=Role(data.get("role", "student")),
-            group_id=data.get("group_id"),
-            department_id=data.get("department_id"),
-            faculty_id=data.get("faculty_id"),
+            role=Role.TEACHER,  # batch API returns staff/teachers only
+            group_id=None,
+            department_id=None,
+            faculty_id=None,
             photo_url=data.get("photo_url"),
-            email=data.get("email"),
-            phone=data.get("phone"),
-            is_active=data.get("is_active", True),
+            email=None,
+            phone=None,
+            is_active=True,
         )
 
     async def list_users(
@@ -59,78 +72,106 @@ class Yii2HttpClient(IYii2Client):
         limit: int = 100,
         offset: int = 0,
     ) -> Sequence[User]:
+        """Fetch staff users via batch-profile-photos.
+
+        sammu.uz returns all records in one response — limit/offset applied client-side.
+        """
+        items = await self._fetch_batch()
+        sliced = items[offset: offset + limit]
+        return [self._user_from_batch(item) for item in sliced]
+
+    async def list_all_users(self) -> Sequence[User]:
+        """Fetch complete user list in one call (preferred for enrollment)."""
+        items = await self._fetch_batch()
+        logger.info("fetched users from Yii2", count=len(items))
+        return [self._user_from_batch(item) for item in items]
+
+    async def _fetch_batch(self) -> list[dict[str, Any]]:
         async with self._client() as client:
-            params: dict[str, Any] = {"limit": limit, "offset": offset}
-            if role:
-                params["role"] = role
-            if updated_after:
-                params["updated_after"] = updated_after.isoformat()
-            response = await client.get("/users", params=params)
+            response = await client.get(self.base_url, params=self._params("batch-profile-photos"))
             response.raise_for_status()
             data = response.json()
-        return [self._user_from_dict(item) for item in data.get("items", [])]
+        if not data.get("ok"):
+            logger.warning("batch-profile-photos returned ok=false", detail=data)
+            return []
+        return data.get("result", [])
 
     async def get_user(self, user_id: int) -> User | None:
-        async with self._client() as client:
-            response = await client.get(f"/users/{user_id}")
-            if response.status_code == 404:
-                return None
-            response.raise_for_status()
-            return self._user_from_dict(response.json())
+        """Single user lookup — filters from batch response."""
+        users = await self.list_all_users()
+        for u in users:
+            if u.id == user_id:
+                return u
+        return None
 
     async def list_faculties(self) -> Sequence[Yii2Faculty]:
-        async with self._client() as client:
-            response = await client.get("/faculties")
-            response.raise_for_status()
-            items = response.json().get("items", [])
-        return [
-            Yii2Faculty(
-                id=item["id"],
-                name_uz=item["name_uz"],
-                name_ru=item.get("name_ru"),
-                name_en=item.get("name_en"),
-                code=item.get("code"),
-            )
-            for item in items
-        ]
+        return []
 
     async def list_departments(self) -> Sequence[Yii2Department]:
-        async with self._client() as client:
-            response = await client.get("/departments")
-            response.raise_for_status()
-            items = response.json().get("items", [])
-        return [
-            Yii2Department(
-                id=item["id"],
-                faculty_id=item["faculty_id"],
-                name_uz=item["name_uz"],
-                name_ru=item.get("name_ru"),
-                code=item.get("code"),
-            )
-            for item in items
-        ]
+        return []
 
     async def list_groups(self) -> Sequence[Yii2Group]:
-        async with self._client() as client:
-            response = await client.get("/groups")
-            response.raise_for_status()
-            items = response.json().get("items", [])
-        return [
-            Yii2Group(
-                id=item["id"],
-                department_id=item["department_id"],
-                name=item["name"],
-                year=item.get("year"),
-                academic_year=item.get("academic_year"),
-            )
-            for item in items
-        ]
+        return []
 
     async def download_photo(self, photo_url: str) -> bytes:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.get(photo_url)
+        """Download photo from sammu.uz. Appends token param — required for file access."""
+        # Append token to URL (sammu.uz file/download requires authentication)
+        sep = "&" if "?" in photo_url else "?"
+        url = f"{photo_url}{sep}token={self.token}"
+
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=30.0,
+                    follow_redirects=True,
+                    http2=False,
+                ) as client:
+                    response = await client.get(url)
+                    response.raise_for_status()
+                    content = response.content
+                    # Verify we got an image, not an HTML error page
+                    if content[:6] in (b"<html>", b"<!DOC", b"\xff\xd8\xff"):
+                        pass  # JPEG starts with \xff\xd8\xff — OK
+                    if content[:1] == b"<":
+                        raise ValueError("photo URL returned HTML instead of image")
+                    return content
+            except (httpx.RemoteProtocolError, httpx.ConnectError, httpx.ReadError,
+                    ValueError) as exc:
+                last_exc = exc
+                await asyncio.sleep(1 + attempt)
+        raise last_exc or RuntimeError("download_photo: all retries failed")
+
+    async def push_visit(
+        self,
+        user_id: int,
+        camera_id: int,
+        visit_type: int = 1,
+        threshold: float | None = None,
+        timestamp: int | None = None,
+    ) -> bool:
+        """POST attendance visit to sammu.uz visit-api. visit_type: 1=In, 2=Out."""
+        form: dict[str, Any] = {
+            "user_id": user_id,
+            "camera_id": camera_id,
+            "type": visit_type,
+        }
+        if threshold is not None:
+            form["threshold"] = threshold
+        if timestamp is not None:
+            form["time"] = timestamp
+
+        async with self._client() as client:
+            response = await client.post(
+                self.base_url, params=self._params("visit-api"), data=form
+            )
             response.raise_for_status()
-            return response.content
+            result = response.json()
+
+        ok = result.get("ok", False)
+        if not ok:
+            logger.warning("visit-api returned ok=false", user_id=user_id, detail=result)
+        return ok
 
 
 __all__ = ["Yii2HttpClient"]

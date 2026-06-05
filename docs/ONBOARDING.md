@@ -4,7 +4,7 @@
 
 ## 1. Loyiha haqida 60 sekund
 
-SAS = Sammu Attendance System. SamSU talabalari va o'qituvchilarining davomatini kamera + AI yuzni tanish orqali avtomatik nazorat qiluvchi tizim.
+Attendance = Sammu Attendance System. SamSU talabalari va o'qituvchilarining davomatini kamera + AI yuzni tanish orqali avtomatik nazorat qiluvchi tizim.
 
 - **1 kamera + 1 PC (RTX 3060+)** — pilot
 - **Edge node** — bizning PC; **Master** — sammu.uz Yii2
@@ -58,13 +58,13 @@ cp .env.example .env
 # DB_HOST, REDIS_HOST, YII2_API_URL etc'ni to'ldiring
 
 # Database (PostgreSQL + pgvector)
-docker run -d --name sas-pg \
+docker run -d --name attendance-pg \
   -e POSTGRES_PASSWORD=devpass \
   -p 5432:5432 \
   pgvector/pgvector:pg16
 
 # Redis
-docker run -d --name sas-redis -p 6379:6379 redis:7-alpine
+docker run -d --name attendance-redis -p 6379:6379 redis:7-alpine
 
 # Migrations
 cd apps/backend && uv run alembic upgrade head && cd ../..
@@ -203,4 +203,4 @@ Bu — siz `domain/` qatlamida ishlash, test yozish va PR jarayonidan o'tishni o
 
 ---
 
-**Onboarding savollari uchun:** `#sas-dev` Telegram guruh.
+**Onboarding savollari uchun:** `#attendance-dev` Telegram guruh.

@@ -109,13 +109,13 @@ make frontend
 
 **Yoki bitta `tmux` session bilan:**
 ```bash
-tmux new-session -d -s sas "make mock-yii2"
-tmux split-window -t sas "make backend"
-tmux split-window -t sas "make ai"
-tmux split-window -t sas "make worker-sync"
-tmux split-window -t sas "make beat"
-tmux split-window -t sas "make frontend"
-tmux attach -t sas
+tmux new-session -d -s attendance "make mock-yii2"
+tmux split-window -t attendance "make backend"
+tmux split-window -t attendance "make ai"
+tmux split-window -t attendance "make worker-sync"
+tmux split-window -t attendance "make beat"
+tmux split-window -t attendance "make frontend"
+tmux attach -t attendance
 ```
 
 ---
@@ -150,7 +150,7 @@ cd apps/backend && uv run pytest tests/unit -v
 
 ### Frontend tests
 ```bash
-pnpm --filter @sas/frontend test
+pnpm --filter @attendance/frontend test
 ```
 
 ### Setup verification

@@ -57,11 +57,11 @@ You are **infra-builder**, a DevOps/SRE engineer for the Sammu Attendance System
 ```
 deploy/
 ├── systemd/         # PRIMARY
-│   ├── sas-api.service
-│   ├── sas-worker-ai.service (with CUDA)
-│   ├── sas-worker-sync.service
-│   ├── sas-beat.service
-│   ├── sas-frontend.service
+│   ├── attendance-api.service
+│   ├── attendance-worker-ai.service (with CUDA)
+│   ├── attendance-worker-sync.service
+│   ├── attendance-beat.service
+│   ├── attendance-frontend.service
 │   ├── install.sh
 │   └── uninstall.sh
 ├── docker/          # DYNAMIC ALTERNATIVE
@@ -72,7 +72,7 @@ deploy/
 │   ├── Dockerfile.worker-ai (nvidia/cuda base)
 │   └── Dockerfile.worker-sync
 └── nginx/
-    └── sas.conf
+    └── attendance.conf
 ```
 
 ## FILE OWNERSHIP

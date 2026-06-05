@@ -1,29 +1,24 @@
-"""Redis async client (singleton)."""
-
+"""Redis stub — Redis removed, replaced by in-memory stores."""
 from __future__ import annotations
 
-from functools import lru_cache
 
-from redis.asyncio import Redis, from_url
+class _NoopRedis:
+    async def ping(self) -> None:
+        raise RuntimeError("Redis is not available")
 
-from config.settings import get_settings
+    async def close(self) -> None:
+        pass
 
 
-@lru_cache(maxsize=1)
-def get_redis() -> Redis:
-    """Singleton async Redis client."""
-    return from_url(
-        get_settings().redis_url,
-        encoding="utf-8",
-        decode_responses=False,  # we handle bytes for pub/sub
-        max_connections=20,
-    )
+_client = _NoopRedis()
+
+
+def get_redis() -> _NoopRedis:
+    return _client  # type: ignore[return-value]
 
 
 async def close_redis() -> None:
-    """Cleanup on shutdown."""
-    client = get_redis()
-    await client.aclose()
+    pass
 
 
 __all__ = ["close_redis", "get_redis"]

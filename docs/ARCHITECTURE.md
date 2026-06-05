@@ -1,5 +1,5 @@
 # Arxitektura (Architecture Document)
-## Sammu Attendance System (SAS) v1.0
+## Sammu Attendance System (Attendance) v1.0
 
 **Versiya:** 1.0
 **Sana:** 2026-05-20
@@ -66,7 +66,7 @@
 │  ┌─────────┐ ┌────────────┐    ┌──────────────┐                            │
 │  │ Redis 7 │ │ PostgreSQL │    │ Local FS     │                            │
 │  │ :6379   │ │ 16 +       │    │ /var/storage │                            │
-│  │ - cache │ │ pgvector   │    │  /sas/       │                            │
+│  │ - cache │ │ pgvector   │    │  /attendance/       │                            │
 │  │ - queue │ │ :5432      │    │              │                            │
 │  │ - pubsub│ │            │    │              │                            │
 │  └────┬────┘ └────┬───────┘    └──────────────┘                            │
@@ -379,12 +379,12 @@ Boshqa jadvallar:
 │    ├─ postgresql.service                          │
 │    ├─ redis.service                                │
 │    ├─ nginx.service                                │
-│    ├─ sas-api.service           (FastAPI)         │
-│    ├─ sas-admin.service          (Django)          │
-│    ├─ sas-frontend.service       (Next.js)         │
-│    ├─ sas-worker-ai.service      (Celery GPU)      │
-│    ├─ sas-worker-sync.service    (Celery I/O)      │
-│    ├─ sas-beat.service           (Celery beat)     │
+│    ├─ attendance-api.service           (FastAPI)         │
+│    ├─ attendance-admin.service          (Django)          │
+│    ├─ attendance-frontend.service       (Next.js)         │
+│    ├─ attendance-worker-ai.service      (Celery GPU)      │
+│    ├─ attendance-worker-sync.service    (Celery I/O)      │
+│    ├─ attendance-beat.service           (Celery beat)     │
 │    ├─ prometheus.service                            │
 │    └─ grafana.service                               │
 └─────────────────────────────────────────────────┘
@@ -492,8 +492,8 @@ Boshqa jadvallar:
 └──────────────────────────────────────────────────────────┘
 
 Logs:
-  Loguru → /var/log/sas/app_YYYY-MM-DD.log (JSON, rotated)
-         → /var/log/sas/errors_YYYY-MM-DD.log (90 days)
+  Loguru → /var/log/attendance/app_YYYY-MM-DD.log (JSON, rotated)
+         → /var/log/attendance/errors_YYYY-MM-DD.log (90 days)
   SSH access for incident investigation
 ```
 

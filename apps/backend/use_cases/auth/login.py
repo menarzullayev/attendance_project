@@ -4,10 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from loguru import logger
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from domain.exceptions import DomainError
 from infrastructure.db import AuthUserModel
 from infrastructure.security import (
@@ -16,6 +12,9 @@ from infrastructure.security import (
     TokenPair,
     verify_password,
 )
+from loguru import logger
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class InvalidCredentialsError(DomainError):
@@ -47,7 +46,8 @@ class LoginUseCase:
         pair = self.jwt_service.issue_pair(
             user_id=user.id, email=user.email, role=user.role
         )
-        await self.refresh_store.save(user.id, pair.refresh_token)
+        refresh_claims = self.jwt_service.verify(pair.refresh_token, expected_type="refresh")
+        await self.refresh_store.save(str(refresh_claims["jti"]), user.id)
 
         # Update last_login
         from datetime import datetime

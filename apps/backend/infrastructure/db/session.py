@@ -5,13 +5,12 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from config.settings import get_settings
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-
-from config.settings import get_settings
 
 
 def _create_engine() -> object:
@@ -19,9 +18,7 @@ def _create_engine() -> object:
     return create_async_engine(
         settings.database_url,
         echo=settings.DEBUG,
-        pool_size=settings.DB_POOL_SIZE,
-        max_overflow=settings.DB_POOL_OVERFLOW,
-        pool_pre_ping=True,
+        connect_args={"check_same_thread": False},
     )
 
 

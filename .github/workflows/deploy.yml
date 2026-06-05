@@ -22,8 +22,8 @@ jobs:
       - name: Pull on server & restart
         run: |
           set -euo pipefail
-          cd /opt/sas
-          sudo -u sas git pull origin main
+          cd /opt/attendance
+          sudo -u attendance git pull origin main
           sudo bash deploy/systemd/install.sh
       - name: Smoke test
         run: |

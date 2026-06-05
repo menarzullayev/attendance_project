@@ -74,7 +74,7 @@ conftest.py (where appropriate)
 
 ```python
 # tests/unit/domain/test_confidence.py
-from sas.domain.value_objects import Confidence
+from attendance.domain.value_objects import Confidence
 
 class TestConfidence:
     def test_confidence_creates_with_valid_value(self):

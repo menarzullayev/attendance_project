@@ -7,9 +7,6 @@ requires-python = ">=3.12"
 [tool.uv.workspace]
 members = [
     "apps/backend",
-    "apps/admin",
-    "apps/worker-ai",
-    "apps/worker-sync",
 ]
 
 [tool.ruff]
@@ -75,7 +72,6 @@ module = [
     "onnxruntime.*",
     "cv2.*",
     "faiss.*",
-    "celery.*",
 ]
 ignore_missing_imports = true
 
@@ -108,3 +104,8 @@ exclude_lines = [
 ]
 fail_under = 80
 show_missing = true
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.20.0",
+]

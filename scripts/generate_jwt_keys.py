@@ -1,6 +1,6 @@
 """Generate RS256 JWT keys for production.
 
-Run: uv run python scripts/generate_jwt_keys.py [--output /etc/sas/keys]
+Run: uv run python scripts/generate_jwt_keys.py [--output /etc/attendance/keys]
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("/etc/sas/keys"),
-        help="Output directory (default: /etc/sas/keys)",
+        default=Path("/etc/attendance/keys"),
+        help="Output directory (default: /etc/attendance/keys)",
     )
     args = parser.parse_args()
 

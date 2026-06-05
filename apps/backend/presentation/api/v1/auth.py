@@ -1,20 +1,17 @@
 """Auth endpoints — JWT login/refresh/logout (full implementation)."""
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from infrastructure.db import get_db
+from infrastructure.security import JWTService, RefreshTokenStore, get_refresh_store
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from infrastructure.db import get_db
-from infrastructure.redis import get_redis
-from infrastructure.security import JWTService, RefreshTokenStore
-from presentation.ratelimit import limiter
 from use_cases.auth.login import InvalidCredentialsError, LoginUseCase
 from use_cases.auth.logout import LogoutUseCase
 from use_cases.auth.refresh import RefreshFailedError, RefreshTokenUseCase
+
+from presentation.ratelimit import limiter
 
 router = APIRouter()
 
@@ -47,10 +44,6 @@ class TokenResponse(BaseModel):
 
 def get_jwt_service() -> JWTService:
     return JWTService()
-
-
-def get_refresh_store() -> RefreshTokenStore:
-    return RefreshTokenStore(get_redis())
 
 
 # ─── Endpoints ──────────────────────────────────────────────

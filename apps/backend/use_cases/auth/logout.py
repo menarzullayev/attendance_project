@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from loguru import logger
-
 from infrastructure.security import (
     JWTService,
     RefreshTokenStore,
     TokenInvalidError,
 )
+from loguru import logger
 
 
 @dataclass
@@ -26,6 +25,6 @@ class LogoutUseCase:
             return False
 
         user_id = int(claims["sub"])
-        await self.refresh_store.revoke(user_id, refresh_token)
+        await self.refresh_store.revoke(str(claims["jti"]))
         logger.bind(user_id=user_id).info("logged out")
         return True

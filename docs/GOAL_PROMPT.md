@@ -10,7 +10,7 @@
 
 ```text
 /goal
-Build the entire Sammu Attendance System (SAS) — a production-grade university
+Build the entire Sammu Attendance System (Attendance) — a production-grade university
 attendance platform using cameras + AI face recognition.
 
 ## CONSTITUTIONAL CONTEXT

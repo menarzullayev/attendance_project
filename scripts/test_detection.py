@@ -175,7 +175,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("═══════════════════════════════════════════════════════════")
-    print("  SAS Face Detection Test (Step 1: Detection only)")
+    print("  Attendance Face Detection Test (Step 1: Detection only)")
     print("═══════════════════════════════════════════════════════════\n")
 
     app = load_pipeline(force_cpu=args.cpu)

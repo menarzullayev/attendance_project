@@ -3,12 +3,12 @@ groups:
     interval: 1m
     rules:
       - alert: APIDown
-        expr: up{job="sas-api"} == 0
+        expr: up{job="attendance-api"} == 0
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "SAS API is down"
+          summary: "Attendance API is down"
           description: "{{ $labels.instance }} unreachable for 2 minutes"
 
       - alert: HighAPIErrorRate

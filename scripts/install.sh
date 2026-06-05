@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────
-# SAS — Birinchi marta o'rnatish (Ubuntu 22.04/24.04, NVIDIA GPU)
+# Attendance — Birinchi marta o'rnatish (Ubuntu 22.04/24.04, NVIDIA GPU)
 #
 # Run: bash scripts/install.sh
 # GPU yo'q bo'lsa: bash scripts/install.sh --no-gpu
@@ -22,7 +22,7 @@ step() { echo -e "\n${GREEN}$1${NC}"; }
 
 echo -e "${GREEN}"
 echo "  ╔══════════════════════════════════════════════╗"
-echo "  ║  SAS — Sammu Attendance System — Install     ║"
+echo "  ║  Attendance — Sammu Attendance System — Install     ║"
 echo "  ╚══════════════════════════════════════════════╝"
 echo -e "${NC}"
 echo "  Root: $ROOT"
@@ -186,8 +186,8 @@ echo "  ╚═══════════════════════
 echo -e "${NC}"
 echo "  Keyingi qadam:"
 echo ""
-echo "    bash scripts/sas_start.sh          # GUI bilan ishga tushirish"
-echo "    bash scripts/sas_start.sh --headless  # Server mode"
+echo "    bash scripts/attendance_start.sh          # GUI bilan ishga tushirish"
+echo "    bash scripts/attendance_start.sh --headless  # Server mode"
 echo ""
 echo "  Agar Docker 'permission denied' chiqsa:"
 echo "    newgrp docker   # Logout/login o'rniga"

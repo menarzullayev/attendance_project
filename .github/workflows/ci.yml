@@ -60,9 +60,9 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: sas_dev
+          POSTGRES_USER: attendance_dev
           POSTGRES_PASSWORD: devpass
-          POSTGRES_DB: sas_test
+          POSTGRES_DB: attendance_test
         ports: [5432:5432]
         options: >-
           --health-cmd pg_isready
@@ -95,7 +95,7 @@ jobs:
       - name: Run unit tests
         env:
           DB_NAME: sas_test
-          DB_USER: sas_dev
+          DB_USER: attendance_dev
           DB_PASSWORD: devpass
           DB_HOST: localhost
           REDIS_HOST: localhost

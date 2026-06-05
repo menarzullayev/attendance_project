@@ -19,7 +19,9 @@ pytestmark = pytest.mark.integration
 def client() -> TestClient:
     from main import app
 
-    return TestClient(app)
+    # raise_server_exceptions=False: return HTTP response (including 500)
+    # rather than re-raising unhandled server exceptions (e.g., DB unavailable)
+    return TestClient(app, raise_server_exceptions=False)
 
 
 def test_login_requires_credentials(client: TestClient) -> None:

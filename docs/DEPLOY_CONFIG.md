@@ -40,7 +40,7 @@ LOG_FORMAT=json
 # Database (PostgreSQL default)
 DB_ENGINE=postgresql
 DB_PORT=5432
-DB_NAME=sas
+DB_NAME=attendance
 DB_POOL_SIZE=20
 DB_POOL_OVERFLOW=10
 
@@ -70,7 +70,7 @@ RATE_LIMIT_PER_MINUTE=100
 
 # Storage
 STORAGE_BACKEND=local
-STORAGE_LOCAL_PATH=/var/storage/sas
+STORAGE_LOCAL_PATH=/var/storage/attendance
 SNAPSHOT_RETENTION_DAYS=30
 LOG_RETENTION_DAYS=90
 ```
@@ -95,7 +95,7 @@ AI_PROVIDERS=CPUExecutionProvider
 
 # Database — Local Docker
 DB_HOST=localhost
-DB_USER=sas_dev
+DB_USER=attendance_dev
 DB_PASSWORD=devpass
 
 # Redis — Local Docker
@@ -155,14 +155,14 @@ YII2_API_TOKEN=mock_token_staging
 MASTER_SYNC_ENABLED=false
 
 # Frontend
-NEXT_PUBLIC_API_URL=https://staging.sas.sammu.uz
-NEXT_PUBLIC_WS_URL=wss://staging.sas.sammu.uz/ws/events
+NEXT_PUBLIC_API_URL=https://staging.attendance.sammu.uz
+NEXT_PUBLIC_WS_URL=wss://staging.attendance.sammu.uz/ws/events
 
 # Logging
 LOG_LEVEL=INFO
 
 # CORS — strict
-CORS_ALLOWED_ORIGINS=https://staging.sas.sammu.uz
+CORS_ALLOWED_ORIGINS=https://staging.attendance.sammu.uz
 ```
 
 ---
@@ -198,14 +198,14 @@ MASTER_SYNC_ENABLED=true
 MASTER_SYNC_ENDPOINT=https://sammu.uz/api/v1/attendance/events/batch
 
 # Frontend
-NEXT_PUBLIC_API_URL=https://sas.sammu.uz
-NEXT_PUBLIC_WS_URL=wss://sas.sammu.uz/ws/events
+NEXT_PUBLIC_API_URL=https://attendance.sammu.uz
+NEXT_PUBLIC_WS_URL=wss://attendance.sammu.uz/ws/events
 
 # Logging
 LOG_LEVEL=WARNING
 
 # Security
-CORS_ALLOWED_ORIGINS=https://sas.sammu.uz
+CORS_ALLOWED_ORIGINS=https://attendance.sammu.uz
 SESSION_COOKIE_SECURE=true
 SESSION_COOKIE_SAMESITE=strict
 
@@ -231,8 +231,8 @@ YII2_API_TOKEN=<jwt>
 YII2_WEBHOOK_SECRET=<random-256-bit>
 
 # JWT keys (RS256 — 2 fayl)
-JWT_PRIVATE_KEY_PATH=/etc/sas/keys/jwt-private.pem
-JWT_PUBLIC_KEY_PATH=/etc/sas/keys/jwt-public.pem
+JWT_PRIVATE_KEY_PATH=/etc/attendance/keys/jwt-private.pem
+JWT_PUBLIC_KEY_PATH=/etc/attendance/keys/jwt-public.pem
 
 # Encryption keys
 ENCRYPTION_KEY_AES256=<base64-32-bytes>
@@ -309,7 +309,7 @@ make switch ENV=staging
 ## 10. Production Deploy Checklist
 
 ```
-1. [ ] All secrets in /etc/sas/secrets/ (chmod 600)
+1. [ ] All secrets in /etc/attendance/secrets/ (chmod 600)
 2. [ ] JWT keys generated (openssl genrsa)
 3. [ ] LUKS volume for PostgreSQL data
 4. [ ] TLS cert (Let's Encrypt)

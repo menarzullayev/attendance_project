@@ -50,7 +50,7 @@ from pipeline import FacePipeline, build_grabber  # noqa: E402
 from pipeline.face_byte_tracker import FaceByteTracker, Track  # noqa: E402
 
 
-WINDOW = "SAS — Tracked Recognition (FaceByteTracker + per-frame voting)"
+WINDOW = "Attendance — Tracked Recognition (FaceByteTracker + per-frame voting)"
 OUT_DIR = Path("/tmp/cam_test")
 PROFILE_INTERVAL_FRAMES = 30
 
@@ -129,8 +129,8 @@ def _conninfo() -> str:
     return (
         f"host={os.getenv('DB_HOST', 'localhost')} "
         f"port={os.getenv('DB_PORT', '5434')} "
-        f"dbname={os.getenv('DB_NAME', 'sas')} "
-        f"user={os.getenv('DB_USER', 'sas_dev')} "
+        f"dbname={os.getenv('DB_NAME', 'attendance')} "
+        f"user={os.getenv('DB_USER', 'attendance_dev')} "
         f"password={os.getenv('DB_PASSWORD', 'devpass')}"
     )
 

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Attendance — Pre-removal script
+set -euo pipefail
+
+case "$1" in
+remove|purge)
+    echo "▶ attendance-api to'xtatilmoqda..."
+    systemctl stop attendance-api 2>/dev/null || true
+    systemctl disable attendance-api 2>/dev/null || true
+    rm -f /etc/systemd/system/attendance-api.service
+    systemctl daemon-reload 2>/dev/null || true
+    echo "  ✓ Service to'xtatildi"
+    ;;
+esac
+exit 0

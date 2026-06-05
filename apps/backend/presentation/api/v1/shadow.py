@@ -22,8 +22,8 @@ from presentation.middleware import CurrentUser, require_min_role
 router = APIRouter()
 
 
-SHADOW_KEY = "sas:shadow:pending"  # Redis list
-SHADOW_REVIEWED = "sas:shadow:reviewed"
+SHADOW_KEY = "attendance:shadow:pending"  # Redis list
+SHADOW_REVIEWED = "attendance:shadow:reviewed"
 
 
 class ShadowEvent(BaseModel):

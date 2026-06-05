@@ -103,7 +103,7 @@ def get_vector_store() -> IFaceVectorStore:
 DB_ENGINE=postgresql          # primary
 # DB_ENGINE=mysql             # fallback
 DB_HOST=localhost
-DB_NAME=sas
+DB_NAME=attendance
 DB_USER=sas_user
 DB_PASSWORD=***
 ```

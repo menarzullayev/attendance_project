@@ -14,7 +14,7 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 echo "════════════════════════════════════════════════════════════"
-echo "  🚀 Sammu Attendance System (SAS) — Claude Session Started"
+echo "  🚀 Sammu Attendance System (Attendance) — Claude Session Started"
 echo "════════════════════════════════════════════════════════════"
 echo ""
 

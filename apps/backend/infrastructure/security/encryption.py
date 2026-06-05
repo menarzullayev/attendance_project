@@ -62,7 +62,7 @@ def get_cipher() -> AES256GCM:
                 "ENCRYPTION_KEY_AES256 must be set in production"
             )
         logger.warning("ENCRYPTION_KEY_AES256 not set; using dev-only derived key")
-        key = hashlib.sha256(b"sas-dev-only-do-not-use-in-prod").digest()
+        key = hashlib.sha256(b"attendance-dev-only-do-not-use-in-prod").digest()
     else:
         key = base64.b64decode(key_b64)
     return AES256GCM(key)

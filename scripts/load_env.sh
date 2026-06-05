@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────
-# SAS — load local config from .env (single source of secrets).
+# Attendance — load local config from .env (single source of secrets).
 #
 # Usage (source it, do not execute):
 #     source "$ROOT/scripts/load_env.sh"

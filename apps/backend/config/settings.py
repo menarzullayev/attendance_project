@@ -50,24 +50,14 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "text"] = "json"
     # Directory for file logs. Relative "logs" for dev; set to a writable
-    # absolute path (e.g. /var/log/sas) under systemd ProtectSystem=strict.
+    # absolute path (e.g. /var/log/attendance) under systemd ProtectSystem=strict.
     LOG_DIR: str = "logs"
 
     # ─── Database ───
-    DB_ENGINE: Literal["postgresql", "mysql"] = "postgresql"
-    DB_HOST: str = "localhost"
-    DB_PORT: int = 5432
-    DB_NAME: str = "sas"
-    DB_USER: str = "sas_dev"
+    DB_PATH: str = "data/attendance.sqlite3"
+    DB_NAME: str = "attendance"
+    DB_USER: str = "attendance_dev"
     DB_PASSWORD: SecretStr = SecretStr("devpass")
-    DB_POOL_SIZE: int = 20
-    DB_POOL_OVERFLOW: int = 10
-
-    # ─── Redis ───
-    REDIS_HOST: str = "localhost"
-    REDIS_PORT: int = 6379
-    REDIS_DB: int = 0
-    REDIS_PASSWORD: SecretStr = SecretStr("")
 
     # ─── JWT ───
     JWT_ALGORITHM: str = "RS256"
@@ -119,11 +109,12 @@ class Settings(BaseSettings):
     SYNC_BATCH_SIZE: int = 100
     SYNC_INTERVAL_SECONDS: int = 60
     SYNC_MAX_RETRY: int = 6
+    ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
     SYNC_DEFAULT_VISIT_TYPE: int = 1
 
     # ─── Storage ───
     STORAGE_BACKEND: Literal["local", "minio", "s3"] = "local"
-    STORAGE_LOCAL_PATH: Path = Path("/var/storage/sas")
+    STORAGE_LOCAL_PATH: Path = Path("/var/storage/attendance")
     SNAPSHOT_RETENTION_DAYS: int = 30
     LOG_RETENTION_DAYS: int = 90
 
@@ -141,16 +132,7 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> str:
         """Async SQLAlchemy URL."""
-        driver = "postgresql+asyncpg" if self.DB_ENGINE == "postgresql" else "mysql+aiomysql"
-        pwd = self.DB_PASSWORD.get_secret_value()
-        return f"{driver}://{self.DB_USER}:{pwd}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
-
-    @property
-    def redis_url(self) -> str:
-        """Redis connection URL."""
-        pwd = self.REDIS_PASSWORD.get_secret_value()
-        auth = f":{pwd}@" if pwd else ""
-        return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+        return f"sqlite+aiosqlite:///{self.DB_PATH}"
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -162,12 +144,11 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT == "production"
 
     @model_validator(mode="after")
-    def _reject_insecure_defaults_in_production(self) -> "Settings":
+    def _reject_insecure_defaults_in_production(self) -> Settings:
         if self.ENVIRONMENT != "production":
             return self
         insecure: list[str] = []
-        if self.DB_PASSWORD.get_secret_value() == "devpass":
-            insecure.append("DB_PASSWORD")
+        # DB_PASSWORD is not used with SQLite — skip check
         if self.YII2_WEBHOOK_SECRET.get_secret_value() == "mock_secret_dev":
             insecure.append("YII2_WEBHOOK_SECRET")
         if self.YII2_API_TOKEN.get_secret_value() == "mock_token_dev":

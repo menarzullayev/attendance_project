@@ -1,6 +1,6 @@
 """Live RTSP face detection + landmark overlay viewer.
 
-Reads frames from the configured camera, runs the full SAS FacePipeline
+Reads frames from the configured camera, runs the full Attendance FacePipeline
 (detection + landmark estimation + ArcFace embedding), and renders an
 OpenCV window with overlays in real time.
 
@@ -38,7 +38,7 @@ import numpy as np  # noqa: E402
 from pipeline import FacePipeline, build_grabber  # noqa: E402
 
 
-WINDOW = "SAS — Live Face Detection"
+WINDOW = "Attendance — Live Face Detection"
 OUT_DIR = Path("/tmp/cam_test")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 

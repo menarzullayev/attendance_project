@@ -102,7 +102,7 @@
 - **5 application metrics** (recognitions, latency, queue, requests, cameras)
 - **3 exporters** (node, postgres, redis)
 - **8 alert rules** (API down, sync queue, camera offline, disk, memory, etc.)
-- **Grafana dashboard** JSON (SAS Overview with 8 panels)
+- **Grafana dashboard** JSON (Attendance Overview with 8 panels)
 - **Telegram alert integration** (internal endpoint)
 
 ### 9. Security (Phase 4)
@@ -221,8 +221,8 @@ attendance_project/
 
 ### For CTO:
 1. Monitor `docs/TASK_LIST.md` for progress
-2. Production health: `https://sas.sammu.uz/api/v1/health`
-3. Grafana: `https://grafana.sas.sammu.uz`
+2. Production health: `https://attendance.sammu.uz/api/v1/health`
+3. Grafana: `https://grafana.attendance.sammu.uz`
 4. RUNBOOK.md for incidents
 
 ---

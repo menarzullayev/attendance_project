@@ -1,69 +1,73 @@
-"""Sync psycopg DB helpers for AI worker and sync worker.
+"""Sync sqlite3 DB helpers for AI worker and sync worker.
 
 Runs inside ThreadPoolExecutor — cannot use asyncio/SQLAlchemy async.
+Vector search is done in-process with numpy cosine similarity.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import threading
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Iterator
 from uuid import UUID, uuid4
 
-import psycopg
 from loguru import logger
 
 
-def _conninfo() -> str:
-    return (
-        f"host={os.getenv('DB_HOST', 'localhost')} "
-        f"port={os.getenv('DB_PORT', '5432')} "
-        f"dbname={os.getenv('DB_NAME', 'sas')} "
-        f"user={os.getenv('DB_USER', 'sas_dev')} "
-        f"password={os.getenv('DB_PASSWORD', 'devpass')}"
-    )
+def _db_path() -> str:
+    return os.getenv("DB_PATH", "data/attendance.sqlite3")
 
-
-# ─── Shared autocommit connection (AI worker — one thread) ─────────────────
 
 _ai_lock = threading.Lock()
-_ai_conn: psycopg.Connection | None = None
+_ai_conn: sqlite3.Connection | None = None
 
 
-def _get_ai_conn() -> psycopg.Connection:
+def _get_ai_conn() -> sqlite3.Connection:
     global _ai_conn  # noqa: PLW0603
     with _ai_lock:
-        if _ai_conn is None or _ai_conn.closed:
-            _ai_conn = psycopg.connect(_conninfo(), autocommit=True)
+        if _ai_conn is None:
+            path = _db_path()
+            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            _ai_conn = sqlite3.connect(path, check_same_thread=False)
+            _ai_conn.row_factory = sqlite3.Row
         return _ai_conn
 
 
 @contextmanager
-def _ai_db() -> Iterator[psycopg.Connection]:
-    connection = _get_ai_conn()
+def _ai_db() -> Iterator[sqlite3.Connection]:
+    conn = _get_ai_conn()
     try:
-        yield connection
-    except psycopg.OperationalError:
+        yield conn
+    except sqlite3.OperationalError:
         with _ai_lock:
             global _ai_conn  # noqa: PLW0603
-            with suppress(Exception):
-                connection.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
             _ai_conn = None
         raise
 
 
-# ─── Sync worker uses short-lived connections ───────────────────────────────
-
 @contextmanager
-def _sync_db() -> Iterator[psycopg.Connection]:
-    with psycopg.connect(_conninfo()) as c:
-        yield c
+def _sync_db() -> Iterator[sqlite3.Connection]:
+    path = _db_path()
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
-
-# ─── AI worker operations ───────────────────────────────────────────────────
 
 def search_face(
     embedding_bytes: bytes,
@@ -72,31 +76,33 @@ def search_face(
 ) -> list[dict[str, Any]]:
     import numpy as np
 
-    arr = np.frombuffer(embedding_bytes, dtype=np.float32)
-    vec_str = "[" + ",".join(f"{x:.8f}" for x in arr) + "]"
+    query = np.frombuffer(embedding_bytes, dtype=np.float32)
+    query_norm = query / (np.linalg.norm(query) + 1e-8)
 
     sql = """
-        SELECT
-            id AS user_id,
-            full_name,
-            role,
-            group_id,
-            1 - (embedding <=> %s::vector) AS similarity
+        SELECT id AS user_id, full_name, role, group_id, embedding
         FROM users
-        WHERE embedding IS NOT NULL AND is_active = true
-        ORDER BY embedding <=> %s::vector
-        LIMIT %s
+        WHERE embedding IS NOT NULL AND is_active = 1
     """
-    with _ai_db() as conn, conn.cursor() as cur:
-        cur.execute(sql, (vec_str, vec_str, top_k))
-        rows = cur.fetchall()
-        cols = [d[0] for d in cur.description]
+    with _ai_db() as conn:
+        rows = conn.execute(sql).fetchall()
 
-    return [
-        record
-        for row in rows
-        if (record := dict(zip(cols, row, strict=True)))["similarity"] >= threshold
-    ]
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        emb = np.frombuffer(row["embedding"], dtype=np.float32)
+        emb_norm = emb / (np.linalg.norm(emb) + 1e-8)
+        similarity = float(np.dot(query_norm, emb_norm))
+        if similarity >= threshold:
+            results.append({
+                "user_id": row["user_id"],
+                "full_name": row["full_name"],
+                "role": row["role"],
+                "group_id": row["group_id"],
+                "similarity": similarity,
+            })
+
+    results.sort(key=lambda x: x["similarity"], reverse=True)
+    return results[:top_k]
 
 
 def insert_recognition_event(
@@ -108,29 +114,34 @@ def insert_recognition_event(
     snapshot_url: str | None,
 ) -> UUID:
     event_id = uuid4()
-    seen_at = datetime.utcnow()
-    sql = """
+    seen_at = datetime.utcnow().isoformat()
+    outbox_id = uuid4()
+
+    sql_event = """
         INSERT INTO recognition_events
             (id, user_id, full_name, role, seen_at, camera_id,
              confidence, snapshot_url, status)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending')
-    """
-    outbox_sql = """
-        INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
-        VALUES (%s, %s, %s, 'pending', 0)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     """
     outbox_payload = json.dumps({
         "event_id": str(event_id),
         "user_id": user_id,
-        "seen_at": seen_at.isoformat() + "Z",
+        "seen_at": seen_at + "Z",
         "camera_id": camera_id,
         "confidence": confidence,
         "snapshot_url": snapshot_url,
     })
-    with _ai_db() as conn, conn.transaction(), conn.cursor() as cur:
-        cur.execute(sql, (str(event_id), user_id, full_name, role, seen_at,
-                          camera_id, confidence, snapshot_url))
-        cur.execute(outbox_sql, (str(uuid4()), str(event_id), outbox_payload))
+    sql_outbox = """
+        INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
+        VALUES (?, ?, ?, 'pending', 0)
+    """
+    with _ai_db() as conn:
+        conn.execute(sql_event, (
+            str(event_id), user_id, full_name, role, seen_at,
+            camera_id, confidence, snapshot_url,
+        ))
+        conn.execute(sql_outbox, (str(outbox_id), str(event_id), outbox_payload))
+        conn.commit()
 
     logger.bind(event_id=str(event_id), user_id=user_id).info("recognition event saved")
     return event_id
@@ -139,29 +150,24 @@ def insert_recognition_event(
 def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) -> bool:
     sql = """
         SELECT 1 FROM recognition_events
-        WHERE user_id = %s
-          AND camera_id = %s
-          AND seen_at > (now() at time zone 'utc') - make_interval(secs => %s)
+        WHERE user_id = ?
+          AND camera_id = ?
+          AND seen_at > datetime('now', ?)
         LIMIT 1
     """
-    with _ai_db() as conn, conn.cursor() as cur:
-        cur.execute(sql, (user_id, camera_id, within_seconds))
-        return cur.fetchone() is not None
+    interval = f"-{within_seconds} seconds"
+    with _ai_db() as conn:
+        return conn.execute(sql, (user_id, camera_id, interval)).fetchone() is not None
 
 
 def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
-    import numpy as np
-
-    arr = np.frombuffer(embedding_bytes, dtype=np.float32)
-    vec_str = "[" + ",".join(f"{x:.8f}" for x in arr) + "]"
-    sql = "UPDATE users SET embedding = %s::vector WHERE id = %s"
-    with _ai_db() as conn, conn.cursor() as cur:
-        cur.execute(sql, (vec_str, user_id))
+    sql = "UPDATE users SET embedding = ? WHERE id = ?"
+    with _ai_db() as conn:
+        cur = conn.execute(sql, (embedding_bytes, user_id))
+        conn.commit()
         if cur.rowcount == 0:
             logger.warning("upsert_embedding: user not found", user_id=user_id)
 
-
-# ─── Sync worker operations ─────────────────────────────────────────────────
 
 def fetch_pending_outbox(limit: int = 100) -> list[dict]:
     sql = """
@@ -169,65 +175,52 @@ def fetch_pending_outbox(limit: int = 100) -> list[dict]:
         FROM sync_outbox
         WHERE status = 'pending'
         ORDER BY created_at
-        LIMIT %s
+        LIMIT ?
     """
-    with _sync_db() as c, c.cursor() as cur:
-        cur.execute(sql, (limit,))
-        rows = cur.fetchall()
-        cols = [d[0] for d in cur.description]
-    return [dict(zip(cols, row, strict=True)) for row in rows]
+    with _sync_db() as c:
+        rows = c.execute(sql, (limit,)).fetchall()
+    return [dict(row) for row in rows]
 
 
 def mark_synced(outbox_ids: list[UUID]) -> int:
     if not outbox_ids:
         return 0
-    sql = "UPDATE sync_outbox SET status = 'synced', sent_at = NOW() WHERE id = ANY(%s)"
-    with _sync_db() as c, c.cursor() as cur:
-        cur.execute(sql, ([str(x) for x in outbox_ids],))
-        c.commit()
+    placeholders = ",".join("?" * len(outbox_ids))
+    sql = f"UPDATE sync_outbox SET status = 'synced', sent_at = datetime('now') WHERE id IN ({placeholders})"
+    with _sync_db() as c:
+        cur = c.execute(sql, [str(x) for x in outbox_ids])
         return cur.rowcount
 
 
 def mark_failed(outbox_ids: list[UUID], error: str) -> int:
     if not outbox_ids:
         return 0
-    sql = """
+    placeholders = ",".join("?" * len(outbox_ids))
+    sql = f"""
         UPDATE sync_outbox
         SET retry_count = retry_count + 1,
-            last_error = %s,
+            last_error = ?,
             status = CASE WHEN retry_count >= 6 THEN 'failed' ELSE 'pending' END
-        WHERE id = ANY(%s)
+        WHERE id IN ({placeholders})
     """
-    with _sync_db() as c, c.cursor() as cur:
-        cur.execute(sql, (error[:500], [str(x) for x in outbox_ids]))
-        c.commit()
+    with _sync_db() as c:
+        cur = c.execute(sql, [error[:500]] + [str(x) for x in outbox_ids])
         return cur.rowcount
 
 
 def upsert_user(data: dict) -> None:
     sql = """
-        INSERT INTO users
+        INSERT OR REPLACE INTO users
             (id, full_name, role, group_id, department_id, faculty_id,
              photo_url, email, phone, is_active, synced_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (id) DO UPDATE SET
-            full_name = EXCLUDED.full_name,
-            role = EXCLUDED.role,
-            group_id = EXCLUDED.group_id,
-            department_id = EXCLUDED.department_id,
-            faculty_id = EXCLUDED.faculty_id,
-            photo_url = EXCLUDED.photo_url,
-            email = EXCLUDED.email,
-            phone = EXCLUDED.phone,
-            is_active = EXCLUDED.is_active,
-            synced_at = EXCLUDED.synced_at
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
-    with _sync_db() as c, c.cursor() as cur:
-        cur.execute(sql, (
+    with _sync_db() as c:
+        c.execute(sql, (
             data["id"], data.get("full_name", ""), data.get("role", "student"),
             data.get("group_id"), data.get("department_id"), data.get("faculty_id"),
             data.get("photo_url"), data.get("email"), data.get("phone"),
-            data.get("is_active", True), datetime.utcnow(),
+            1 if data.get("is_active", True) else 0,
+            datetime.utcnow().isoformat(),
         ))
-        c.commit()
     logger.bind(user_id=data["id"]).info("user upserted")

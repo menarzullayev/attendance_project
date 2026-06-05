@@ -194,7 +194,7 @@ def main() -> int:
 
     print("Press Ctrl+C to stop.")
     if display_queue is not None:
-        window = f"SAS multi-camera — display={args.display}"
+        window = f"Attendance multi-camera — display={args.display}"
         cv2.namedWindow(window, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(window, 1280, 720)
         try:

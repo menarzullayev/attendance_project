@@ -4,7 +4,7 @@
 services:
   prometheus:
     image: prom/prometheus:v3.0.1
-    container_name: sas-prometheus
+    container_name: attendance-prometheus
     restart: unless-stopped
     ports:
       - "9090:9090"
@@ -20,7 +20,7 @@ services:
 
   grafana:
     image: grafana/grafana:11.4.0
-    container_name: sas-grafana
+    container_name: attendance-grafana
     restart: unless-stopped
     ports:
       - "3001:3000"
@@ -38,7 +38,7 @@ services:
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
-    container_name: sas-node-exporter
+    container_name: attendance-node-exporter
     restart: unless-stopped
     network_mode: host
     pid: host
@@ -50,16 +50,16 @@ services:
 
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.16.0
-    container_name: sas-postgres-exporter
+    container_name: attendance-postgres-exporter
     restart: unless-stopped
     ports:
       - "9187:9187"
     environment:
-      DATA_SOURCE_NAME: "postgresql://${DB_USER:-sas_dev}:${DB_PASSWORD:-devpass}@host.docker.internal:5432/sas?sslmode=disable"
+      DATA_SOURCE_NAME: "postgresql://${DB_USER:-attendance_dev}:${DB_PASSWORD:-devpass}@host.docker.internal:5432/attendance?sslmode=disable"
 
   redis-exporter:
     image: oliver006/redis_exporter:v1.66.0
-    container_name: sas-redis-exporter
+    container_name: attendance-redis-exporter
     restart: unless-stopped
     ports:
       - "9121:9121"
@@ -68,7 +68,7 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.27.0
-    container_name: sas-alertmanager
+    container_name: attendance-alertmanager
     restart: unless-stopped
     ports:
       - "9093:9093"

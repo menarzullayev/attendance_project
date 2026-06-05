@@ -1,7 +1,7 @@
 # sammu.uz API — Profile Photo Endpoint uchun Token Auth so'rovi
 
 **Kimga:** sammu.uz Development Team
-**Kimdan:** Sammu Attendance System (SAS) — Face Recognition Edge Service
+**Kimdan:** Sammu Attendance System (Attendance) — Face Recognition Edge Service
 **Sana:** 2026-05-21
 **Mavzu:** `/uz/file/download` — token-based autentifikatsiya qo'shish iltimosi
 
@@ -65,7 +65,7 @@ API endpoint (`/uz/api`) **token query parameter**ni qabul qiladi.
 
 ## 4. Biznes konteksti
 
-Sammu Attendance System (SAS) — Samarqand Davlat Tibbiyot Universiteti uchun face recognition kameralar tizimi. Talablar:
+Sammu Attendance System (Attendance) — Samarqand Davlat Tibbiyot Universiteti uchun face recognition kameralar tizimi. Talablar:
 
 - 2365 xodimning yuzini **embedding** (512-D vector) sifatida lokal DB'da saqlash kerak
 - Har vektor sammu.uz dagi profile photo'dan hisoblanadi (ArcFace ResNet-50, ONNX)
@@ -107,7 +107,7 @@ API endpoint'i allaqachon token auth bilan ishlaydi — shunchaki yangi `type=do
 
 ### Variant C — Service account (logged-in user)
 
-SAS edge xizmati uchun **service account** yarating. Biz login API orqali session cookie olamiz, keyin file/download'larga shu cookie bilan boramiz.
+Attendance edge xizmati uchun **service account** yarating. Biz login API orqali session cookie olamiz, keyin file/download'larga shu cookie bilan boramiz.
 
 Lekin bu Variant A/B dan murakkabroq:
 - Login flow implement qilish kerak
@@ -153,7 +153,7 @@ Photo download ishlagandan keyin biz **darhol** 2365 xodimning embedding'larini 
 
 | Maydon | Qiymat |
 |--------|--------|
-| Loyiha | Sammu Attendance System (SAS) |
+| Loyiha | Sammu Attendance System (Attendance) |
 | Repo | https://github.com/menarzullayev/attendance_project |
 | Mas'ul | s.narzullayev@tassvision.ai |
 | Texnik kontakt | Sammu.uz dev team javob berishi mumkin bo'lgan email/Telegram |
