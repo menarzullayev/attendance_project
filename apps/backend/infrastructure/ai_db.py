@@ -35,6 +35,14 @@ def _get_ai_conn() -> sqlite3.Connection:
             _ai_conn = sqlite3.connect(path, check_same_thread=False)
             _ai_conn.execute("PRAGMA journal_mode=WAL")
             _ai_conn.row_factory = sqlite3.Row
+            # Add next_retry_at column if missing (safe: ignored if already exists)
+            try:
+                _ai_conn.execute(
+                    "ALTER TABLE sync_outbox ADD COLUMN next_retry_at TEXT"
+                )
+                _ai_conn.commit()
+            except sqlite3.OperationalError:
+                pass  # column already exists
         return _ai_conn
 
 
@@ -181,6 +189,7 @@ def fetch_pending_outbox(limit: int = 100) -> list[dict]:
         SELECT id, event_id, payload, retry_count
         FROM sync_outbox
         WHERE status = 'pending'
+          AND (next_retry_at IS NULL OR next_retry_at <= datetime('now'))
         ORDER BY created_at
         LIMIT ?
     """
@@ -199,15 +208,32 @@ def mark_synced(outbox_ids: list[UUID]) -> int:
         return cur.rowcount
 
 
+# Exponential backoff schedule (seconds): retry_count → wait before next attempt
+_BACKOFF_SECS = [0, 5, 30, 300, 1800, 3600]
+
+
+def _backoff_seconds(retry_count: int) -> int:
+    idx = min(retry_count, len(_BACKOFF_SECS) - 1)
+    return _BACKOFF_SECS[idx]
+
+
 def mark_failed(outbox_ids: list[UUID], error: str) -> int:
     if not outbox_ids:
         return 0
     placeholders = ",".join("?" * len(outbox_ids))
+    # next_retry_at computed per-row based on new retry_count after increment
     sql = f"""
         UPDATE sync_outbox
         SET retry_count = retry_count + 1,
             last_error = ?,
-            status = CASE WHEN retry_count >= 6 THEN 'failed' ELSE 'pending' END
+            next_retry_at = datetime('now', '+' || CASE
+                WHEN retry_count + 1 = 1 THEN '5'
+                WHEN retry_count + 1 = 2 THEN '30'
+                WHEN retry_count + 1 = 3 THEN '300'
+                WHEN retry_count + 1 = 4 THEN '1800'
+                ELSE '3600'
+            END || ' seconds'),
+            status = CASE WHEN retry_count >= 5 THEN 'failed' ELSE 'pending' END
         WHERE id IN ({placeholders})
     """
     with _sync_db() as c:
