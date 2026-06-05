@@ -17,10 +17,14 @@ import cv2
 import numpy as np
 from loguru import logger
 
+import httpx
+
 from config.settings import get_settings
 from infrastructure.ai_db import (
     exists_recent_event,
     insert_recognition_event,
+    mark_failed,
+    mark_synced,
     search_face,
 )
 from pipeline import FacePipeline
@@ -104,7 +108,8 @@ def _process_frame(
             continue
 
         snapshot_url = _save_snapshot(frame, user_id, camera_id)
-        event_id = insert_recognition_event(
+        seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        event_id, outbox_id = insert_recognition_event(
             user_id=user_id,
             sammu_user_id=sammu_user_id,
             full_name=full_name,
@@ -115,6 +120,11 @@ def _process_frame(
         )
         events.append({
             "type": "face.recognized",
+            "outbox_id": str(outbox_id),
+            "sammu_user_id": sammu_user_id,
+            "seen_at": seen_at,
+            "camera_id": camera_id,
+            "confidence": confidence,
             "data": {
                 "event_id": str(event_id),
                 "user_id": user_id,
@@ -124,7 +134,7 @@ def _process_frame(
                 "camera_id": camera_id,
                 "snapshot_url": snapshot_url,
             },
-            "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "timestamp": seen_at,
         })
 
     annotated = _draw_overlay(frame, annotations)
@@ -145,13 +155,51 @@ def _save_snapshot(frame: np.ndarray, user_id: int, camera_id: int) -> str | Non
         return None
 
 
+async def _push_to_sammu_now(event: dict[str, Any]) -> None:
+    """POST recognized face to sammu.uz immediately. Marks outbox synced/failed."""
+    from uuid import UUID
+    settings = get_settings()
+    if not settings.MASTER_SYNC_ENABLED:
+        return
+    token = settings.YII2_API_TOKEN.get_secret_value()
+    outbox_id = UUID(event["outbox_id"])
+    try:
+        dt = datetime.fromisoformat(event["seen_at"].replace("Z", "+00:00"))
+        ts = int(dt.timestamp())
+    except (ValueError, KeyError):
+        ts = int(datetime.now(timezone.utc).timestamp())
+
+    form = {
+        "user_id": str(event["sammu_user_id"]),
+        "camera_id": str(event["camera_id"]),
+        "type": "1",
+        "threshold": f"{event['confidence']:.4f}",
+        "time": str(ts),
+    }
+    params = {"type": "visit-api", "token": token}
+    try:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+            r = await client.post(settings.MASTER_SYNC_ENDPOINT, params=params, data=form)
+        if r.status_code < 400:
+            body = r.json() if r.content else {}
+            if body.get("ok"):
+                mark_synced([outbox_id])
+                logger.bind(user_id=event["sammu_user_id"]).info("visit pushed to sammu.uz")
+                return
+            mark_failed([outbox_id], f"not-ok: {r.text[:200]}")
+        else:
+            mark_failed([outbox_id], f"HTTP {r.status_code}: {r.text[:200]}")
+    except Exception as exc:
+        mark_failed([outbox_id], f"network: {exc}")
+        logger.warning("sammu.uz push failed, will retry", error=str(exc)[:120])
+
+
 async def ai_worker_loop(
     frame_queue: "asyncio.Queue[tuple[int, object]]",
     shutdown: asyncio.Event,
 ) -> None:
     """Main AI event loop: dequeue frames, process in thread, publish events."""
     loop = asyncio.get_running_loop()
-    # Single worker: GPU inference is sequential by nature
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai-gpu")
 
     logger.info("AI worker started")
@@ -166,11 +214,15 @@ async def ai_worker_loop(
                 events, annotated = await loop.run_in_executor(
                     executor, _process_frame, camera_id, frame
                 )
-                # Push annotated frame (with boxes/names) to live stream
                 from presentation.api.v1.stream import push_frame
                 await push_frame(camera_id, annotated)
+                _push_tasks: set[asyncio.Task[None]] = set()
                 for event in events:
                     await publish(event)
+                    # Darhol sammu.uz ga POST — outbox faqat retry uchun
+                    task = asyncio.create_task(_push_to_sammu_now(event))
+                    _push_tasks.add(task)
+                    task.add_done_callback(_push_tasks.discard)
             except Exception:
                 logger.exception("AI frame processing failed")
     finally:

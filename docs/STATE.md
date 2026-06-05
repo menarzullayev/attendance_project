@@ -137,6 +137,11 @@
 2026-06-05T12:33:06Z [INFO]  Context compaction triggered — state preserved
 2026-06-05T12:33:07Z [INFO]  Context compaction triggered — state preserved
 2026-06-05T12:35:14Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T13:09:52Z [INFO]  Subagent 'unknown' returned: 
+2026-06-05T13:48:05Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T13:48:06Z [INFO]  Context compaction triggered — state preserved
+2026-06-05T13:50:22Z [INFO]  Subagent 'unknown' returned: Wait for server
+2026-06-05T13:50:22Z [INFO]  Subagent 'unknown' returned: Wait for server
 ```
 
 ---

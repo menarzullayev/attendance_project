@@ -117,7 +117,8 @@ def insert_recognition_event(
     camera_id: int,
     confidence: float,
     snapshot_url: str | None,
-) -> UUID:
+) -> tuple[UUID, UUID]:
+    """Returns (event_id, outbox_id)."""
     event_id = uuid4()
     seen_at = datetime.now(timezone.utc).isoformat()
     outbox_id = uuid4()
@@ -150,7 +151,7 @@ def insert_recognition_event(
         conn.commit()
 
     logger.bind(event_id=str(event_id), user_id=user_id).info("recognition event saved")
-    return event_id
+    return event_id, outbox_id
 
 
 def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) -> bool:
