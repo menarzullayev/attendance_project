@@ -9,20 +9,10 @@ import cv2
 import numpy as np
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, StreamingResponse
-from loguru import logger
+
+from workers.frame_store import get_active_cameras, get_latest_frame
 
 router = APIRouter()
-
-# Latest frame per camera_id — written by camera_loop, read by stream endpoint
-_latest_frames: dict[int, bytes] = {}
-_frame_lock = asyncio.Lock()
-
-
-async def push_frame(camera_id: int, frame: np.ndarray) -> None:
-    """Called by camera_loop to update the latest frame."""
-    _, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
-    async with _frame_lock:
-        _latest_frames[camera_id] = buf.tobytes()
 
 
 async def _mjpeg_generator(camera_id: int) -> AsyncIterator[bytes]:
@@ -30,8 +20,7 @@ async def _mjpeg_generator(camera_id: int) -> AsyncIterator[bytes]:
     boundary = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
     no_signal = _make_no_signal_frame()
     while True:
-        async with _frame_lock:
-            frame = _latest_frames.get(camera_id)
+        frame = await get_latest_frame(camera_id)
         data = frame if frame else no_signal
         yield boundary + data + b"\r\n"
         await asyncio.sleep(0.1)  # 10 fps
@@ -57,7 +46,7 @@ async def mjpeg_stream(camera_id: int) -> StreamingResponse:
 @router.get("/stream", include_in_schema=False, response_class=HTMLResponse)
 async def stream_page() -> str:
     """Simple HTML page showing all active camera streams."""
-    cameras = sorted(_latest_frames.keys()) or [1]
+    cameras = get_active_cameras() or [1]
     imgs = "".join(
         f'<div style="margin:10px;display:inline-block">'
         f'<p style="color:#aaa;margin:4px 0">Kamera {c}</p>'

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -38,7 +38,9 @@ class FacultyModel(Base):
     name_ru: Mapped[str | None] = mapped_column(String(255))
     name_en: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
-    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
 
 
 class DepartmentModel(Base):
@@ -53,7 +55,9 @@ class DepartmentModel(Base):
     name_uz: Mapped[str] = mapped_column(String(255), nullable=False)
     name_ru: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
-    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
 
 
 class GroupModel(Base):
@@ -68,7 +72,9 @@ class GroupModel(Base):
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     year: Mapped[int | None] = mapped_column(Integer)
     academic_year: Mapped[str | None] = mapped_column(String(16))
-    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
 
 
 class UserModel(Base):
@@ -93,7 +99,9 @@ class UserModel(Base):
     phone: Mapped[str | None] = mapped_column(String(32))
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # 512 float32 as raw bytes
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
 
     __table_args__ = (
         Index("idx_users_embedding", "embedding"),
@@ -114,7 +122,9 @@ class CameraModel(Base):
     rtsp_url: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", server_default="active")
     last_seen: Mapped[datetime | None] = mapped_column(DateTime)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
 
 
 class RecognitionEventModel(Base):
@@ -157,9 +167,14 @@ class AuthUserModel(Base):
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="admin")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), onupdate=func.now()
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
     )
 
 
@@ -177,7 +192,11 @@ class AuditLogModel(Base):
     user_agent: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[str | None] = mapped_column(Text)
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), nullable=False, index=True
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+        index=True,
     )
 
 
@@ -192,5 +211,7 @@ class SyncOutboxModel(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)

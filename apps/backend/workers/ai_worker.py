@@ -12,6 +12,7 @@ Tracking flow (BYTETrack + Kalman):
 from __future__ import annotations
 
 import asyncio
+import time as _time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import cache
@@ -30,13 +31,26 @@ from infrastructure.ai_db import (
     mark_failed,
     mark_synced,
     search_face,
+    upsert_user_embedding,
 )
 from pipeline import FacePipeline
 from pipeline.bytetrack import BYTETracker, STrack
 from workers.event_bus import publish
+from workers.frame_store import push_frame
 
 # ── Per-camera BYTETracker registry (accessed only from ai-gpu thread) ────────
 _trackers: dict[int, BYTETracker] = {}
+_tracker_last_active: dict[int, float] = {}
+_TRACKER_TTL_S = 300  # remove after 5 min idle
+
+
+def _cleanup_stale_trackers() -> None:
+    now = _time.monotonic()
+    stale = [cid for cid, ts in _tracker_last_active.items() if now - ts > _TRACKER_TTL_S]
+    for cid in stale:
+        _trackers.pop(cid, None)
+        _tracker_last_active.pop(cid, None)
+        logger.info("stale tracker removed", camera_id=cid)
 
 
 def _get_tracker(camera_id: int) -> BYTETracker:
@@ -46,6 +60,7 @@ def _get_tracker(camera_id: int) -> BYTETracker:
             max_lost=max(5, round(2.0 * fps)),  # ~2 s grace period
             min_hits=max(1, round(0.5 * fps)),  # ~0.5 s minimum presence
         )
+    _tracker_last_active[camera_id] = _time.monotonic()
     return _trackers[camera_id]
 
 
@@ -126,6 +141,7 @@ def _process_frame(
     camera_id: int, frame: np.ndarray
 ) -> tuple[list[dict[str, Any]], np.ndarray]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
+    _cleanup_stale_trackers()
     settings = get_settings()
     detections = _get_pipeline().analyze(frame)
     tracker = _get_tracker(camera_id)
@@ -261,7 +277,6 @@ async def ai_worker_loop(
                 events, annotated = await loop.run_in_executor(
                     executor, _process_frame, camera_id, frame
                 )
-                from presentation.api.v1.stream import push_frame
                 await push_frame(camera_id, annotated)
 
                 for event in events:
@@ -273,6 +288,8 @@ async def ai_worker_loop(
                 logger.exception("AI frame processing failed")
     finally:
         executor.shutdown(wait=False)
+        if _push_tasks:
+            await asyncio.gather(*_push_tasks, return_exceptions=True)
         logger.info("AI worker stopped")
 
 
@@ -283,7 +300,6 @@ async def generate_embedding_for_user(user_id: int, photo_bytes: bytes) -> bool:
     loop = asyncio.get_running_loop()
 
     def _embed() -> bool:
-        from infrastructure.ai_db import upsert_user_embedding
         nparr = np.frombuffer(photo_bytes, dtype=np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if img is None:

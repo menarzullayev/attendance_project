@@ -78,15 +78,40 @@ def _sync_db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def search_face(
-    embedding_bytes: bytes,
-    threshold: float = 0.50,
-    top_k: int = 1,
-) -> list[dict[str, Any]]:
-    import numpy as np
+# ── In-memory ANN index (FAISS IndexFlatIP, cosine via L2-normalized vectors) ──
+#
+# ArcFace embeddings are 512-dim float32. We L2-normalize every vector before
+# inserting/querying so that inner product (IndexFlatIP) == cosine similarity.
+# The index is lazily (re)built on the first search_face() call after any write
+# (upsert_user / upsert_user_embedding flips _faiss_dirty). Rebuild + query are
+# guarded by _faiss_lock because search runs inside a ThreadPoolExecutor.
 
-    query = np.frombuffer(embedding_bytes, dtype=np.float32)
-    query_norm = query / (np.linalg.norm(query) + 1e-8)
+_EMBED_DIM = 512  # ArcFace embedding dimension
+
+try:
+    import faiss as _faiss  # type: ignore[import-untyped]
+
+    _FAISS_AVAILABLE = True
+except ImportError:  # pragma: no cover - exercised only when faiss is absent
+    _faiss = None  # type: ignore[assignment]
+    _FAISS_AVAILABLE = False
+
+_faiss_lock = threading.Lock()
+_faiss_index: Any = None
+_faiss_meta: list[dict[str, Any]] = []  # row metadata aligned with index positions
+_faiss_dirty: bool = True
+
+
+def _invalidate_faiss_index() -> None:
+    """Mark the FAISS index for rebuild on next search."""
+    global _faiss_dirty  # noqa: PLW0603
+    with _faiss_lock:
+        _faiss_dirty = True
+
+
+def _load_active_embeddings() -> tuple[list[dict[str, Any]], Any]:
+    """Fetch active users with embeddings; return (meta, normalized matrix)."""
+    import numpy as np
 
     sql = """
         SELECT id AS user_id,
@@ -98,23 +123,120 @@ def search_face(
     with _ai_db() as conn:
         rows = conn.execute(sql).fetchall()
 
-    results: list[dict[str, Any]] = []
+    meta: list[dict[str, Any]] = []
+    vectors: list[Any] = []
     for row in rows:
         emb = np.frombuffer(row["embedding"], dtype=np.float32)
-        emb_norm = emb / (np.linalg.norm(emb) + 1e-8)
-        similarity = float(np.dot(query_norm, emb_norm))
-        if similarity >= threshold:
-            results.append({
-                "user_id": row["user_id"],
-                "sammu_user_id": row["sammu_user_id"],
-                "full_name": row["full_name"],
-                "role": row["role"],
-                "group_id": row["group_id"],
-                "similarity": similarity,
-            })
+        if emb.shape[0] != _EMBED_DIM:
+            logger.warning(
+                "skipping embedding with unexpected dim",
+                user_id=row["user_id"],
+                dim=int(emb.shape[0]),
+            )
+            continue
+        meta.append({
+            "user_id": row["user_id"],
+            "sammu_user_id": row["sammu_user_id"],
+            "full_name": row["full_name"],
+            "role": row["role"],
+            "group_id": row["group_id"],
+        })
+        vectors.append(emb)
 
-    results.sort(key=lambda x: x["similarity"], reverse=True)
-    return results[:top_k]
+    if not vectors:
+        return meta, np.zeros((0, _EMBED_DIM), dtype=np.float32)
+
+    matrix = np.vstack(vectors).astype(np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-8
+    matrix = matrix / norms
+    return meta, matrix
+
+
+def _rebuild_faiss_index() -> None:
+    """Rebuild the FAISS index from the DB. Caller must hold _faiss_lock."""
+    import numpy as np
+
+    global _faiss_index, _faiss_meta, _faiss_dirty  # noqa: PLW0603
+    meta, matrix = _load_active_embeddings()
+    _faiss_meta = meta
+
+    if _FAISS_AVAILABLE and matrix.shape[0] > 0:
+        index = _faiss.IndexFlatIP(_EMBED_DIM)
+        index.add(np.ascontiguousarray(matrix))
+        _faiss_index = index
+    else:
+        # Either faiss is unavailable (numpy fallback uses the ndarray) or
+        # there are no embeddings yet.
+        _faiss_index = matrix  # stored as ndarray for numpy fallback path
+
+    _faiss_dirty = False
+    logger.info("FAISS index rebuilt", n=matrix.shape[0])
+
+
+def _search_numpy(
+    query_norm: Any,
+    matrix: Any,
+    threshold: float,
+    top_k: int,
+) -> list[dict[str, Any]]:
+    """Brute-force cosine search fallback when faiss is unavailable."""
+    import numpy as np
+
+    if matrix.shape[0] == 0:
+        return []
+    sims = matrix @ query_norm  # both L2-normalized → cosine similarity
+    order = np.argsort(sims)[::-1]
+    results: list[dict[str, Any]] = []
+    for idx in order:
+        similarity = float(sims[idx])
+        if similarity < threshold:
+            break
+        meta = _faiss_meta[int(idx)]
+        results.append({**meta, "similarity": similarity})
+        if len(results) >= top_k:
+            break
+    return results
+
+
+def search_face(
+    embedding_bytes: bytes,
+    threshold: float = 0.50,
+    top_k: int = 1,
+) -> list[dict[str, Any]]:
+    import numpy as np
+
+    query = np.frombuffer(embedding_bytes, dtype=np.float32)
+    query_norm = (query / (np.linalg.norm(query) + 1e-8)).astype(np.float32)
+
+    with _faiss_lock:
+        if _faiss_dirty or _faiss_index is None:
+            _rebuild_faiss_index()
+
+        # Numpy fallback: index is stored as an ndarray matrix.
+        if not _FAISS_AVAILABLE or not isinstance(_faiss_index, _faiss.Index):
+            matrix = _faiss_index if _faiss_index is not None else np.zeros(
+                (0, _EMBED_DIM), dtype=np.float32
+            )
+            return _search_numpy(query_norm, matrix, threshold, top_k)
+
+        if _faiss_index.ntotal == 0:
+            return []
+
+        k = min(top_k, _faiss_index.ntotal)
+        scores, indices = _faiss_index.search(
+            np.ascontiguousarray(query_norm.reshape(1, -1)), k
+        )
+
+    results: list[dict[str, Any]] = []
+    for score, idx in zip(scores[0], indices[0], strict=False):
+        if idx < 0:
+            continue
+        similarity = float(score)
+        if similarity < threshold:
+            continue
+        meta = _faiss_meta[int(idx)]
+        results.append({**meta, "similarity": similarity})
+    return results
 
 
 def insert_recognition_event(
@@ -182,6 +304,7 @@ def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
         conn.commit()
         if cur.rowcount == 0:
             logger.warning("upsert_embedding: user not found", user_id=user_id)
+    _invalidate_faiss_index()
 
 
 def fetch_pending_outbox(limit: int = 100) -> list[dict]:
@@ -258,4 +381,5 @@ def upsert_user(data: dict) -> None:
             1 if data.get("is_active", True) else 0,
             datetime.now(timezone.utc).isoformat(),
         ))
+    _invalidate_faiss_index()
     logger.bind(user_id=data["id"]).info("user upserted")
