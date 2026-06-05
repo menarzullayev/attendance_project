@@ -39,14 +39,14 @@ def setup_logging() -> None:
             ),
         )
 
-    # File sinks (production)
+    # File sinks (production) — SAS-17: size-based rotation, 30-day retention
     if not settings.DEBUG:
         log_dir = Path(settings.LOG_DIR)
         log_dir.mkdir(parents=True, exist_ok=True)
 
         logger.add(
-            log_dir / "app_{time:YYYY-MM-DD}.log",
-            rotation="00:00",
+            log_dir / "app.log",
+            rotation="100 MB",
             retention=f"{settings.LOG_RETENTION_DAYS} days",
             compression="zip",
             serialize=True,
@@ -54,13 +54,13 @@ def setup_logging() -> None:
         )
 
         logger.add(
-            log_dir / "errors_{time:YYYY-MM-DD}.log",
-            rotation="00:00",
-            retention="90 days",
+            log_dir / "errors.log",
+            rotation="50 MB",
+            retention=f"{settings.LOG_RETENTION_DAYS} days",
             compression="zip",
             level="ERROR",
             backtrace=True,
-            diagnose=False,  # don't leak vars in prod
+            diagnose=False,
             serialize=True,
         )
 

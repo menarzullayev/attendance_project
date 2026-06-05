@@ -73,6 +73,8 @@ class RTSPGrabber:
         self.cap = cv2.VideoCapture(self.rtsp_url, cv2.CAP_FFMPEG)
         if not self.cap.isOpened():
             raise RuntimeError(f"Failed to open RTSP: {self.rtsp_url}")
+        # SAS-10: minimize buffer lag (150ms → 50ms), always read latest frame
+        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         self._last_frame_time = time.monotonic()
         self._consecutive_failures = 0
 

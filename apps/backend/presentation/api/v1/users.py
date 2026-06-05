@@ -1,8 +1,8 @@
-"""User endpoints — list, get, current user, attendance history."""
+"""User endpoints — list, get, attendance history."""
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -10,9 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.entities import Role
 from infrastructure.db import RecognitionEventModel, UserModel, get_db
-from presentation.middleware import CurrentUser, get_current_user, require_min_role
 
 router = APIRouter()
 
@@ -53,26 +51,11 @@ class AttendanceHistoryResponse(BaseModel):
     items: list[AttendanceHistoryItem]
 
 
-class CurrentUserResponse(BaseModel):
-    id: int
-    email: str
-    role: str
-
-
 # ─── Endpoints ───
-
-
-@router.get("/me", response_model=CurrentUserResponse)
-async def get_me(
-    user: Annotated[CurrentUser, Depends(get_current_user)],
-) -> CurrentUserResponse:
-    """Current authenticated user."""
-    return CurrentUserResponse(id=user.id, email=user.email, role=user.role.value)
 
 
 @router.get("", response_model=UserListResponse)
 async def list_users(
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.DEPT_HEAD))],
     db: Annotated[AsyncSession, Depends(get_db)],
     role: str | None = Query(default=None, pattern="^(student|teacher|admin)$"),
     faculty_id: int | None = None,
@@ -103,7 +86,6 @@ async def list_users(
         count_stmt = count_stmt.where(UserModel.full_name.ilike(f"%{search}%"))
 
     total = (await db.execute(count_stmt)).scalar_one()
-
     stmt = stmt.order_by(UserModel.full_name).limit(limit).offset(offset)
     rows = (await db.execute(stmt)).scalars().all()
 
@@ -117,11 +99,9 @@ async def list_users(
 
 @router.get("/{user_id}", response_model=UserOut)
 async def get_user(
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.TEACHER))],
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserOut:
-    """Get user by ID."""
     user = await db.get(UserModel, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -130,7 +110,6 @@ async def get_user(
 
 @router.get("/{user_id}/attendance", response_model=AttendanceHistoryResponse)
 async def get_attendance_history(
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.TEACHER))],
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
     days: int = Query(default=30, ge=1, le=365),
@@ -140,7 +119,7 @@ async def get_attendance_history(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    since = datetime.utcnow() - timedelta(days=days)
+    since = datetime.now(timezone.utc) - timedelta(days=days)
     stmt = (
         select(
             func.date(RecognitionEventModel.seen_at).label("day"),
@@ -173,9 +152,6 @@ async def get_attendance_history(
         days_present=len(items),
         items=items,
     )
-
-
-# ─── Helpers ───
 
 
 def _user_dto(u: UserModel) -> UserOut:

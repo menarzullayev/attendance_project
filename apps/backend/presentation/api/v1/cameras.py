@@ -1,4 +1,4 @@
-"""Camera management endpoints — list, get, CRUD (admin only)."""
+"""Camera management endpoints — list, get, CRUD."""
 
 from __future__ import annotations
 
@@ -10,9 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.entities import Role
 from infrastructure.db import CameraModel, get_db
-from presentation.middleware import CurrentUser, require_min_role
 
 router = APIRouter()
 
@@ -42,9 +40,8 @@ class CameraListResponse(BaseModel):
 @router.get("", response_model=CameraListResponse)
 async def list_cameras(
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.DEPT_HEAD))],
 ) -> CameraListResponse:
-    """List all cameras (dept_head+)."""
+    """List all cameras."""
     rows = (await db.execute(select(CameraModel).order_by(CameraModel.id))).scalars().all()
     return CameraListResponse(
         items=[_camera_dto(c) for c in rows],
@@ -56,7 +53,6 @@ async def list_cameras(
 async def get_camera(
     camera_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.DEPT_HEAD))],
 ) -> CameraOut:
     cam = await db.get(CameraModel, camera_id)
     if cam is None:
@@ -68,9 +64,7 @@ async def get_camera(
 async def create_camera(
     payload: CameraIn,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.ADMIN))],
 ) -> CameraOut:
-    """Create new camera (admin+)."""
     cam = CameraModel(
         name=payload.name,
         location=payload.location,
@@ -88,7 +82,6 @@ async def update_camera(
     camera_id: int,
     payload: CameraIn,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.ADMIN))],
 ) -> CameraOut:
     cam = await db.get(CameraModel, camera_id)
     if cam is None:
@@ -106,13 +99,13 @@ async def update_camera(
 async def delete_camera(
     camera_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.SUPER_ADMIN))],
-) -> None:
+) -> dict:
     cam = await db.get(CameraModel, camera_id)
     if cam is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Camera not found")
     await db.delete(cam)
     await db.commit()
+    return {"ok": True}
 
 
 def _camera_dto(c: CameraModel) -> CameraOut:

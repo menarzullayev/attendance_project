@@ -98,6 +98,12 @@ class UserModel(Base):
     email: Mapped[str | None] = mapped_column(String(255))
     phone: Mapped[str | None] = mapped_column(String(32))
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # 512 float32 as raw bytes
+    # SAS-15: enrollment_status tracks whether face embedding has been generated
+    # 'pending' = photo uploaded but no embedding yet (face not found / low quality)
+    # 'complete' = ArcFace embedding generated and stored
+    enrollment_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", index=True
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     synced_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()

@@ -1,0 +1,12 @@
+[Unit]
+Description=Sammu Attendance — monthly event archiver
+After=network.target
+
+[Service]
+Type=oneshot
+User=attendance
+WorkingDirectory=/opt/sammu/attendance_project
+ExecStart=/opt/sammu/venv/bin/python3 scripts/archive_events.py --retain-days=30
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=attendance-archive

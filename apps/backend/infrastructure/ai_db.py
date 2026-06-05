@@ -1,7 +1,7 @@
 """Sync sqlite3 DB helpers for AI worker and sync worker.
 
 Runs inside ThreadPoolExecutor — cannot use asyncio/SQLAlchemy async.
-Vector search is done in-process with numpy cosine similarity.
+Vector search is done in-process with FAISS (numpy fallback).
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import json
 import os
 import sqlite3
 import threading
+import time as _time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterator
@@ -34,15 +35,19 @@ def _get_ai_conn() -> sqlite3.Connection:
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
             _ai_conn = sqlite3.connect(path, check_same_thread=False)
             _ai_conn.execute("PRAGMA journal_mode=WAL")
+            # SAS-04: prevent SQLITE_BUSY under concurrent ai_worker + sync_worker writes
+            _ai_conn.execute("PRAGMA busy_timeout=5000")
             _ai_conn.row_factory = sqlite3.Row
-            # Add next_retry_at column if missing (safe: ignored if already exists)
-            try:
-                _ai_conn.execute(
-                    "ALTER TABLE sync_outbox ADD COLUMN next_retry_at TEXT"
-                )
-                _ai_conn.commit()
-            except sqlite3.OperationalError:
-                pass  # column already exists
+            # Add missing columns if not present (safe: ignored if already exist)
+            for ddl in [
+                "ALTER TABLE sync_outbox ADD COLUMN next_retry_at TEXT",
+                "ALTER TABLE users ADD COLUMN enrollment_status TEXT DEFAULT 'pending'",
+            ]:
+                try:
+                    _ai_conn.execute(ddl)
+                    _ai_conn.commit()
+                except sqlite3.OperationalError:
+                    pass
         return _ai_conn
 
 
@@ -67,6 +72,7 @@ def _sync_db() -> Iterator[sqlite3.Connection]:
     path = _db_path()
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     conn = sqlite3.connect(path, check_same_thread=False)
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.row_factory = sqlite3.Row
     try:
         yield conn
@@ -85,32 +91,37 @@ def _sync_db() -> Iterator[sqlite3.Connection]:
 # The index is lazily (re)built on the first search_face() call after any write
 # (upsert_user / upsert_user_embedding flips _faiss_dirty). Rebuild + query are
 # guarded by _faiss_lock because search runs inside a ThreadPoolExecutor.
+# SAS-13: also rebuilt every _FAISS_REBUILD_INTERVAL_S as a TTL backup.
 
-_EMBED_DIM = 512  # ArcFace embedding dimension
+_EMBED_DIM = 512
+_FAISS_REBUILD_INTERVAL_S = 300  # 5-minute TTL refresh
 
 try:
     import faiss as _faiss  # type: ignore[import-untyped]
 
     _FAISS_AVAILABLE = True
-except ImportError:  # pragma: no cover - exercised only when faiss is absent
+except ImportError:  # pragma: no cover
     _faiss = None  # type: ignore[assignment]
     _FAISS_AVAILABLE = False
 
 _faiss_lock = threading.Lock()
 _faiss_index: Any = None
-_faiss_meta: list[dict[str, Any]] = []  # row metadata aligned with index positions
+_faiss_meta: list[dict[str, Any]] = []
 _faiss_dirty: bool = True
+_faiss_last_rebuild: float = 0.0
 
 
 def _invalidate_faiss_index() -> None:
-    """Mark the FAISS index for rebuild on next search."""
     global _faiss_dirty  # noqa: PLW0603
     with _faiss_lock:
         _faiss_dirty = True
 
 
+def _needs_rebuild() -> bool:
+    return _faiss_dirty or (_time.monotonic() - _faiss_last_rebuild) > _FAISS_REBUILD_INTERVAL_S
+
+
 def _load_active_embeddings() -> tuple[list[dict[str, Any]], Any]:
-    """Fetch active users with embeddings; return (meta, normalized matrix)."""
     import numpy as np
 
     sql = """
@@ -156,7 +167,7 @@ def _rebuild_faiss_index() -> None:
     """Rebuild the FAISS index from the DB. Caller must hold _faiss_lock."""
     import numpy as np
 
-    global _faiss_index, _faiss_meta, _faiss_dirty  # noqa: PLW0603
+    global _faiss_index, _faiss_meta, _faiss_dirty, _faiss_last_rebuild  # noqa: PLW0603
     meta, matrix = _load_active_embeddings()
     _faiss_meta = meta
 
@@ -165,11 +176,10 @@ def _rebuild_faiss_index() -> None:
         index.add(np.ascontiguousarray(matrix))
         _faiss_index = index
     else:
-        # Either faiss is unavailable (numpy fallback uses the ndarray) or
-        # there are no embeddings yet.
-        _faiss_index = matrix  # stored as ndarray for numpy fallback path
+        _faiss_index = matrix
 
     _faiss_dirty = False
+    _faiss_last_rebuild = _time.monotonic()
     logger.info("FAISS index rebuilt", n=matrix.shape[0])
 
 
@@ -179,12 +189,11 @@ def _search_numpy(
     threshold: float,
     top_k: int,
 ) -> list[dict[str, Any]]:
-    """Brute-force cosine search fallback when faiss is unavailable."""
     import numpy as np
 
     if matrix.shape[0] == 0:
         return []
-    sims = matrix @ query_norm  # both L2-normalized → cosine similarity
+    sims = matrix @ query_norm
     order = np.argsort(sims)[::-1]
     results: list[dict[str, Any]] = []
     for idx in order:
@@ -209,11 +218,10 @@ def search_face(
     query_norm = (query / (np.linalg.norm(query) + 1e-8)).astype(np.float32)
 
     with _faiss_lock:
-        if _faiss_dirty or _faiss_index is None:
+        if _needs_rebuild() or _faiss_index is None:
             _rebuild_faiss_index()
 
-        # Numpy fallback: index is stored as an ndarray matrix.
-        if not _FAISS_AVAILABLE or not isinstance(_faiss_index, _faiss.Index):
+        if not _FAISS_AVAILABLE or not isinstance(_faiss_index, _faiss.Index if _FAISS_AVAILABLE else type(None)):
             matrix = _faiss_index if _faiss_index is not None else np.zeros(
                 (0, _EMBED_DIM), dtype=np.float32
             )
@@ -239,6 +247,68 @@ def search_face(
     return results
 
 
+# ── Recognition event insert ───────────────────────────────────────────────────
+
+def insert_recognition_events_batch(
+    events: list[dict[str, Any]],
+    seen_at: str,
+) -> list[tuple[UUID, UUID | None]]:
+    """Batch INSERT recognition_events + sync_outbox in one transaction.
+
+    SAS-09: single transaction for burst of expired tracks.
+    SAS-05: if MASTER_SYNC_ENABLED=False, skip outbox insert.
+    SAS-11: if local_only=True (no real sammu mapping), skip outbox.
+    """
+    from config.settings import get_settings
+
+    settings = get_settings()
+    sync_enabled = settings.MASTER_SYNC_ENABLED
+
+    sql_event = """
+        INSERT INTO recognition_events
+            (id, user_id, full_name, role, seen_at, camera_id,
+             confidence, snapshot_url, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+    """
+    sql_outbox = """
+        INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
+        VALUES (?, ?, ?, 'pending', 0)
+    """
+
+    results: list[tuple[UUID, UUID | None]] = []
+    with _ai_db() as conn:
+        for ev in events:
+            event_id = uuid4()
+            outbox_id: UUID | None = None
+
+            conn.execute(sql_event, (
+                str(event_id), ev["user_id"], ev["full_name"], ev["role"],
+                seen_at, ev["camera_id"], ev["confidence"], ev["snapshot_url"],
+            ))
+
+            should_sync = sync_enabled and not ev.get("local_only", False)
+            if should_sync:
+                outbox_id = uuid4()
+                payload = json.dumps({
+                    "event_id": str(event_id),
+                    "sammu_user_id": ev["sammu_user_id"],
+                    "user_id": ev["user_id"],
+                    "seen_at": seen_at,
+                    "camera_id": ev["camera_id"],
+                    "confidence": ev["confidence"],
+                    "snapshot_url": ev["snapshot_url"],
+                })
+                conn.execute(sql_outbox, (str(outbox_id), str(event_id), payload))
+
+            results.append((event_id, outbox_id))
+            logger.bind(event_id=str(event_id), user_id=ev["user_id"]).info(
+                "recognition event saved"
+            )
+        conn.commit()
+
+    return results
+
+
 def insert_recognition_event(
     user_id: int,
     sammu_user_id: int,
@@ -247,41 +317,24 @@ def insert_recognition_event(
     camera_id: int,
     confidence: float,
     snapshot_url: str | None,
-) -> tuple[UUID, UUID]:
-    """Returns (event_id, outbox_id)."""
-    event_id = uuid4()
+    local_only: bool = False,
+) -> tuple[UUID, UUID | None]:
+    """Single-event wrapper around insert_recognition_events_batch."""
     seen_at = datetime.now(timezone.utc).isoformat()
-    outbox_id = uuid4()
-
-    sql_event = """
-        INSERT INTO recognition_events
-            (id, user_id, full_name, role, seen_at, camera_id,
-             confidence, snapshot_url, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-    """
-    outbox_payload = json.dumps({
-        "event_id": str(event_id),
-        "sammu_user_id": sammu_user_id,
-        "user_id": user_id,
-        "seen_at": seen_at,
-        "camera_id": camera_id,
-        "confidence": confidence,
-        "snapshot_url": snapshot_url,
-    })
-    sql_outbox = """
-        INSERT INTO sync_outbox (id, event_id, payload, status, retry_count)
-        VALUES (?, ?, ?, 'pending', 0)
-    """
-    with _ai_db() as conn:
-        conn.execute(sql_event, (
-            str(event_id), user_id, full_name, role, seen_at,
-            camera_id, confidence, snapshot_url,
-        ))
-        conn.execute(sql_outbox, (str(outbox_id), str(event_id), outbox_payload))
-        conn.commit()
-
-    logger.bind(event_id=str(event_id), user_id=user_id).info("recognition event saved")
-    return event_id, outbox_id
+    results = insert_recognition_events_batch(
+        [{
+            "user_id": user_id,
+            "sammu_user_id": sammu_user_id,
+            "full_name": full_name,
+            "role": role,
+            "camera_id": camera_id,
+            "confidence": confidence,
+            "snapshot_url": snapshot_url,
+            "local_only": local_only,
+        }],
+        seen_at,
+    )
+    return results[0]
 
 
 def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) -> bool:
@@ -298,7 +351,7 @@ def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) 
 
 
 def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
-    sql = "UPDATE users SET embedding = ? WHERE id = ?"
+    sql = "UPDATE users SET embedding = ?, enrollment_status = 'complete' WHERE id = ?"
     with _ai_db() as conn:
         cur = conn.execute(sql, (embedding_bytes, user_id))
         conn.commit()
@@ -331,20 +384,16 @@ def mark_synced(outbox_ids: list[UUID]) -> int:
         return cur.rowcount
 
 
-# Exponential backoff schedule (seconds): retry_count → wait before next attempt
-_BACKOFF_SECS = [0, 5, 30, 300, 1800, 3600]
-
-
-def _backoff_seconds(retry_count: int) -> int:
-    idx = min(retry_count, len(_BACKOFF_SECS) - 1)
-    return _BACKOFF_SECS[idx]
-
-
 def mark_failed(outbox_ids: list[UUID], error: str) -> int:
+    """Mark outbox rows as failed with exponential backoff.
+
+    SAS-07: status never becomes 'failed' — stays 'pending' indefinitely so
+    events are not lost even when sammu.uz is down for hours.
+    Max interval capped at 1 hour.
+    """
     if not outbox_ids:
         return 0
     placeholders = ",".join("?" * len(outbox_ids))
-    # next_retry_at computed per-row based on new retry_count after increment
     sql = f"""
         UPDATE sync_outbox
         SET retry_count = retry_count + 1,
@@ -356,7 +405,7 @@ def mark_failed(outbox_ids: list[UUID], error: str) -> int:
                 WHEN retry_count + 1 = 4 THEN '1800'
                 ELSE '3600'
             END || ' seconds'),
-            status = CASE WHEN retry_count >= 5 THEN 'failed' ELSE 'pending' END
+            status = 'pending'
         WHERE id IN ({placeholders})
     """
     with _sync_db() as c:
@@ -368,8 +417,8 @@ def upsert_user(data: dict) -> None:
     sql = """
         INSERT OR REPLACE INTO users
             (id, sammu_user_id, full_name, role, group_id, department_id, faculty_id,
-             photo_url, email, phone, is_active, synced_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             photo_url, email, phone, is_active, synced_at, enrollment_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     """
     sammu_uid = data.get("sammu_user_id") or data["id"]
     with _sync_db() as c:

@@ -1,0 +1,10 @@
+[Unit]
+Description=Sammu Attendance — run snapshot cleanup weekly
+Requires=attendance-snapshot-cleanup.service
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

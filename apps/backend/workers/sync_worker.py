@@ -46,21 +46,18 @@ def _payload_to_form(payload: dict[str, Any]) -> dict[str, str]:
 
 
 def _ship_one(
-    client: httpx.Client, url: str, params: dict, form: dict
+    client: httpx.Client, url: str, params: dict, form: dict, idempotency_key: str = ""
 ) -> tuple[bool, str, int]:
+    # SAS-08: idempotency key for duplicate prevention
+    headers = {"X-Idempotency-Key": idempotency_key} if idempotency_key else {}
     try:
-        r = client.post(url, params=params, data=form)
+        r = client.post(url, params=params, data=form, headers=headers)
     except httpx.RequestError as exc:
         return False, f"network: {exc}", 0
-    if r.status_code >= 400:
-        return False, f"HTTP {r.status_code}: {r.text[:200]}", r.status_code
-    try:
-        body = r.json()
-    except ValueError:
-        return False, f"non-json: {r.text[:200]}", r.status_code
-    if not body.get("ok"):
-        return False, f"not-ok: {r.text[:200]}", r.status_code
-    return True, str(body.get("result", "")), r.status_code
+    # SAS-02: HTTP 2xx = success, no JSON body required
+    if r.status_code < 400:
+        return True, "", r.status_code
+    return False, f"HTTP {r.status_code}: {r.text[:200]}", r.status_code
 
 
 async def _ship_pending() -> dict:

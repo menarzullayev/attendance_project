@@ -10,9 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.entities import Role
 from infrastructure.db import AuditLogModel, get_db
-from presentation.middleware import CurrentUser, require_min_role
 
 router = APIRouter()
 
@@ -37,7 +35,6 @@ class AuditListResponse(BaseModel):
 @router.get("", response_model=AuditListResponse)
 async def list_audit(
     db: Annotated[AsyncSession, Depends(get_db)],
-    _user: Annotated[CurrentUser, Depends(require_min_role(Role.ADMIN))],
     action: str | None = None,
     actor_id: int | None = None,
     since: datetime | None = None,

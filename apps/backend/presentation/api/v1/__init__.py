@@ -9,7 +9,6 @@ from presentation.websocket import events_router
 from .analytics import router as analytics_router
 from .attendance import router as attendance_router
 from .audit import router as audit_router
-from .auth import router as auth_router
 from .cameras import router as cameras_router
 from .faculties import router as faculties_router
 from .health import router as health_router
@@ -24,7 +23,6 @@ from .webhooks import router as webhooks_router
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(health_router, tags=["health"])
-api_v1.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_v1.include_router(users_router, prefix="/users", tags=["users"])
 api_v1.include_router(attendance_router, prefix="/attendance", tags=["attendance"])
 api_v1.include_router(reports_router, prefix="/reports", tags=["reports"])

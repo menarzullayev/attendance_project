@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     AI_DEVICE: Literal["cpu", "cuda"] = "cpu"
     AI_PROVIDERS: str = "CPUExecutionProvider"
     AI_DETECTION_SIZE: int = 640
+    # SAS-12: face detection threshold (lower → more detections, more false positives)
+    # Reduce to 0.35-0.40 for low-light environments
+    AI_DETECTION_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
     AI_CONFIDENCE_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
     AI_DEDUPE_WINDOW_SECONDS: int = 10
 
@@ -101,8 +104,10 @@ class Settings(BaseSettings):
     # ─── Storage ───
     STORAGE_BACKEND: Literal["local", "minio", "s3"] = "local"
     STORAGE_LOCAL_PATH: Path = Path("/var/storage/attendance")
-    SNAPSHOT_RETENTION_DAYS: int = 30
-    LOG_RETENTION_DAYS: int = 90
+    # SAS-18: snapshot lifecycle controls
+    SAVE_SNAPSHOTS: bool = True
+    SNAPSHOT_RETENTION_DAYS: int = 7  # auto-delete after 7 days
+    LOG_RETENTION_DAYS: int = 30
 
     # ─── Security ───
     CORS_ALLOWED_ORIGINS: str = "http://localhost:8000"

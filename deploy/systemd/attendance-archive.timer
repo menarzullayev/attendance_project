@@ -1,0 +1,11 @@
+[Unit]
+Description=Sammu Attendance — run event archiver monthly
+Requires=attendance-archive.service
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=3600
+
+[Install]
+WantedBy=timers.target

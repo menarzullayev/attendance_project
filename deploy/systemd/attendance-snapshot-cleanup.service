@@ -1,0 +1,12 @@
+[Unit]
+Description=Sammu Attendance — snapshot cleanup (7-day retention)
+After=network.target
+
+[Service]
+Type=oneshot
+User=attendance
+WorkingDirectory=/opt/sammu/attendance_project
+ExecStart=/bin/bash -c 'find /var/storage/attendance/snapshots -name "*.jpg" -mtime +7 -delete && find /var/storage/attendance/snapshots -type d -empty -delete'
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=attendance-snapshot-cleanup
