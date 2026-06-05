@@ -64,10 +64,8 @@ coverage.xml
 logs/
 *.log
 
-# Secrets & env (local only — NEVER commit real secrets)
-.env
+# Secrets & env
 .env.*
-!.env.example
 *.secrets.env
 !config/secrets/example.secrets.env
 *.key

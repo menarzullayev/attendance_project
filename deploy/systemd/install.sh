@@ -53,20 +53,13 @@ ok "Kod $INSTALL_DIR ga ko'chirildi"
 # ─── 3. Config tekshirish ──────────────────────────────────────────────────────
 echo ""
 echo "▶ 3/7  Config tekshirilmoqda..."
-CONFIG_FILE="$INSTALL_DIR/config/prod.env"
+CONFIG_FILE="$INSTALL_DIR/.env"
 if [ ! -f "$CONFIG_FILE" ]; then
-    err "Config topilmadi: $CONFIG_FILE\n  Avval to'ldiring: config/prod.env"
-fi
-
-# Muhim qiymatlar bo'sh emasligini tekshir
-RTSP=$(grep -E "^CAMERA_1_SOURCE=" "$CONFIG_FILE" | cut -d= -f2- | tr -d '"')
-if [ -z "$RTSP" ] || echo "$RTSP" | grep -qE "CHANGE_ME|example|10\.0\.0\."; then
-    warn "CAMERA_1_SOURCE hali to'ldirilmagan ($CONFIG_FILE)"
-    warn "O'rnatishdan keyin to'ldiring va: systemctl restart attendance-api"
+    err ".env topilmadi: $CONFIG_FILE"
 fi
 chmod 600 "$CONFIG_FILE"
 chown "$APP_USER:$APP_USER" "$CONFIG_FILE"
-ok "Config tayyor"
+ok "Config tayyor (.env)"
 
 # ─── 4. uv tekshirish / o'rnatish ─────────────────────────────────────────────
 echo ""
@@ -115,12 +108,9 @@ fi
 echo ""
 echo "▶ 5/7  Ma'lumotlar bazasi migratsiyasi..."
 sudo -u "$APP_USER" bash -c "
-    set -a
-    [ -f '$CONFIG_FILE' ] && source '$CONFIG_FILE'
-    set +a
-    export ENVIRONMENT=production
+    set -a; source '$INSTALL_DIR/.env'; set +a
     export PYTHONPATH='$INSTALL_DIR'
-    mkdir -p '$INSTALL_DIR/data' '$INSTALL_DIR/apps/backend/data'
+    mkdir -p '$INSTALL_DIR/data'
     cd '$INSTALL_DIR'
     '$VENV/bin/python' -m alembic -c apps/backend/alembic.ini upgrade head 2>&1
 " || warn "Migratsiya muammo — logni tekshiring: journalctl -u attendance-api"

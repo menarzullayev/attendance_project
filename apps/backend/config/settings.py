@@ -1,6 +1,6 @@
 """Application settings via pydantic-settings.
 
-Loads from config/base.env + config/<environment>.env + secrets.
+Loads from .env at project root.
 """
 
 from __future__ import annotations
@@ -13,27 +13,13 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-CONFIG_DIR = PROJECT_ROOT / "config"
-
-
-def _env_files() -> list[Path]:
-    """Build env file load order: base → <env> → secrets."""
-    import os
-
-    env = os.getenv("ENVIRONMENT", "development")
-    files = [
-        CONFIG_DIR / "base.env",
-        CONFIG_DIR / f"{env}.env",
-        CONFIG_DIR / "secrets" / f"{env}.secrets.env",
-    ]
-    return [f for f in files if f.exists()]
 
 
 class Settings(BaseSettings):
     """Strongly-typed application settings."""
 
     model_config = SettingsConfigDict(
-        env_file=_env_files(),
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
