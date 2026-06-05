@@ -103,12 +103,12 @@ tests/fixtures/sample_streams/*.avi
 !tests/fixtures/sample_streams/.gitkeep
 
 # Test data (real photos — privacy + size)
-test_data/workers/
-test_data/result/
-test_data/benchmark/
-test_data/test_images/
-test_data/test_results/
-test_data/real_eval/
-test_data/recognition_results/
-test_data/r2/
-test_data/model.onnx
+test_data/
+
+# SQLite DB files
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Env secrets
+.env
