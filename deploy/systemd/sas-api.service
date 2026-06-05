@@ -1,10 +1,8 @@
 [Unit]
-Description=SAS FastAPI Backend
-Documentation=https://github.com/menarzullayev/attendance_project
+Description=SAS — Sammu Attendance System (API + AI + Camera + Sync)
 After=network-online.target docker.service
 Wants=network-online.target
-# PostgreSQL + Redis run as Docker containers (not systemd units); the app
-# retries on failure until they are reachable (see Restart=on-failure).
+# PostgreSQL + Redis run as Docker containers; app retries on failure.
 
 [Service]
 Type=simple
@@ -14,10 +12,10 @@ WorkingDirectory=/opt/sas/apps/backend
 EnvironmentFile=/opt/sas/.env
 Environment="LOG_DIR=/var/log/sas"
 Environment="PYTHONPATH=/opt/sas/apps/backend"
-ExecStart=/opt/sas/.venv/bin/uvicorn main:app \
+ExecStart=/opt/sas/apps/backend/.venv/bin/uvicorn main:app \
     --host 127.0.0.1 \
     --port 8000 \
-    --workers 4 \
+    --workers 1 \
     --proxy-headers \
     --forwarded-allow-ips '*'
 ExecReload=/bin/kill -HUP $MAINPID

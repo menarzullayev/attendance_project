@@ -94,10 +94,18 @@ class Settings(BaseSettings):
     #   arcface_r100  — ResNet-100   (~250MB),  rank-1 100%,    29.2ms — max margin
     RECOGNITION_MODEL: Literal["arcface_mbf", "arcface_r50", "arcface_r100"] = "arcface_r50"
 
-    # ─── Camera ───
-    CAMERA_MODE: Literal["rtsp", "video_file", "image_directory"] = "video_file"
-    CAMERA_SOURCE: str = "tests/fixtures/sample_streams/main_gate.mp4"
-    CAMERA_LOOP: bool = True
+    # ─── Camera (2-camera support) ───
+    # Camera 1 — main entrance (kirish)
+    CAMERA_1_MODE: Literal["rtsp", "video_file"] = "video_file"
+    CAMERA_1_SOURCE: str = "tests/fixtures/sample_streams/main_gate.mp4"
+    CAMERA_1_ID: int = 1
+    # Camera 2 — exit (chiqish); disabled by default
+    CAMERA_2_ENABLED: bool = False
+    CAMERA_2_MODE: Literal["rtsp", "video_file"] = "rtsp"
+    CAMERA_2_SOURCE: str = ""
+    CAMERA_2_ID: int = 2
+    # Shared
+    TARGET_FPS: float = 5.0
     CAMERA_RTSP_TIMEOUT: int = 10
 
     # ─── Yii2 Integration ───
@@ -111,6 +119,7 @@ class Settings(BaseSettings):
     SYNC_BATCH_SIZE: int = 100
     SYNC_INTERVAL_SECONDS: int = 60
     SYNC_MAX_RETRY: int = 6
+    SYNC_DEFAULT_VISIT_TYPE: int = 1
 
     # ─── Storage ───
     STORAGE_BACKEND: Literal["local", "minio", "s3"] = "local"
@@ -119,7 +128,7 @@ class Settings(BaseSettings):
     LOG_RETENTION_DAYS: int = 90
 
     # ─── Security ───
-    CORS_ALLOWED_ORIGINS: str = "http://localhost:3000"
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:8000"
     RATE_LIMIT_PER_MINUTE: int = 100
     SESSION_COOKIE_SECURE: bool = False
     SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
