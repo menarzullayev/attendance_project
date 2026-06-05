@@ -81,7 +81,7 @@ class Settings(BaseSettings):
     CAMERA_2_SOURCE: str = ""
     CAMERA_2_ID: int = 2
     # Shared
-    TARGET_FPS: float = 5.0
+    TARGET_FPS: float = 15.0
     CAMERA_RTSP_TIMEOUT: int = 10
 
     # ─── Yii2 Integration ───
