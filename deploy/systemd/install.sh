@@ -88,10 +88,6 @@ sudo -u "$SAS_USER" bash -c "uv pip install --python '$INSTALL_DIR/.venv/bin/pyt
     nvidia-cublas-cu12==12.4.5.8 nvidia-cudnn-cu12==9.1.0.70" || \
     echo "  ⚠ GPU paketlari o'rnatilmadi (CPU rejimida ishlaydi)"
 
-echo "▶ Installing Node dependencies + build frontend"
-sudo -u "$SAS_USER" bash -c "pnpm install --frozen-lockfile"
-sudo -u "$SAS_USER" bash -c "pnpm --filter @sas/frontend build"
-
 # 4. Database migrations (load $INSTALL_DIR/.env so alembic uses the same DB as the services)
 echo "▶ Running migrations"
 sudo -u "$SAS_USER" bash -c "set -a; . '$INSTALL_DIR/.env'; set +a; cd $INSTALL_DIR/apps/backend && uv run alembic upgrade head"
@@ -102,7 +98,7 @@ cp deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
 
 # 6. Enable & start services
-for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat sas-frontend; do
+for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat; do
     systemctl enable "$svc"
     systemctl restart "$svc"
 done
@@ -111,7 +107,7 @@ done
 sleep 5
 echo ""
 echo "▶ Service status:"
-for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat sas-frontend; do
+for svc in sas-api sas-worker-ai sas-grabber sas-worker-sync sas-beat; do
     status=$(systemctl is-active "$svc" || true)
     echo "  $svc: $status"
 done
@@ -155,4 +151,4 @@ echo "✓ Installation complete. Next steps:"
 echo "  - Configure Nginx: cp deploy/nginx/sas.conf /etc/nginx/conf.d/ && nginx -s reload"
 echo "  - Obtain TLS: certbot --nginx -d sas.sammu.uz"
 echo "  - Logs: journalctl -fu sas-api"
-echo "  - App: 'SAS — Sammu Attendance' ikonkasini bosing (yoki $INSTALL_DIR/scripts/sas_launch.sh)"
+echo "  - API: http://localhost:8000"

@@ -12,9 +12,9 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-URL="${SAS_DASHBOARD_URL:-http://localhost:3000}"
+URL="${SAS_DASHBOARD_URL:-http://localhost:8000/api/v1/docs}"
 HEALTH="${SAS_HEALTH_URL:-http://localhost:8000/api/v1/health}"
-SERVICES="sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend"
+SERVICES="sas-api sas-worker-ai sas-worker-sync sas-beat sas-grabber"
 
 open_dashboard() { xdg-open "$URL" >/dev/null 2>&1 & }
 

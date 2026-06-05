@@ -12,8 +12,6 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.12"
-  NODE_VERSION: "20"
-  PNPM_VERSION: "9.15.0"
 
 jobs:
   # ─── Python static checks ─────────────────────────────────
@@ -106,48 +104,6 @@ jobs:
           cd apps/backend
           PYTHONPATH=. ../../.venv/bin/pytest tests/unit -v --tb=short
 
-  lint-frontend:
-    name: Lint TypeScript (eslint)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" lint
-
-  typecheck-frontend:
-    name: TypeScript (tsc)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" typecheck
-
-  test-frontend:
-    name: Frontend tests (vitest)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter "@sas/frontend" test
-
   security-trivy:
     name: Trivy filesystem scan
     runs-on: ubuntu-24.04
@@ -168,9 +124,6 @@ jobs:
       - typecheck-python
       - security-python
       - test-backend
-      - lint-frontend
-      - typecheck-frontend
-      - test-frontend
       - security-trivy
     runs-on: ubuntu-24.04
     steps:
