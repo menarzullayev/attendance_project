@@ -215,7 +215,7 @@ def _process_frame(
         ann = {"x": det.bbox.x, "y": det.bbox.y, "w": det.bbox.w, "h": det.bbox.h}
 
         # Attempt recognition on every unrecognized track with a valid embedding
-        if not track.recognized and det.embedding is not None:
+        if det.embedding is not None:
             matches = search_face(
                 det.embedding.tobytes(),
                 threshold=settings.AI_CONFIDENCE_THRESHOLD,
@@ -223,17 +223,20 @@ def _process_frame(
             )
             if matches:
                 m = matches[0]
-                track.user_id = int(m["user_id"])
-                track.sammu_user_id = int(m["sammu_user_id"])
-                track.full_name = str(m["full_name"])
-                track.role = str(m["role"])
-                track.confidence = float(m["similarity"])
-                track.recognized = True
-                # Save snapshot at moment of recognition (face clearly visible)
-                track.snapshot_url = _save_snapshot(frame, track.user_id, camera_id)
-                logger.bind(
-                    tid=track.tid, user_id=track.user_id, conf=f"{track.confidence:.2f}"
-                ).debug("track recognized")
+                sim = float(m["similarity"])
+                if not track.recognized:
+                    track.user_id = int(m["user_id"])
+                    track.sammu_user_id = int(m["sammu_user_id"])
+                    track.full_name = str(m["full_name"])
+                    track.role = str(m["role"])
+                    track.recognized = True
+                    track.snapshot_url = _save_snapshot(frame, track.user_id, camera_id)
+                if sim > track.confidence:
+                    # Keep the best (maximum) similarity across all frames
+                    track.confidence = sim
+                    logger.bind(
+                        tid=track.tid, user_id=track.user_id, conf=f"{sim:.2f}"
+                    ).debug("track confidence updated")
 
         if track.recognized:
             label = f"{track.full_name}  {track.confidence:.0%}"
