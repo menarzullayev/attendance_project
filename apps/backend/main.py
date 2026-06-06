@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         env=settings.ENVIRONMENT,
     ).info("application starting")
 
+    from infrastructure.migrate import run_migrations
+
+    run_migrations()
+
     # Shared shutdown signal and frame queue
     shutdown = asyncio.Event()
     frame_queue: asyncio.Queue = asyncio.Queue(maxsize=50)

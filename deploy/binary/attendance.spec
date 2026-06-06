@@ -1,64 +1,79 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec — Sammu Attendance System (--onefile)
-# Build: cd apps/backend && pyinstaller ../../deploy/binary/attendance.spec
+# Build: make binary
 
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_all, collect_submodules
+
 BACKEND = Path(SPECPATH).parent.parent / "apps" / "backend"
+
+# Bundle heavy runtime dependencies explicitly
+_datas: list = [
+    (str(BACKEND / "alembic"), "alembic"),
+    (str(BACKEND / "alembic.ini"), "."),
+]
+_binaries: list = []
+_hiddenimports: list = [
+    "main",
+    "config.settings",
+    "infrastructure.migrate",
+    "workers.camera",
+    "workers.ai_worker",
+    "workers.sync_worker",
+    "workers.enrollment_worker",
+    "pipeline.detector_registry",
+    "pipeline.recognition_registry",
+    "pipeline.face_pipeline",
+]
+
+for _pkg in (
+    "uvicorn",
+    "fastapi",
+    "starlette",
+    "sqlalchemy",
+    "alembic",
+    "pydantic",
+    "pydantic_settings",
+    "aiosqlite",
+    "loguru",
+    "httpx",
+    "numpy",
+    "cv2",
+    "onnxruntime",
+    "insightface",
+    "slowapi",
+    "jose",
+    "cryptography",
+    "bcrypt",
+    "prometheus_client",
+):
+    _tmp = collect_all(_pkg)
+    _datas += _tmp[0]
+    _binaries += _tmp[1]
+    _hiddenimports += _tmp[2]
+
+_hiddenimports += collect_submodules("domain")
+_hiddenimports += collect_submodules("use_cases")
+_hiddenimports += collect_submodules("infrastructure")
+_hiddenimports += collect_submodules("presentation")
+_hiddenimports += collect_submodules("workers")
+_hiddenimports += collect_submodules("pipeline")
+_hiddenimports += collect_submodules("adapters")
 
 a = Analysis(
     [str(BACKEND / "run_server.py")],
-    pathex=[str(BACKEND)],
-    binaries=[],
-    datas=[
-        (str(BACKEND / "alembic"),     "alembic"),
-        (str(BACKEND / "alembic.ini"), "."),
-    ],
-    hiddenimports=[
-        "uvicorn.logging",
-        "uvicorn.loops",
-        "uvicorn.loops.auto",
-        "uvicorn.protocols",
-        "uvicorn.protocols.http",
-        "uvicorn.protocols.http.auto",
-        "uvicorn.protocols.websockets",
-        "uvicorn.protocols.websockets.auto",
-        "uvicorn.lifespan",
-        "uvicorn.lifespan.on",
-        "aiosqlite",
-        "sqlite3",
-        "sqlalchemy.dialects.sqlite",
-        "sqlalchemy.dialects.sqlite.aiosqlite",
-        "alembic.runtime.migration",
-        "alembic.operations.ops",
-        "pydantic.networks",
-        "pydantic_settings",
-        "jose",
-        "jose.jwt",
-        "cryptography",
-        "casbin",
-        "slowapi",
-        "loguru",
-        "numpy",
-        "cv2",
-        "insightface",
-        "onnxruntime",
-        "main",
-        "config.settings",
-        "domain",
-        "use_cases",
-        "infrastructure",
-        "presentation",
-        "workers",
-        "pipeline",
-    ],
+    pathex=[str(BACKEND), str(BACKEND.parent.parent)],
+    binaries=_binaries,
+    datas=_datas,
+    hiddenimports=_hiddenimports,
     hookspath=[],
     runtime_hooks=[],
     excludes=[
         "tkinter", "matplotlib", "IPython", "jupyter",
-        # weasyprint requires GTK/GObject (gi) which PyInstaller can't bundle easily
         "weasyprint", "gi", "cairo", "pango", "pangocairo",
         "cairocffi", "cssselect2", "tinycss2", "fonttools",
+        "testcontainers", "pytest",
     ],
     noarchive=False,
 )

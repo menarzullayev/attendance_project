@@ -1,48 +1,41 @@
-"""Yii2 user mapping tests."""
+"""Yii2 batch-profile-photos user mapping tests."""
 
 from __future__ import annotations
 
 from infrastructure.yii2 import Yii2HttpClient
 
 
-def test_user_mapper_handles_minimal_payload() -> None:
+def test_user_mapper_handles_minimal_batch_payload() -> None:
     client = Yii2HttpClient()
-    user = client._user_from_dict(
+    user = client._user_from_batch(
         {
-            "id": 123,
+            "user_id": 123,
             "full_name": "Test User",
-            "role": "student",
         }
     )
     assert user.id == 123
     assert user.full_name == "Test User"
-    assert user.role.value == "student"
+    assert user.role.value == "teacher"
     assert user.is_active is True
     assert user.photo_url is None
 
 
-def test_user_mapper_full_payload() -> None:
+def test_user_mapper_full_batch_payload() -> None:
     client = Yii2HttpClient()
-    user = client._user_from_dict(
+    user = client._user_from_batch(
         {
-            "id": 42,
+            "user_id": 42,
             "full_name": "Aliyev Akmal",
-            "role": "teacher",
-            "group_id": 101,
-            "department_id": 5,
-            "faculty_id": 1,
             "photo_url": "https://example.com/photo.jpg",
-            "email": "akmal@sammu.uz",
-            "phone": "+998901234567",
-            "is_active": False,
         }
     )
     assert user.id == 42
+    assert user.full_name == "Aliyev Akmal"
     assert user.role.value == "teacher"
-    assert user.group_id == 101
-    assert user.department_id == 5
-    assert user.faculty_id == 1
+    assert user.group_id is None
+    assert user.department_id is None
+    assert user.faculty_id is None
     assert user.photo_url == "https://example.com/photo.jpg"
-    assert user.email == "akmal@sammu.uz"
-    assert user.phone == "+998901234567"
-    assert user.is_active is False
+    assert user.email is None
+    assert user.phone is None
+    assert user.is_active is True

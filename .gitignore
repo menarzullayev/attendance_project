@@ -112,3 +112,4 @@ test_data/
 
 # Env secrets
 .env
+config/university.env

@@ -3,24 +3,33 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 
 def _setup_paths() -> None:
+    """Ensure ATTENDANCE_HOME/cwd and sys.path for frozen and dev runs."""
     if getattr(sys, "frozen", False):
-        # Running as compiled binary — set working dir to binary location
-        base = os.path.dirname(sys.executable)
-        os.chdir(base)
-        # Alembic versions dir needs to be in the module search path
-        if base not in sys.path:
-            sys.path.insert(0, base)
+        home = Path(os.environ.get("ATTENDANCE_HOME", Path.cwd())).resolve()
+        os.environ.setdefault("ATTENDANCE_HOME", str(home))
+        os.chdir(home)
+        meipass = getattr(sys, "_MEIPASS", "")
+        if meipass and meipass not in sys.path:
+            sys.path.insert(0, meipass)
+    else:
+        backend = Path(__file__).resolve().parent
+        root = backend.parent.parent
+        os.environ.setdefault("ATTENDANCE_HOME", str(root))
+        if str(backend) not in sys.path:
+            sys.path.insert(0, str(backend))
 
+
+_setup_paths()
+
+# Eager imports — PyInstaller must see the full dependency tree at analysis time
+import uvicorn  # noqa: E402
+from main import app  # noqa: E402
 
 if __name__ == "__main__":
-    _setup_paths()
-
-    import uvicorn
-    from main import app  # noqa: PLC0415
-
-    host = os.getenv("BIND_HOST", "127.0.0.1")
+    host = os.getenv("BIND_HOST", "0.0.0.0")
     port = int(os.getenv("BIND_PORT", "8000"))
     uvicorn.run(app, host=host, port=port, workers=1, log_level="info")

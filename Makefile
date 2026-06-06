@@ -132,19 +132,23 @@ deb: ## Build .deb package: dist/sas_VERSION_amd64.deb
 	echo "✓ dist/$${PKG}.deb tayyor" && \
 	ls -lh "dist/$${PKG}.deb"
 
-binary: ## Build standalone binary: dist/attendance-server/ (PyInstaller --onedir)
-	@command -v pyinstaller >/dev/null 2>&1 || \
-	    { echo "Installing PyInstaller..."; pip install pyinstaller --quiet; }
-	@echo "Building binary (this takes ~2 min)..."
+binary: ## Build standalone binary: dist/binary/attendance-server (PyInstaller onefile)
+	@uv sync --all-packages --group dev --quiet
+	@echo "Building binary (this takes ~3-8 min)..."
 	@cd apps/backend && \
-	    PYTHONPATH=. pyinstaller ../../deploy/binary/attendance.spec \
+	    PYTHONPATH=. ../../.venv/bin/pyinstaller ../../deploy/binary/attendance.spec \
 	    --distpath ../../dist/binary \
 	    --workpath ../../dist/binary_build \
 	    --noconfirm
+	@chmod +x dist/binary/attendance-server 2>/dev/null || true
+	@ln -sf dist/binary/attendance-server attendance-server 2>/dev/null || true
 	@echo ""
-	@echo "✓ Binary ready: dist/binary/attendance-server/"
-	@echo "  Run: dist/binary/attendance-server/attendance-server"
-	@ls -lh dist/binary/attendance-server/attendance-server 2>/dev/null || true
+	@echo "✓ Binary ready: dist/binary/attendance-server"
+	@echo "  Run: ./attendance   (wrapper)  or  dist/binary/attendance-server"
+	@ls -lh dist/binary/attendance-server 2>/dev/null || true
+
+package: ## University delivery tarball (requires config/university.env + binary)
+	@bash scripts/package_delivery.sh
 
 zip: ## Package for university delivery: dist/attendance-YYYY-MM-DD.zip
 	@VERSION=$$(date +%Y-%m-%d) && \

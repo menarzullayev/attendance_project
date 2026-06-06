@@ -5,7 +5,7 @@ SAS-15: track face embedding generation status per user.
 'complete' = ArcFace embedding generated and stored.
 
 Revision ID: 20260606_0002
-Revises: 20260520_0001
+Revises: 0001_initial_schema
 Create Date: 2026-06-06
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "20260606_0002"
-down_revision = "20260520_0001"
+down_revision = "0001_initial_schema"
 branch_labels = None
 depends_on = None
 

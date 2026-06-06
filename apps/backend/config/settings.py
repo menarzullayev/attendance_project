@@ -5,6 +5,8 @@ Loads from .env at project root.
 
 from __future__ import annotations
 
+import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,7 +14,17 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+def _resolve_project_root() -> Path:
+    """Project root for .env loading (dev tree, PyInstaller binary, or ATTENDANCE_HOME)."""
+    if home := os.environ.get("ATTENDANCE_HOME"):
+        return Path(home).resolve()
+    if getattr(sys, "frozen", False):
+        return Path.cwd().resolve()
+    return Path(__file__).resolve().parents[3]
+
+
+PROJECT_ROOT = _resolve_project_root()
 
 
 class Settings(BaseSettings):
