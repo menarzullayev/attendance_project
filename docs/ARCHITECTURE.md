@@ -74,9 +74,9 @@ No Celery. No Redis. No Django Admin. No Next.js.
 │               ┌──────────────────┼────────────────┐                   │
 │               ▼                  ▼                 ▼                   │
 │  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐   │
-│  │  PostgreSQL 16   │  │  InsightFace      │  │  Local FS        │   │
-│  │  + pgvector      │  │  + ONNX CUDA      │  │  /var/storage/   │   │
-│  │  :5432           │  │  (GPU thread)     │  │  snapshots/      │   │
+│  │  SQLite          │  │  InsightFace      │  │  Local FS        │   │
+│  │  data/attendance │  │  + ONNX CUDA      │  │  /var/storage/   │   │
+│  │  .db (aiosqlite) │  │  (GPU thread)     │  │  snapshots/      │   │
 │  └──────────────────┘  └──────────────────┘  └──────────────────┘   │
 │                                                                        │
 │  ┌──────────────────────────────────────────────────────────────┐    │
@@ -150,7 +150,7 @@ No Celery. No Redis. No Django Admin. No Next.js.
 │                    INFRASTRUCTURE LAYER                            │
 │  ┌────────────────────────────────────────────────────────────┐ │
 │  │  Concrete implementations:                                 │ │
-│  │  - ai_db.py (SQLite/PG direct queries)                     │ │
+│  │  - ai_db.py (SQLite direct queries, aiosqlite)             │ │
 │  │  - FaissVectorStore (in-process FAISS index)               │ │
 │  │  - InsightFace pipeline (ONNX CUDA)                        │ │
 │  │  - Yii2HttpClient (httpx sync)                             │ │
@@ -333,7 +333,6 @@ Boshqa jadvallar:
 │   - 32GB RAM, 1TB NVMe                            │
 │                                                    │
 │   systemd services:                                │
-│    ├─ postgresql.service                          │
 │    ├─ nginx.service                                │
 │    ├─ attendance-api.service    (FastAPI + workers)│
 │    ├─ prometheus.service                           │
@@ -384,7 +383,7 @@ Logs:   /var/log/attendance/
 │  - Input validation (Pydantic)                            │
 ├────────────────────────────────────────────────────────┤
 │ LAYER 4: Data                                              │
-│  - Encrypted PostgreSQL volume (LUKS)                    │
+│  - Encrypted SQLite volume (LUKS on /var/storage)        │
 │  - AES-256-GCM face embeddings                           │
 │  - PII anonymized in logs                                 │
 ├────────────────────────────────────────────────────────┤
@@ -469,7 +468,7 @@ Logs:
 |---------|---------|-----------|----------|
 | Kamera disconnect | RTSP timeout | Health check | systemd restart + Telegram alert |
 | GPU OOM | CUDA error | Loguru ERROR | Worker auto-restart, fallback CPU |
-| PostgreSQL down | DB connection refused | Health check fails | systemd restart, alert |
+| SQLite corrupted | DB error | Health check fails | restore from backup |
 | sammu.uz API down | Sync 5xx | Outbound metrics | Outbox accumulates, exp backoff |
 | Disk full | Write errors | Prometheus disk_used | Auto-cleanup + alert |
 | OOM kernel | Service killed | journalctl | systemd auto-restart |
@@ -483,7 +482,7 @@ Logs:
 - 1-2 kamera × 30 FPS × 8 soat = 864,000 frame/day per cam
 - ~500 unique recognitions/day (1-smena talabalari)
 - ~50 snapshot/day × 200KB = 10MB/day → 300MB/oy
-- PostgreSQL DB: ~1GB/oy oshish
+- SQLite DB: ~200MB/oy oshish
 - RAM: 4-8GB (PG + FastAPI + GPU model)
 
 ### Phase B (5 kamera)
@@ -508,7 +507,7 @@ Logs:
 | Face detection (RetinaFace) | < 10ms | ONNX CUDA |
 | Face embedding (ArcFace) | < 10ms | ONNX CUDA |
 | FAISS cosine search (10K vectors) | < 2ms | in-process |
-| API endpoint /today | < 200ms (p95) | SQLite/PG |
+| API endpoint /today | < 200ms (p95) | SQLite |
 | WebSocket broadcast | < 50ms | in-process event_bus |
 | Outbound sync batch | < 2s | HTTPS |
 

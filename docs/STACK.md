@@ -78,8 +78,7 @@
 ### 2.1 Database
 | Component | Version |
 |-----------|---------|
-| PostgreSQL | **16.6** (prod) |
-| SQLite | 3.x (dev/staging, bundled) |
+| SQLite | 3.x (bundled, all environments) |
 
 ### 2.2 Reverse Proxy
 | Component | Version |
@@ -99,7 +98,6 @@
 | Prometheus | **3.0** |
 | Grafana | **11.4** |
 | node_exporter | 1.8 |
-| postgres_exporter | 0.16 |
 
 ### 2.5 CI/CD
 | Component | Version |
@@ -138,7 +136,9 @@ Yangi paket qo'shilsa → ADR yozilishi shart (`docs/ADR/NNN-add-<pkg>.md`).
 - ❌ Django / DRF (removed — no admin UI needed)
 - ❌ Next.js frontend (removed — API-only for pilot)
 - ❌ flower (no Celery)
-- ❌ pgvector (FAISS used instead for edge deployment)
+- ❌ pgvector (FAISS used instead, in-process)
+- ❌ PostgreSQL (SQLite sufficient for 2-10K users, no network overhead)
+- ❌ asyncpg (no PostgreSQL = no asyncpg needed)
 
 ---
 

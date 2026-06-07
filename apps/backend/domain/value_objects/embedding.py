@@ -46,5 +46,5 @@ class Embedding:
         return cls(vector=np.frombuffer(data, dtype=np.float32))
 
     def to_list(self) -> list[float]:
-        """Serialize to list (for pgvector / JSON)."""
+        """Serialize to list (for JSON)."""
         return self.vector.tolist()

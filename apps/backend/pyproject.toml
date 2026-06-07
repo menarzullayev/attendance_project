@@ -11,7 +11,6 @@ dependencies = [
     "sqlalchemy==2.0.36",
     "alembic==1.14.0",
     "aiosqlite==0.20.0",
-    "asyncpg==0.30.0",
     "loguru==0.7.3",
     "slowapi==0.1.9",
     "httpx[http2]==0.28.1",
