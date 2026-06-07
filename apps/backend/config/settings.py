@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     API_PREFIX: str = "/api/v1"
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     DEBUG: bool = False
-    # kirish | chiqish | single — log va metrics'da instance ajratish uchun
+    # in | out | single — log va metrics'da instance ajratish uchun
     INSTANCE_NAME: str = "single"
 
     # ─── Logging ───

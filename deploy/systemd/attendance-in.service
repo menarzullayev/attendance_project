@@ -1,0 +1,37 @@
+[Unit]
+Description=Sammu Attendance — IN (Entrance) Instance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=attendance
+Group=attendance
+WorkingDirectory=/opt/attendance-in
+EnvironmentFile=/opt/attendance-in/.env
+Environment="PYTHONPATH=/opt/attendance-in"
+Environment="ATTENDANCE_HOME=/opt/attendance-in"
+Environment="LOG_DIR=/var/log/attendance-in"
+Environment="LD_LIBRARY_PATH=/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/opt/attendance-in/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib"
+ExecStart=/opt/attendance-in/apps/backend/.venv/bin/python -m uvicorn apps.backend.main:app \
+    --host 127.0.0.1 \
+    --port 8080 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips '*'
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+KillMode=mixed
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/attendance-in /var/storage/attendance-in /opt/attendance-in/data
+
+[Install]
+WantedBy=multi-user.target
