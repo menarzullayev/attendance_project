@@ -1,5 +1,0 @@
-# Development Docker Compose
-# SQLite is used — no PostgreSQL or Redis services needed.
-# Run: docker compose -f deploy/docker/docker-compose.yml up -d
-
-services: {}

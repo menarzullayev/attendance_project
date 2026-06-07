@@ -17,12 +17,11 @@ from typing import Any
 import httpx
 from loguru import logger
 
-from adapters.yii2 import IYii2Client
 from config.settings import get_settings
 from domain.entities import Role, User
 
 
-class Yii2HttpClient(IYii2Client):
+class Yii2HttpClient:
     """Async HTTP client for sammu.uz Yii2 API.
 
     Auth is passed as ?token= query param per sammu.uz API design.

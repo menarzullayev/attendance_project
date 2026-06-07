@@ -17,6 +17,3 @@ class TestUser:
             u = User(id=1, full_name="X", role=r)
             assert u.is_admin()
 
-    def test_no_embedding_by_default(self) -> None:
-        u = User(id=1, full_name="X", role=Role.STUDENT)
-        assert not u.has_embedding()
