@@ -3,8 +3,6 @@
 Runs GPU/CPU inference in a dedicated ThreadPoolExecutor (blocking ops),
 then publishes recognition events to the in-process event bus.
 
-Sync worker is embedded here so ai_worker and sync_worker live and die together.
-
 Tracking flow (BYTETrack + Kalman):
   detect → Kalman predict → IoU match → recognize on each frame
   POST to sammu.uz when track expires (absent > max_lost frames).
@@ -18,17 +16,16 @@ import threading
 import time as _time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from functools import cache
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import cv2
-import httpx
 import numpy as np
 from loguru import logger
 
 from config.settings import get_settings
+from infrastructure.metrics import recognition_latency, recognition_total
 from infrastructure.ai_db import (
     exists_recent_event,
     insert_recognition_events_batch,
@@ -42,7 +39,6 @@ from pipeline.bytetrack import BYTETracker, STrack
 from workers.event_bus import publish
 from workers.frame_store import push_frame
 from workers.heartbeat import record_ai_heartbeat
-from workers.sync_worker import sync_worker_loop
 
 # ── Enrollment pause gate ──────────────────────────────────────────────────────
 # Set by enrollment API before bulk import; cleared after. ai_worker skips
@@ -85,13 +81,21 @@ def _get_tracker(camera_id: int) -> BYTETracker:
     return _trackers[camera_id]
 
 
-# ── Pipeline singleton ─────────────────────────────────────────────────────────
+# ── Pipeline singleton (thread-safe — ai_worker + enrollment share one GPU load) ─
 
-@cache
+_pipeline_lock = threading.Lock()
+_pipeline_instance: FacePipeline | None = None
+
+
 def _get_pipeline() -> FacePipeline:
-    pipeline = FacePipeline()
-    pipeline.warmup()
-    return pipeline
+    global _pipeline_instance
+    if _pipeline_instance is None:
+        with _pipeline_lock:
+            if _pipeline_instance is None:
+                pipeline = FacePipeline()
+                pipeline.warmup()
+                _pipeline_instance = pipeline
+    return _pipeline_instance
 
 
 # ── Drawing ────────────────────────────────────────────────────────────────────
@@ -120,12 +124,12 @@ def _save_snapshot(frame: np.ndarray, user_id: int, camera_id: int) -> str | Non
     try:
         storage_root = Path(settings.STORAGE_LOCAL_PATH).resolve()
         now = datetime.now(timezone.utc)
-        sub = (storage_root / "snapshots" / f"{now:%Y-%m-%d}" / f"cam-{camera_id}").resolve()
+        sub = (storage_root / f"{now:%Y-%m-%d}" / f"cam-{camera_id}").resolve()
         # Guard against path traversal (camera_id is int but be explicit)
         assert sub.is_relative_to(storage_root), f"snapshot path outside storage: {sub}"
         sub.mkdir(parents=True, exist_ok=True)
 
-        # Enforce 10 000-snapshot cap
+        _enforce_snapshot_retention(storage_root, settings.SNAPSHOT_RETENTION_DAYS)
         _enforce_snapshot_cap(storage_root, cap=10_000)
 
         filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"
@@ -136,12 +140,33 @@ def _save_snapshot(frame: np.ndarray, user_id: int, camera_id: int) -> str | Non
         return None
 
 
+_last_retention_purge: float = 0.0
+_RETENTION_PURGE_INTERVAL_S = 300.0
+
+
+def _enforce_snapshot_retention(storage_root: Path, retention_days: int) -> None:
+    """Delete snapshots older than retention_days (throttled to every 5 min)."""
+    global _last_retention_purge
+    if retention_days <= 0 or not storage_root.exists():
+        return
+    now = _time.monotonic()
+    if now - _last_retention_purge < _RETENTION_PURGE_INTERVAL_S:
+        return
+    _last_retention_purge = now
+    cutoff = _time.time() - retention_days * 86400
+    for path in storage_root.rglob("*.jpg"):
+        try:
+            if path.stat().st_mtime < cutoff:
+                path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def _enforce_snapshot_cap(storage_root: Path, cap: int) -> None:
     """Delete oldest snapshots when total exceeds cap."""
-    snap_dir = storage_root / "snapshots"
-    if not snap_dir.exists():
+    if not storage_root.exists():
         return
-    files = sorted(snap_dir.rglob("*.jpg"), key=lambda p: p.stat().st_mtime)
+    files = sorted(storage_root.rglob("*.jpg"), key=lambda p: p.stat().st_mtime)
     if len(files) > cap:
         for f in files[: len(files) - cap]:
             try:
@@ -183,12 +208,16 @@ def _process_frame(
     camera_id: int, frame: np.ndarray
 ) -> tuple[list[dict[str, Any]], np.ndarray]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
+    started = _time.perf_counter()
     # Skip processing during bulk enrollment to free GPU
     if not _enrollment_gate.wait(timeout=0):
         return [], frame
 
     _cleanup_stale_trackers()
     settings = get_settings()
+    if float(frame.mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
+        return [], frame
+
     detections = _get_pipeline().analyze(frame)
     tracker = _get_tracker(camera_id)
 
@@ -211,6 +240,7 @@ def _process_frame(
             annotations.append({**ann, "known": False, "label": "?"})
 
     events = _events_from_expired(expired_tracks, camera_id)
+    recognition_latency.observe(_time.perf_counter() - started)
     return events, _draw_overlay(frame, annotations)
 
 
@@ -218,6 +248,8 @@ def _events_from_expired(
     expired_tracks: list[STrack], camera_id: int
 ) -> list[dict[str, Any]]:
     """Batch DB insert for expired recognized tracks, return event dicts."""
+    settings = get_settings()
+    dedupe_s = settings.AI_DEDUPE_WINDOW_SECONDS
     recognized = [t for t in expired_tracks if t.recognized]
     if not recognized:
         return []
@@ -225,8 +257,15 @@ def _events_from_expired(
     seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # Batch insert all events in one DB transaction (SAS-09)
-    batch = [
-        {
+    batch: list[dict[str, Any]] = []
+    inserted_tracks: list[STrack] = []
+    for t in recognized:
+        if t.user_id and exists_recent_event(t.user_id, camera_id, dedupe_s):
+            logger.bind(user_id=t.user_id, camera_id=camera_id).debug(
+                "visit deduped — recent event exists", window_s=dedupe_s
+            )
+            continue
+        batch.append({
             "user_id": t.user_id,
             "sammu_user_id": t.sammu_user_id,
             "full_name": t.full_name,
@@ -234,18 +273,23 @@ def _events_from_expired(
             "camera_id": camera_id,
             "confidence": t.confidence,
             "snapshot_url": t.snapshot_url,
-            "local_only": getattr(t, "local_only", False),
-        }
-        for t in recognized
-    ]
+            "local_only": t.local_only,
+        })
+        inserted_tracks.append(t)
+    if not batch:
+        return []
     results = insert_recognition_events_batch(batch, seen_at)
 
     events: list[dict[str, Any]] = []
-    for track, (event_id, outbox_id) in zip(recognized, results, strict=False):
+    for track, (event_id, outbox_id) in zip(inserted_tracks, results, strict=True):
         logger.bind(
             tid=track.tid, user_id=track.user_id,
             hits=track.hits, camera_id=camera_id,
         ).info("visit recorded — track expired")
+        recognition_total.labels(
+            camera_id=str(camera_id),
+            role=track.role or "unknown",
+        ).inc()
 
         events.append({
             "type": "face.recognized",
@@ -277,35 +321,33 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
         return
     token = settings.YII2_API_TOKEN.get_secret_value()
     outbox_id = UUID(event["outbox_id"])
-    try:
-        dt = datetime.fromisoformat(event["seen_at"].replace("Z", "+00:00"))
-        ts = int(dt.timestamp())
-    except (ValueError, KeyError):
-        ts = int(datetime.now(timezone.utc).timestamp())
 
-    form = {
-        "user_id": str(event["sammu_user_id"]),
-        "camera_id": str(event["camera_id"]),
-        "type": "1",
-        "threshold": f"{event['confidence']:.4f}",
-        "time": str(ts),
-    }
-    params = {"type": "visit-api", "token": token}
-    headers = {"X-Idempotency-Key": event["outbox_id"]}  # SAS-08: duplicate prevention
-    try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            r = await client.post(
-                settings.MASTER_SYNC_ENDPOINT, params=params, data=form, headers=headers
-            )
-        # SAS-02: HTTP 2xx = success, no JSON body parsing required
-        if r.status_code < 400:
-            mark_synced([outbox_id])
-            logger.bind(user_id=event["sammu_user_id"]).info("visit pushed to sammu.uz")
-        else:
-            mark_failed([outbox_id], f"HTTP {r.status_code}: {r.text[:200]}")
-    except Exception as exc:
-        mark_failed([outbox_id], f"network: {exc}")
-        logger.warning("sammu.uz push failed, will retry", error=str(exc)[:120])
+    from infrastructure.yii2.visit_sync import (
+        build_visit_form,
+        push_visit_async,
+        visit_api_params,
+    )
+
+    form = build_visit_form(
+        sammu_user_id=event["sammu_user_id"],
+        camera_id=event["camera_id"],
+        seen_at=event.get("seen_at"),
+        visit_type=1,
+        confidence=event.get("confidence"),
+    )
+    ok, msg, _status = await push_visit_async(
+        url=settings.YII2_API_BASE_URL,
+        params=visit_api_params(token),
+        form=form,
+        idempotency_key=event["outbox_id"],
+    )
+    if ok:
+        mark_synced([outbox_id])
+        logger.bind(user_id=event["sammu_user_id"]).info("visit pushed to sammu.uz")
+    else:
+        mark_failed([outbox_id], msg)
+        if "network" in msg:
+            logger.warning("sammu.uz push failed, will retry", error=msg[:120])
 
 
 # ── Main async loop ────────────────────────────────────────────────────────────
@@ -314,18 +356,12 @@ async def ai_worker_loop(
     frame_queue: "asyncio.Queue[tuple[int, object]]",
     shutdown: asyncio.Event,
 ) -> None:
-    """Dequeue frames, process in thread, publish events.
-
-    Also runs sync_worker as an embedded task — both live and die together.
-    """
+    """Dequeue frames, process in thread, publish events."""
     loop = asyncio.get_running_loop()
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai-gpu")
     _push_tasks: set[asyncio.Task[None]] = set()
 
-    # SAS-06: sync_worker embedded — crashes together with ai_worker
-    sync_task = asyncio.create_task(sync_worker_loop(shutdown), name="sync-worker")
-
-    logger.info("AI worker started (sync embedded)")
+    logger.info("AI worker started")
     try:
         while not shutdown.is_set():
             try:
@@ -349,11 +385,6 @@ async def ai_worker_loop(
             except Exception:
                 logger.exception("AI frame processing failed")
     finally:
-        sync_task.cancel()
-        try:
-            await sync_task
-        except asyncio.CancelledError:
-            pass
         executor.shutdown(wait=False)
         if _push_tasks:
             await asyncio.gather(*_push_tasks, return_exceptions=True)
