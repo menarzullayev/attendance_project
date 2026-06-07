@@ -106,7 +106,6 @@ REDIS_HOST=localhost
 # Yii2 — Mock server
 YII2_API_BASE_URL=http://localhost:9999/api/v1
 YII2_API_TOKEN=mock_token_dev
-YII2_WEBHOOK_SECRET=mock_secret_dev
 
 # Master sync — DISABLED (no real sammu.uz)
 MASTER_SYNC_ENABLED=false
@@ -230,7 +229,6 @@ CAMERA_RTSP_PASSWORD=<from-camera-vendor>
 
 # Yii2 tokens (rotate monthly)
 YII2_API_TOKEN=<jwt>
-YII2_WEBHOOK_SECRET=<random-256-bit>
 
 # JWT keys (RS256 — 2 fayl)
 JWT_PRIVATE_KEY_PATH=/etc/attendance/keys/jwt-private.pem

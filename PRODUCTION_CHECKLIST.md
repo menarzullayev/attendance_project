@@ -37,7 +37,6 @@ Required `.env` fields:
 ```bash
 CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@IP:554/...
 YII2_API_TOKEN=<university-token>
-YII2_WEBHOOK_SECRET=<university-secret>
 ```
 
 Paths stay relative (do not edit):
