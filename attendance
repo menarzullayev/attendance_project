@@ -54,7 +54,6 @@ ensure_env() {
     fi
 
     for candidate in \
-        "$ROOT/config/university.env" \
         "$ROOT/config/production.env" \
         "$ROOT/.env.example"; do
         if [ -f "$candidate" ]; then
@@ -98,7 +97,7 @@ validate_env() {
 # ─── Setup: deps + migrate ─────────────────────────────────────────────────
 do_setup() {
     step "Kataloglar"
-    mkdir -p "$ROOT/data" "$ROOT/logs" "$BACKEND/data"
+    mkdir -p "$ROOT/data" "$ROOT/logs" "$ROOT/data/snapshots"
     ok "data/ va logs/ tayyor"
 
     ensure_env
@@ -145,6 +144,24 @@ wait_for_health() {
     done
     warn "60s ichida health javob bermadi — loglarni tekshiring"
     return 1
+}
+
+# ─── Bundled AI models (university ZIP) ───────────────────────────────────
+bootstrap_bundled_models() {
+    if [ ! -d "$ROOT/models" ]; then
+        return 0
+    fi
+    if [ -d "$ROOT/models/detection" ]; then
+        mkdir -p "$HOME/.cache/sas_models"
+        for onnx in "$ROOT/models/detection"/*.onnx; do
+            [ -f "$onnx" ] || continue
+            ln -sfn "$onnx" "$HOME/.cache/sas_models/$(basename "$onnx")"
+        done
+    fi
+    if [ -d "$ROOT/models/insightface/buffalo_l" ]; then
+        mkdir -p "$HOME/.insightface/models"
+        ln -sfn "$ROOT/models/insightface/buffalo_l" "$HOME/.insightface/models/buffalo_l"
+    fi
 }
 
 # ─── Stop server ───────────────────────────────────────────────────────────
@@ -222,16 +239,34 @@ do_start() {
     echo "  Root: $ROOT"
     echo "  Port: $BIND_PORT"
 
-    mkdir -p "$ROOT/data" "$ROOT/logs" "$BACKEND/data"
+    mkdir -p "$ROOT/data" "$ROOT/logs" "$ROOT/data/snapshots"
     ensure_env
     load_env_runtime
     validate_env
+    bootstrap_bundled_models
 
-    # Prefer PyInstaller binary — no uv/Python install required at university
-    if [ -x "$BINARY" ]; then
+    # Prefer PyInstaller binary — no uv/Python install required at university.
+    # For local development you can skip binary and run python/uvicorn:
+    #   ATTENDANCE_FORCE_PYTHON=true ./attendance restart
+    if [ -x "$BINARY" ] && [ "${ATTENDANCE_FORCE_PYTHON:-false}" != "true" ]; then
         ok "Binary rejim: $BINARY"
         export BIND_HOST BIND_PORT ATTENDANCE_HOME="$ROOT"
-        exec "$BINARY"
+        if [ -d "$ROOT/models/detection" ]; then
+            export MODELS_DETECTION_DIR="$ROOT/models/detection"
+        fi
+        if [ -d "$ROOT/models/insightface" ]; then
+            export MODELS_INSIGHTFACE_DIR="$ROOT/models/insightface"
+        fi
+        # Fallback CUDA libs from .venv (dev machine) if binary bundle misses any
+        NVIDIA_LIBS=""
+        for _nvdir in "$ROOT/.venv/lib"/*/site-packages/nvidia/*/lib; do
+            [ -d "$_nvdir" ] && NVIDIA_LIBS="${NVIDIA_LIBS}${_nvdir}:"
+        done
+        exec env \
+            ATTENDANCE_HOME="$ROOT" \
+            ORT_LOGGING_LEVEL=3 \
+            LD_LIBRARY_PATH="${NVIDIA_LIBS}${LD_LIBRARY_PATH:-}" \
+            "$BINARY"
     fi
 
     do_setup
@@ -249,9 +284,9 @@ do_start() {
     fi
 
     ok "Python rejim: uvicorn (port $BIND_PORT)"
-    export PYTHONPATH="$ROOT"
+    export PYTHONPATH="$ROOT" ATTENDANCE_HOME="$ROOT"
     export BIND_HOST BIND_PORT
-    exec env LD_LIBRARY_PATH="${NVIDIA_LIBS}${LD_LIBRARY_PATH:-}" \
+    exec env ORT_LOGGING_LEVEL=3 LD_LIBRARY_PATH="${NVIDIA_LIBS}${LD_LIBRARY_PATH:-}" \
         "$VENV_PYTHON" -m uvicorn apps.backend.main:app \
         --host "$BIND_HOST" \
         --port "$BIND_PORT" \

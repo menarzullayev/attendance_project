@@ -79,7 +79,6 @@ ignore_missing_imports = true
 minversion = "8.0"
 addopts = "-ra -q --strict-markers --tb=short"
 testpaths = ["apps/*/tests", "tests"]
-asyncio_mode = "auto"
 markers = [
     "integration: requires real DB/Redis (testcontainers)",
     "e2e: end-to-end browser tests",

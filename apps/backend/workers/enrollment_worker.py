@@ -1,9 +1,6 @@
 """Enrollment worker — pulls users from Yii2 API and generates face embeddings.
 
-Two modes:
- - Batch (startup + periodic): fetches all users page by page.
- - Single (webhook-triggered): enrolls one user by ID.
-
+Runs batch sync at startup and every ENROLLMENT_INTERVAL_SECONDS (default 6h).
 Only runs when MASTER_SYNC_ENABLED=true.
 """
 
@@ -51,7 +48,7 @@ def _upsert_from_user(user: Any) -> None:
 # Batch loop progress logni shovqinsiz chiqarish uchun throttle.
 # (Bir xil "enrollment batch progress" loglari juda ko'p bo'lib ketadi.)
 _PROGRESS_LOG_THROTTLE_S = 60.0
-# Permanent until sammu.uz photo changes (webhook) or URL is updated.
+# Permanent until sammu.uz photo URL changes or batch re-sync runs.
 _SKIP_FAILED_REASONS = frozenset({
     "photo_404", "photo_invalid", "no_photo_url", "photo_placeholder",
 })
@@ -102,46 +99,6 @@ async def _enroll_user_photo(
         mark_enrollment_failed(user_id, "face_not_detected", log=False)
     return ok
 
-
-async def enroll_single_user(user_id: int) -> bool:
-    """Fetch one user from Yii2 and generate their embedding. Returns True on success."""
-    pause_for_enrollment()
-    try:
-        return await _enroll_single_user_inner(user_id)
-    finally:
-        resume_after_enrollment()
-
-
-async def _enroll_single_user_inner(user_id: int) -> bool:
-    client = Yii2HttpClient()
-    try:
-        user = await client.get_user(user_id)
-    except Exception:
-        logger.exception("failed to fetch user from Yii2", user_id=user_id)
-        return False
-
-    if user is None:
-        logger.warning("user not found in Yii2", user_id=user_id)
-        return False
-
-    _upsert_from_user(user)
-
-    if not user.photo_url:
-        mark_enrollment_failed(user.id, "no_photo_url", log=False)
-        logger.debug("user has no photo, skipping embedding", user_id=user.id)
-        return False
-
-    state = get_user_enrollment_state(user.id)
-    if state and state["enrollment_status"] == "complete" and state["has_embedding"]:
-        return True
-
-    try:
-        ok = await _enroll_user_photo(client, user.id, user.photo_url)
-        logger.bind(user_id=user.id, ok=ok).info("single user enrolled")
-        return ok
-    except Exception:
-        logger.exception("embedding generation failed", user_id=user.id)
-        return False
 
 
 async def _run_batch_enrollment() -> None:

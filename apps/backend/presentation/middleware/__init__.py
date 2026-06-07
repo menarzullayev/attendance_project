@@ -1,11 +1,11 @@
-"""Middleware modules — audit, headers."""
+"""HTTP middleware."""
 
 from __future__ import annotations
 
-from .audit import AuditMiddleware
 from .headers import SecurityHeadersMiddleware
+from .prometheus import PrometheusMiddleware
 
 __all__ = [
-    "AuditMiddleware",
+    "PrometheusMiddleware",
     "SecurityHeadersMiddleware",
 ]

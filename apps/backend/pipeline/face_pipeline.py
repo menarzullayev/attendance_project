@@ -20,15 +20,17 @@ switching.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 from loguru import logger
 
+from config.settings import get_settings
+
 from .detector_registry import DetectionModel, IFaceDetector, build_detector
 from .landmark_estimator import ILandmarkEstimator, build_landmark_estimator
+from .model_paths import insightface_models_dir
 from .recognition_registry import (
     IRecognizer,
     RecognitionModel,
@@ -71,8 +73,9 @@ class FacePipeline:
         recognition_model: RecognitionModel | str | None = None,
         landmark_bundle: str = "buffalo_l",
     ) -> None:
-        det_name = detection_model or os.getenv("DETECTION_MODEL", "yolov11n-face")
-        rec_name = recognition_model or os.getenv("RECOGNITION_MODEL", "arcface_r50")
+        settings = get_settings()
+        det_name = detection_model or settings.DETECTION_MODEL
+        rec_name = recognition_model or settings.RECOGNITION_MODEL
         det_model = (
             det_name if isinstance(det_name, DetectionModel) else DetectionModel(det_name)
         )
@@ -80,15 +83,21 @@ class FacePipeline:
             rec_name if isinstance(rec_name, RecognitionModel) else RecognitionModel(rec_name)
         )
 
-        self.detector: IFaceDetector = build_detector(det_model)
+        self.detector: IFaceDetector = build_detector(
+            det_model, conf_thresh=settings.AI_DETECTION_THRESHOLD
+        )
         self.recognizer: IRecognizer = build_recognizer(rec_model)
         self.landmark_estimator: ILandmarkEstimator | None = None
         if not self.detector.has_landmarks:
-            self.landmark_estimator = build_landmark_estimator(bundle=landmark_bundle)
+            self.landmark_estimator = build_landmark_estimator(
+                models_cache=insightface_models_dir(),
+                bundle=landmark_bundle,
+            )
 
         logger.bind(
             detection=det_model.value,
             recognition=rec_model.value,
+            det_thresh=settings.AI_DETECTION_THRESHOLD,
             needs_lmk_est=self.landmark_estimator is not None,
         ).info("face pipeline ready")
 

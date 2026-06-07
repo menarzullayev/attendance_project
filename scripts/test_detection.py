@@ -4,7 +4,7 @@ Input:  test_data/workers/<Name>/<image>.jpg
 Output: test_data/result/<Name>/<image>_detected.jpg  (bbox + score)
         test_data/result/_summary.json                 (statistics)
 
-Run: uv run --project apps/worker-ai python scripts/test_detection.py
+Run: uv run --project apps/backend python scripts/test_detection.py
 
 Or via Makefile: make test-detection
 """
@@ -22,7 +22,7 @@ try:
     from insightface.app import FaceAnalysis  # type: ignore[import-untyped]
 except ImportError as e:
     print(f"✗ Missing dependencies: {e}")
-    print("  Run: cd apps/worker-ai && uv sync")
+    print("  Run: cd apps/backend && uv sync")
     sys.exit(1)
 
 

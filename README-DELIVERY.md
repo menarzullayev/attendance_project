@@ -5,13 +5,16 @@
 | | |
 |---|---|
 | OS | Ubuntu 22.04 yoki 24.04 LTS |
-| GPU | NVIDIA RTX 3060+ (CUDA 12) |
+| GPU | NVIDIA RTX 3060+ (**nvidia-driver** o'rnatilgan bo'lishi kerak) |
 | RAM | 8 GB+ |
+| Internet | Yii2 API va talaba rasmlari uchun (birinchi enrollment) |
+
+> **Eslatma:** Paket CUDA kutubxonalarini o'zi olib keladi. Qo'shimcha `pip install` yoki CUDA o'rnatish **shart emas**. Faqat NVIDIA **driver** OS darajasida bo'lishi kerak.
 
 ## O'rnatish
 
 ```bash
-tar -xzf attendance-university-YYYY-MM-DD.tar.gz
+unzip attendance-university-YYYY-MM-DD.zip
 cd attendance-university-YYYY-MM-DD
 
 # 1. Konfiguratsiya (bitta fayl — dinamik)
@@ -19,19 +22,42 @@ cp .env.example .env
 nano .env
 ```
 
-`.env` ichida to'ldiring:
+`.env` ichida to'ldiring (path'lar **relative** — qayerga o'rnatilsa, shu papkaga yoziladi):
 
 ```bash
+DB_PATH=data/attendance.db
+LOG_DIR=logs
+STORAGE_LOCAL_PATH=data/snapshots
 CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/...
 YII2_API_TOKEN=***REMOVED***
 ```
 
+Yoki tayyor shablon:
+
 ```bash
-# 2. Ishga tushirish
+cp .env.example .env
+nano .env
+```
+
+```bash
+# 2. Ishga tushirish (migrate + workers + enrollment + kamera)
 ./attendance
 ```
 
 API: `http://SERVER_IP:8000/docs`
+
+---
+
+## Paket tarkibi
+
+| Fayl | Vazifa |
+|------|--------|
+| `dist/binary/attendance-server` | GPU binary (~2.2 GB, CUDA ichida) |
+| `models/detection/` | YOLO face detector |
+| `models/insightface/` | ArcFace + landmark modellar |
+| `.env.example` | Konfiguratsiya shabloni (dev + production) |
+
+AI modellar paketda — internetdan yuklab olish **shart emas**.
 
 ---
 
@@ -52,8 +78,6 @@ Paketni qayta yig'ish yoki qayta o'rnatish **shart emas**.
 ./attendance restart
 ```
 
-Bu buyruq avval serverni to'xtatadi, keyin yangi `.env` bilan qayta ishga tushiradi.
-
 ---
 
 ## Buyruqlar
@@ -64,7 +88,6 @@ Bu buyruq avval serverni to'xtatadi, keyin yangi `.env` bilan qayta ishga tushir
 | `./attendance restart` | To'xtatish + qayta ishga tushirish |
 | `./attendance stop` | Server to'xtatish |
 | `./attendance status` | Health tekshiruvi |
-| `./attendance setup` | Migrate (dev rejim) |
 
 ---
 

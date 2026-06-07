@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from tests.factories import (
-    AuthUserFactory,
     CameraFactory,
     DepartmentFactory,
     FacultyFactory,
@@ -53,9 +52,3 @@ def test_recognition_event_factory() -> None:
     assert ev.status == "pending"
     assert ev.id is not None
 
-
-def test_auth_user_factory() -> None:
-    u = AuthUserFactory.build()
-    assert u.role == "admin"
-    assert u.is_active
-    assert u.password_hash.startswith("$2b$")

@@ -28,6 +28,9 @@ from typing import Protocol
 
 import numpy as np
 
+from .model_paths import insightface_models_dir
+from .onnx_config import insightface_ctx_id, onnx_providers
+
 
 # ─── 106 → 5 ArcFace index mapping ───
 #
@@ -62,7 +65,7 @@ class _Landmark106To5Adapter:
     def __init__(self, models_cache: Path | None = None, bundle: str = "buffalo_l") -> None:
         from insightface.model_zoo import get_model  # type: ignore[import-untyped]
 
-        cache = models_cache or (Path.home() / ".insightface" / "models")
+        cache = models_cache or insightface_models_dir()
         onnx_path = cache / bundle / "2d106det.onnx"
         if not onnx_path.exists():
             raise FileNotFoundError(
@@ -73,9 +76,9 @@ class _Landmark106To5Adapter:
 
         impl = get_model(
             str(onnx_path),
-            providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+            providers=onnx_providers(),
         )
-        impl.prepare(ctx_id=0)
+        impl.prepare(ctx_id=insightface_ctx_id())
         self._impl = impl
 
     def estimate(

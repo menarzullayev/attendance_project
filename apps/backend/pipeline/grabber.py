@@ -13,6 +13,7 @@ from typing import Protocol
 import cv2
 import numpy as np
 import numpy.typing as npt
+from infrastructure.url_utils import mask_rtsp_url
 from loguru import logger
 
 
@@ -69,10 +70,11 @@ class RTSPGrabber:
         self._open()
 
     def _open(self) -> None:
-        logger.bind(rtsp=self.rtsp_url).info("opening RTSP stream")
+        safe_rtsp = mask_rtsp_url(self.rtsp_url)
+        logger.bind(rtsp=safe_rtsp).info("opening RTSP stream")
         self.cap = cv2.VideoCapture(self.rtsp_url, cv2.CAP_FFMPEG)
         if not self.cap.isOpened():
-            raise RuntimeError(f"Failed to open RTSP: {self.rtsp_url}")
+            raise RuntimeError(f"Failed to open RTSP: {safe_rtsp}")
         # SAS-10: minimize buffer lag (150ms → 50ms), always read latest frame
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         self._last_frame_time = time.monotonic()
@@ -122,7 +124,8 @@ class RTSPGrabber:
                 self._last_frame_time = now
                 self._consecutive_failures = 0
                 self._frame_count += 1
-                yield frame
+                # OpenCV reuses the read() buffer — copy before yield/queue.
+                yield frame.copy()
                 continue
 
             # Either read failed OR no fresh frame for too long.
@@ -206,7 +209,7 @@ class VideoFileGrabber:
                 time.sleep(sleep_for)
             last_yield = time.monotonic()
 
-            yield frame
+            yield frame.copy()
 
     def release(self) -> None:
         self.cap.release()
@@ -217,49 +220,21 @@ def build_grabber(
     source: str,
     *,
     loop: bool = True,
-    use_gstreamer: bool = False,
-    use_nvdec: bool = False,
-    gst_latency_ms: int = 100,
+    rtsp_timeout: int = 10,
 ) -> IFrameGrabber:
     """Factory: build appropriate grabber from config.
 
     Args:
         mode: "rtsp" | "video_file" | "image_directory"
-        source: RTSP URL or file path. For RTSP, credentials may be embedded
-            (handled by GStreamerRTSPGrabber by splitting them out, or by
-            cv2.VideoCapture which passes them through to FFmpeg).
+        source: RTSP URL or file path (credentials may be embedded in URL).
         loop: For video_file mode, restart from the beginning on EOF.
-        use_gstreamer: For RTSP, use the GStreamer backend (lower latency,
-            optional hardware decode) instead of cv2+FFmpeg.
-        use_nvdec: GStreamer-only; route H.264 through NVIDIA NVDEC.
     """
     if mode == "rtsp":
-        if use_gstreamer:
-            # Lazy import — only require gi/PyGObject when actually used.
-            from urllib.parse import urlparse, urlunparse
-
-            from .gst_grabber import GStreamerRTSPGrabber
-
-            user_id: str | None = None
-            user_pw: str | None = None
-            parsed = urlparse(source)
-            if parsed.username or parsed.password:
-                user_id = parsed.username
-                user_pw = parsed.password
-                # Strip credentials from URL — GStreamer reads them as properties
-                netloc = parsed.hostname or ""
-                if parsed.port:
-                    netloc = f"{netloc}:{parsed.port}"
-                source = urlunparse(parsed._replace(netloc=netloc))
-
-            return GStreamerRTSPGrabber(
-                source,
-                user_id=user_id,
-                user_pw=user_pw,
-                use_nvdec=use_nvdec,
-                latency_ms=gst_latency_ms,
-            )
-        return RTSPGrabber(source)
+        return RTSPGrabber(
+            source,
+            timeout=rtsp_timeout,
+            stale_timeout_seconds=float(rtsp_timeout),
+        )
     if mode == "video_file":
         return VideoFileGrabber(source, loop=loop)
     raise ValueError(f"Unsupported grabber mode: {mode}")

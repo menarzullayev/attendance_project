@@ -27,6 +27,9 @@ from typing import Protocol
 
 import numpy as np
 
+from .model_paths import insightface_models_dir
+from .onnx_config import insightface_ctx_id, onnx_providers
+
 
 # ─── Recognition Model Identifiers ───
 
@@ -177,7 +180,7 @@ class _ArcFaceAdapter:
     ) -> None:
         from insightface.model_zoo import get_model  # type: ignore[import-untyped]
 
-        cache = models_cache or (Path.home() / ".insightface" / "models")
+        cache = models_cache or insightface_models_dir()
         onnx_path = cache / model.bundle / model.onnx_filename
         if not onnx_path.exists():
             raise FileNotFoundError(
@@ -188,9 +191,9 @@ class _ArcFaceAdapter:
 
         impl = get_model(
             str(onnx_path),
-            providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+            providers=onnx_providers(),
         )
-        impl.prepare(ctx_id=0)
+        impl.prepare(ctx_id=insightface_ctx_id())
         self._impl = impl
         self.model = model
         self.embedding_dim = EMBEDDING_DIM
@@ -238,55 +241,3 @@ def build_recognizer(
     if isinstance(model, str):
         model = RecognitionModel(model)
     return _ArcFaceAdapter(model, models_cache=models_cache)
-
-
-# ─── Benchmark stats (frozen from real evaluation) ───
-
-
-@dataclass(frozen=True)
-class RecognitionStats:
-    """Frozen benchmark stats from real-dataset evaluation."""
-
-    rank1_accuracy: float
-    top10_recall: float
-    true_match_mean: float       # mean cosine sim of correct match
-    margin_mean: float           # mean (true_top1 - 2nd_worker) sim
-    avg_latency_ms: float        # full pipeline (det + landmark + recog)
-    size_mb: int
-    backbone: str
-
-
-BENCHMARK_STATS: dict[RecognitionModel, RecognitionStats] = {
-    RecognitionModel.ARCFACE_MBF: RecognitionStats(
-        rank1_accuracy=0.9780, top10_recall=0.9890,
-        true_match_mean=0.4512, margin_mean=0.2833,
-        avg_latency_ms=14.9, size_mb=13, backbone="MobileFaceNet",
-    ),
-    RecognitionModel.ARCFACE_R50: RecognitionStats(
-        rank1_accuracy=1.0000, top10_recall=1.0000,
-        true_match_mean=0.5528, margin_mean=0.3812,
-        avg_latency_ms=23.9, size_mb=166, backbone="ResNet-50",
-    ),
-    RecognitionModel.ARCFACE_R100: RecognitionStats(
-        rank1_accuracy=1.0000, top10_recall=1.0000,
-        true_match_mean=0.5839, margin_mean=0.3940,
-        avg_latency_ms=29.2, size_mb=250, backbone="ResNet-100",
-    ),
-}
-
-
-def recommend_model(*, prefer: str = "balanced") -> RecognitionModel:
-    """Recommend a model based on use-case preference.
-
-    Args:
-        prefer: "speed" | "accuracy" | "balanced" | "edge"
-
-    Returns:
-        Recommended RecognitionModel.
-    """
-    if prefer == "speed" or prefer == "edge":
-        return RecognitionModel.ARCFACE_MBF
-    if prefer == "accuracy":
-        return RecognitionModel.ARCFACE_R100
-    # balanced (default) — 100% rank-1 + acceptable latency + reasonable size
-    return RecognitionModel.ARCFACE_R50

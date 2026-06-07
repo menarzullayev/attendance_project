@@ -22,8 +22,8 @@ install: ## Install Python deps + pre-commit hooks
 	@echo "✓ Setup complete"
 
 services-up: ## Create SQLite data directory
-	@mkdir -p apps/backend/data
-	@echo "SQLite data directory ready: apps/backend/data"
+	@mkdir -p data data/snapshots logs
+	@echo "SQLite data directory ready: data/"
 
 services-down: ## No-op (no external services to stop)
 	@echo "No external services to stop (SQLite)"
@@ -32,7 +32,7 @@ migrate: ## Run database migrations
 	@cd apps/backend && uv run alembic upgrade head
 
 seed: ## Seed development data
-	@cd apps/backend && uv run python scripts/seed_dev.py
+	@uv run python scripts/seed_dev.py
 
 # ─────────────────── DEVELOPMENT ───────────────────
 
@@ -132,9 +132,32 @@ deb: ## Build .deb package: dist/sas_VERSION_amd64.deb
 	echo "✓ dist/$${PKG}.deb tayyor" && \
 	ls -lh "dist/$${PKG}.deb"
 
-binary: ## Build standalone binary: dist/binary/attendance-server (PyInstaller onefile)
-	@uv sync --all-packages --group dev --quiet
-	@echo "Building binary (this takes ~3-8 min)..."
+binary: ## Build standalone binary: dist/binary/attendance-server (PyInstaller onefile + GPU)
+	@UV_SYNC_MARKER=".venv/.uv_sync_dev_ok"; \
+	if [ -f "$$UV_SYNC_MARKER" ] && [ -z "$(FORCE_SYNC)" ]; then \
+	  echo "Deps sync already done; skipping uv sync"; \
+	else \
+	  uv sync --all-packages --group dev --quiet && touch "$$UV_SYNC_MARKER"; \
+	fi
+	@GPU_DEPS_MARKER=".venv/.gpu_runtime_deps_ok_onnxrt1.20.1_numpy1.26"; \
+	if [ -f "$$GPU_DEPS_MARKER" ] && \
+	   .venv/bin/python -c "import onnxruntime as ort; import numpy; assert numpy.__version__.startswith('1.26'), numpy.__version__; print('onnxruntime', ort.__version__)" >/dev/null 2>&1; then \
+	  echo "GPU runtime deps already installed; skipping re-install"; \
+	else \
+	  echo "Installing GPU runtime for binary bundle (one-time)..."; \
+	  uv pip install --python .venv/bin/python --quiet \
+	      onnxruntime-gpu==1.20.1 \
+	      nvidia-cuda-runtime-cu12==12.4.127 \
+	      nvidia-cublas-cu12==12.4.5.8 \
+	      nvidia-cudnn-cu12==9.1.0.70 \
+	      nvidia-curand-cu12 nvidia-cufft-cu12 \
+	      nvidia-cuda-nvrtc-cu12 nvidia-cusparse-cu12 nvidia-nvjitlink-cu12 && \
+	  uv pip install --python .venv/bin/python --quiet --reinstall onnxruntime-gpu==1.20.1 && \
+	  uv pip install --python .venv/bin/python --quiet "numpy==1.26.4" && \
+	  .venv/bin/python -c "import numpy; assert numpy.__version__.startswith('1.26'), numpy.__version__" && \
+	  touch "$$GPU_DEPS_MARKER"; \
+	fi
+	@echo "Building binary (this takes ~5-10 min)..."
 	@cd apps/backend && \
 	    PYTHONPATH=. ../../.venv/bin/pyinstaller ../../deploy/binary/attendance.spec \
 	    --distpath ../../dist/binary \
@@ -147,7 +170,24 @@ binary: ## Build standalone binary: dist/binary/attendance-server (PyInstaller o
 	@echo "  Run: ./attendance   (wrapper)  or  dist/binary/attendance-server"
 	@ls -lh dist/binary/attendance-server 2>/dev/null || true
 
-package: ## University delivery tarball (requires config/university.env + binary)
+binary-fast: ## Fast dev binary: onedir + no UPX (much faster rebuild)
+	@UV_SYNC_MARKER=".venv/.uv_sync_dev_ok"; \
+	if [ -f "$$UV_SYNC_MARKER" ] && [ -z "$(FORCE_SYNC)" ] && [ -x "$(pwd)/.venv/bin/pyinstaller" ]; then \
+	  echo "Deps sync already done; skipping uv sync"; \
+	else \
+	  uv sync --all-packages --group dev --quiet && touch "$$UV_SYNC_MARKER"; \
+	fi
+	@echo "Building fast dev bundle (onedir, UPX disabled)..."
+	@cd apps/backend && \
+	  PYTHONPATH=. PYINSTALLER_ONEFILE=0 PYINSTALLER_UPX=0 \
+	    ../../.venv/bin/pyinstaller ../../deploy/binary/attendance.spec \
+	    --distpath ../../dist/binary_fast \
+	    --workpath ../../dist/binary_fast_build \
+	    --noconfirm
+	@echo "✓ Binary ready: dist/binary_fast/attendance-server/"
+	@ls -la dist/binary_fast 2>/dev/null || true
+
+package: ## University delivery ZIP (binary + AI models, store compression)
 	@bash scripts/package_delivery.sh
 
 zip: ## Package for university delivery: dist/attendance-YYYY-MM-DD.zip
@@ -178,7 +218,7 @@ deploy: ## Deploy via systemd: make deploy MODE=systemd
 # ─────────────────── UTILITIES ───────────────────
 
 sqlite: ## SQLite shell
-	@sqlite3 apps/backend/data/attendance.sqlite3
+	@sqlite3 data/attendance.db
 
 logs: ## Tail systemd logs (production)
 	@journalctl -fu attendance-api

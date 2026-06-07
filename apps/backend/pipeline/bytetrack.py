@@ -85,7 +85,7 @@ class STrack:
         "tid", "hits", "lost_frames", "mean", "cov",
         # recognition (set by ai_worker._process_frame)
         "user_id", "sammu_user_id", "full_name", "role",
-        "confidence", "recognized", "snapshot_url",
+        "confidence", "recognized", "snapshot_url", "local_only",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
@@ -104,6 +104,7 @@ class STrack:
         self.confidence:    float = 0.0
         self.recognized:    bool  = False
         self.snapshot_url:  str | None = None
+        self.local_only:    bool  = False
 
     @property
     def bbox(self) -> tuple[int, int, int, int]:

@@ -8,11 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
+from config.settings import get_settings
 from fastapi import APIRouter, status
 from loguru import logger
 from pydantic import BaseModel
-
-from config.settings import get_settings
 
 router = APIRouter()
 
@@ -44,14 +43,8 @@ async def receive_alerts(payload: AlertmanagerWebhook) -> None:
     Per RUNBOOK.md: P0/P1 → Telegram, P2/P3 → log only.
     """
     settings = get_settings()
-    telegram_token = (
-        getattr(settings, "TELEGRAM_BOT_TOKEN", None)
-        or _env("TELEGRAM_BOT_TOKEN")
-    )
-    telegram_chat = (
-        getattr(settings, "TELEGRAM_CHAT_ID", None)
-        or _env("TELEGRAM_CHAT_ID")
-    )
+    telegram_token = settings.TELEGRAM_BOT_TOKEN.get_secret_value().strip() or None
+    telegram_chat = settings.TELEGRAM_CHAT_ID.strip() or None
 
     for alert in payload.alerts:
         severity = alert.labels.get("severity", "info")
@@ -70,13 +63,6 @@ async def receive_alerts(payload: AlertmanagerWebhook) -> None:
                 chat_id=telegram_chat,
                 text=_format_alert(alert, summary, description),
             )
-
-
-def _env(name: str) -> str | None:
-    import os
-
-    val = os.getenv(name, "").strip()
-    return val or None
 
 
 def _format_alert(alert: Alert, summary: str, description: str) -> str:

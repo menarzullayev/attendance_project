@@ -1,5 +1,7 @@
 # DEPLOY CONFIG — 1-Click Environment Switch
 
+> **CURRENT REALITY (2026-06-06):** Production deploy — **yagona `.env`** (root), `./attendance` binary, SQLite. `config/dev.env` / `make switch` hali to‘liq emas; universitet paketi `.env` bilan keladi. Quyidagi `config/base.env` PG/Redis/JWT — kelajak/reja hujjati.
+
 **STATUS:** ✅ APPROVED
 **Maqsad:** `cp config/<env>.env .env` → `make restart` → ish tayyor.
 

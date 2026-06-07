@@ -10,7 +10,6 @@ from uuid import uuid4
 import factory
 
 from infrastructure.db import (
-    AuthUserModel,
     CameraModel,
     DepartmentModel,
     FacultyModel,
@@ -114,11 +113,3 @@ class RecognitionEventFactory(factory.Factory):
     status = "pending"
 
 
-class AuthUserFactory(factory.Factory):
-    class Meta:
-        model = AuthUserModel
-
-    email = factory.LazyFunction(_random_email)
-    password_hash = "$2b$12$abcdefghijklmnopqrstuv1234567890abcdefghijklmnopq"
-    role = "admin"
-    is_active = True

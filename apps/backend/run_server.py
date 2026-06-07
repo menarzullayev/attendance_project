@@ -6,11 +6,16 @@ import sys
 from pathlib import Path
 
 
+def _frozen_install_root() -> Path:
+    return Path(sys.executable).resolve().parent.parent.parent
+
+
 def _setup_paths() -> None:
     """Ensure ATTENDANCE_HOME/cwd and sys.path for frozen and dev runs."""
     if getattr(sys, "frozen", False):
-        home = Path(os.environ.get("ATTENDANCE_HOME", Path.cwd())).resolve()
-        os.environ.setdefault("ATTENDANCE_HOME", str(home))
+        default_home = _frozen_install_root()
+        home = Path(os.environ.get("ATTENDANCE_HOME", default_home)).resolve()
+        os.environ["ATTENDANCE_HOME"] = str(home)
         os.chdir(home)
         meipass = getattr(sys, "_MEIPASS", "")
         if meipass and meipass not in sys.path:

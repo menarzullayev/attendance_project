@@ -29,8 +29,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "apps" / "worker-ai"))
-# detector_registry imports `from scripts.yolo_face_detector ...` — needs project root
+sys.path.insert(0, str(ROOT / "apps" / "backend"))
+# FacePipeline loads via apps/backend on PYTHONPATH (project root)
 sys.path.insert(0, str(ROOT))
 
 import cv2  # noqa: E402
@@ -120,12 +120,12 @@ def main() -> int:
         f"Opening stream via "
         f"{'GStreamer+NVDEC' if args.nvdec else 'GStreamer' if args.gstreamer else 'FFmpeg'}..."
     )
-    grabber = build_grabber(
-        "rtsp",
-        args.url,
-        use_gstreamer=args.gstreamer or args.nvdec,
-        use_nvdec=args.nvdec,
-    )
+    if args.gstreamer or args.nvdec:
+        from gst_grabber import build_gstreamer_from_url
+
+        grabber = build_gstreamer_from_url(args.url, use_nvdec=args.nvdec)
+    else:
+        grabber = build_grabber("rtsp", args.url)
 
     cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(WINDOW, 1280, 720)

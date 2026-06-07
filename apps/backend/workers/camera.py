@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from loguru import logger
 
+from config.settings import get_settings
 from pipeline import build_grabber
 
 if TYPE_CHECKING:
@@ -39,7 +40,9 @@ def _drain(
         if now - last_dispatch[0] < frame_interval:
             continue
         last_dispatch[0] = now
-        asyncio.run_coroutine_threadsafe(frame_queue.put((camera_id, frame)), loop)
+        asyncio.run_coroutine_threadsafe(
+            frame_queue.put((camera_id, frame.copy())), loop
+        )
     return False
 
 
@@ -56,7 +59,12 @@ def _open_and_drain(
     """One connection attempt. Returns True when the outer loop should stop."""
     grabber = None
     try:
-        grabber = build_grabber(mode, source, loop=(mode == "video_file"))
+        grabber = build_grabber(
+            mode,
+            source,
+            loop=(mode == "video_file"),
+            rtsp_timeout=get_settings().CAMERA_RTSP_TIMEOUT,
+        )
         logger.bind(camera_id=camera_id, mode=mode).info("camera started")
         stopped = _drain(grabber, camera_id, frame_queue, loop, frame_interval, last_dispatch, shutdown)
         if stopped or mode == "video_file":

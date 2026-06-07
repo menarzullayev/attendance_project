@@ -26,8 +26,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "apps" / "worker-ai"))
+sys.path.insert(0, str(ROOT / "apps" / "backend"))
 
+from gst_grabber import build_gstreamer_from_url  # noqa: E402
 from pipeline import build_grabber  # noqa: E402
 
 
@@ -59,7 +60,14 @@ def _sample_cpu_utilisation(stop_event: threading.Event, samples: list[float]) -
         samples.append(proc.cpu_percent(interval=0.2))
 
 
-def run(label: str, *, mode: str, source: str, **kwargs: object) -> dict[str, float]:
+def run(
+    label: str,
+    *,
+    mode: str,
+    source: str,
+    backend: str = "cv2",
+    use_nvdec: bool = False,
+) -> dict[str, float]:
     print(f"\n── {label} ──")
     stop = threading.Event()
     gpu_samples: list[int] = []
@@ -72,7 +80,10 @@ def run(label: str, *, mode: str, source: str, **kwargs: object) -> dict[str, fl
     )
 
     t_init = time.monotonic()
-    grabber = build_grabber(mode, source, **kwargs)  # type: ignore[arg-type]
+    if backend == "gstreamer":
+        grabber = build_gstreamer_from_url(source, use_nvdec=use_nvdec)
+    else:
+        grabber = build_grabber(mode, source)
     init_latency = time.monotonic() - t_init
 
     gpu_thread.start()
@@ -126,11 +137,11 @@ def main() -> int:
         "cv2.VideoCapture + FFmpeg", mode="rtsp", source=rtsp_url
     )
     results["GStreamer+CPU"] = run(
-        "GStreamer + avdec_h264", mode="rtsp", source=rtsp_url, use_gstreamer=True
+        "GStreamer + avdec_h264", mode="rtsp", source=rtsp_url, backend="gstreamer"
     )
     results["GStreamer+NVDEC"] = run(
         "GStreamer + nvh264dec (NVDEC)",
-        mode="rtsp", source=rtsp_url, use_gstreamer=True, use_nvdec=True,
+        mode="rtsp", source=rtsp_url, backend="gstreamer", use_nvdec=True,
     )
 
     print("\n" + "═" * 70)

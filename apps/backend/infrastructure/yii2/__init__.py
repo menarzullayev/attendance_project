@@ -17,12 +17,7 @@ from typing import Any
 import httpx
 from loguru import logger
 
-from adapters.yii2 import (
-    IYii2Client,
-    Yii2Department,
-    Yii2Faculty,
-    Yii2Group,
-)
+from adapters.yii2 import IYii2Client
 from config.settings import get_settings
 from domain.entities import Role, User
 
@@ -104,15 +99,6 @@ class Yii2HttpClient(IYii2Client):
                 return u
         return None
 
-    async def list_faculties(self) -> Sequence[Yii2Faculty]:
-        return []
-
-    async def list_departments(self) -> Sequence[Yii2Department]:
-        return []
-
-    async def list_groups(self) -> Sequence[Yii2Group]:
-        return []
-
     async def download_photo(self, photo_url: str) -> bytes:
         """Download photo from sammu.uz. Appends token param — required for file access."""
         # Append token to URL (sammu.uz file/download requires authentication)
@@ -151,26 +137,26 @@ class Yii2HttpClient(IYii2Client):
         timestamp: int | None = None,
     ) -> bool:
         """POST attendance visit to sammu.uz visit-api. visit_type: 1=In, 2=Out."""
-        form: dict[str, Any] = {
-            "user_id": user_id,
-            "camera_id": camera_id,
-            "type": visit_type,
-        }
-        if threshold is not None:
-            form["threshold"] = threshold
-        if timestamp is not None:
-            form["time"] = timestamp
+        from infrastructure.yii2.visit_sync import (
+            build_visit_form,
+            push_visit_async,
+            visit_api_params,
+        )
 
-        async with self._client() as client:
-            response = await client.post(
-                self.base_url, params=self._params("visit-api"), data=form
-            )
-            response.raise_for_status()
-            result = response.json()
-
-        ok = result.get("ok", False)
+        form = build_visit_form(
+            sammu_user_id=user_id,
+            camera_id=camera_id,
+            seen_at=timestamp,
+            visit_type=visit_type,
+            confidence=threshold,
+        )
+        ok, msg, _status = await push_visit_async(
+            url=self.base_url,
+            params=visit_api_params(self.token),
+            form=form,
+        )
         if not ok:
-            logger.warning("visit-api returned ok=false", user_id=user_id, detail=result)
+            logger.warning("visit-api push failed", user_id=user_id, detail=msg)
         return ok
 
 

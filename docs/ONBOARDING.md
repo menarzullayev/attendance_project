@@ -50,39 +50,25 @@ cd attendance_project
 # Backend deps
 cd apps/backend && uv sync && cd ../..
 
-# Frontend deps
-pnpm install
-
 # .env tayyorlash
 cp .env.example .env
-# DB_HOST, REDIS_HOST, YII2_API_URL etc'ni to'ldiring
+# CAMERA_1_SOURCE, YII2_API_TOKEN ni to'ldiring
 
-# Database (PostgreSQL + pgvector)
-docker run -d --name attendance-pg \
-  -e POSTGRES_PASSWORD=devpass \
-  -p 5432:5432 \
-  pgvector/pgvector:pg16
+# Database — SQLite (fayl: data/attendance.db, Docker shart emas)
+make migrate
 
-# Redis
-docker run -d --name attendance-redis -p 6379:6379 redis:7-alpine
-
-# Migrations
-cd apps/backend && uv run alembic upgrade head && cd ../..
-
-# Seed dev data (test users with photos)
-uv run scripts/seed_dev.py
+# Seed dev data (ixtiyoriy)
+uv run python scripts/seed_dev.py
 ```
 
 ### Daily commands
 
 ```bash
-make dev             # Start all services
-make test            # pytest + vitest
-make lint            # ruff + eslint
-make typecheck       # mypy + tsc
+make dev             # ./attendance — backend + workers
+make test            # pytest
+make lint            # ruff
+make typecheck       # mypy
 make logs            # tail -f logs/*
-make psql            # quick DB shell
-make redis-cli       # redis shell
 ```
 
 ## 4. Coding standards
@@ -117,10 +103,10 @@ Branch protection: `main`'ga merge faqat green CI + 1 review bilan.
 
 ```
 domain/                ← NEVER imports infrastructure
-use_cases/             ← imports domain + adapter interfaces
 adapters/              ← interfaces only (ABCs)
-infrastructure/        ← implements adapters (DB, Redis, AI, HTTP)
-presentation/          ← imports use_cases (FastAPI routers)
+infrastructure/        ← implements adapters (DB, Yii2 HTTP, AI)
+presentation/          ← FastAPI routers
+workers/               ← camera, AI, enrollment, sync (in-process)
 ```
 
 **Red flag:** `from infrastructure import X` in `domain/` → ❌ reject PR
@@ -129,7 +115,7 @@ presentation/          ← imports use_cases (FastAPI routers)
 
 - Yangi feature → unit test majburiy
 - Coverage threshold: backend 80%, frontend 70%
-- Integration test — real PG + Redis (testcontainers)
+- Integration test — SQLite + httpx (testcontainers ixtiyoriy, hozir ishlatilmaydi)
 - E2E test faqat critical paths (login, recognize, view today)
 
 ```bash

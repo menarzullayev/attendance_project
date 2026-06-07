@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     DateTime,
     Float,
@@ -159,50 +158,6 @@ class RecognitionEventModel(Base):
         Index("idx_re_user_seen", "user_id", "seen_at"),
         Index("idx_re_seen", "seen_at"),
         Index("idx_re_status_seen", "status", "seen_at"),
-    )
-
-
-class AuthUserModel(Base):
-    """auth_users — local authentication (separate from Yii2 users)."""
-
-    __tablename__ = "auth_users"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[str] = mapped_column(String(32), nullable=False, default="admin")
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
-        server_default=func.now(),
-    )
-
-
-class AuditLogModel(Base):
-    """audit_log — security/compliance audit trail."""
-
-    __tablename__ = "audit_log"
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    actor_id: Mapped[int | None] = mapped_column(Integer, index=True)
-    actor_email: Mapped[str | None] = mapped_column(String(255))
-    action: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    resource: Mapped[str | None] = mapped_column(String(128), index=True)
-    ip_address: Mapped[str | None] = mapped_column(String(64))
-    user_agent: Mapped[str | None] = mapped_column(Text)
-    payload: Mapped[str | None] = mapped_column(Text)
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        server_default=func.now(),
-        nullable=False,
-        index=True,
     )
 
 

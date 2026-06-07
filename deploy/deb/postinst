@@ -43,12 +43,12 @@ do_install() {
 
     if [ ! -f "$INSTALL_DIR/.env" ]; then
         cp "$INSTALL_DIR/.env.example" "$INSTALL_DIR/.env"
-        sed -i "s|^DB_PATH=.*|DB_PATH=/opt/attendance/data/attendance.sqlite3|" "$INSTALL_DIR/.env"
+        sed -i "s|^DB_PATH=.*|DB_PATH=/opt/attendance/data/attendance.db|" "$INSTALL_DIR/.env"
         chmod 600 "$INSTALL_DIR/.env"
         chown "$APP_USER:$APP_USER" "$INSTALL_DIR/.env"
         ok ".env created"
     else
-        sed -i "s|^DB_PATH=.*|DB_PATH=/opt/attendance/data/attendance.sqlite3|" "$INSTALL_DIR/.env"
+        sed -i "s|^DB_PATH=.*|DB_PATH=/opt/attendance/data/attendance.db|" "$INSTALL_DIR/.env"
         ok ".env exists, DB_PATH updated"
     fi
 

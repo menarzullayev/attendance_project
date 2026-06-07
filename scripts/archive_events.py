@@ -22,7 +22,7 @@ from loguru import logger
 def main() -> None:
     parser = argparse.ArgumentParser(description="Archive old recognition events")
     parser.add_argument("--dry-run", action="store_true", help="Show counts, don't move")
-    parser.add_argument("--db-path", default="data/attendance.sqlite3")
+    parser.add_argument("--db-path", default="data/attendance.db")
     parser.add_argument("--archive-dir", default="data/archive")
     parser.add_argument("--retain-days", type=int, default=30,
                         help="Keep events newer than this many days in main DB")
@@ -36,7 +36,7 @@ def main() -> None:
     archive_dir.mkdir(parents=True, exist_ok=True)
 
     now = datetime.now(timezone.utc)
-    archive_path = archive_dir / f"attendance_{now:%Y_%m}.sqlite3"
+    archive_path = archive_dir / f"attendance_{now:%Y_%m}.db"
 
     src = sqlite3.connect(args.db_path)
     src.execute("PRAGMA busy_timeout=10000")

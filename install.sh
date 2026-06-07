@@ -126,12 +126,14 @@ rsync -a --delete \
 chown -R "$APP_USER:$APP_USER" "$INSTALL_DIR"
 ok "Kod ko'chirildi: $INSTALL_DIR"
 
-# .env ni ko'chirish va SQLite path ni set qilish
+# .env ni ko'chirish (relative path — ATTENDANCE_HOME orqali resolve)
 cp "$ENV_SRC" "$INSTALL_DIR/.env"
-sed -i "s|^DB_PATH=.*|DB_PATH=$INSTALL_DIR/data/attendance.sqlite3|" "$INSTALL_DIR/.env"
+if ! grep -q '^ATTENDANCE_HOME=' "$INSTALL_DIR/.env"; then
+    echo "ATTENDANCE_HOME=$INSTALL_DIR" >> "$INSTALL_DIR/.env"
+fi
 chmod 600 "$INSTALL_DIR/.env"
 chown "$APP_USER:$APP_USER" "$INSTALL_DIR/.env"
-ok ".env sozlandi (DB: $INSTALL_DIR/data/attendance.sqlite3)"
+ok ".env sozlandi (ATTENDANCE_HOME=$INSTALL_DIR, DB_PATH=data/attendance.db)"
 
 # ─── 5. Python kutubxonalari ──────────────────────────────────────────────
 step "5/7  Python kutubxonalari"

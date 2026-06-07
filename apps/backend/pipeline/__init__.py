@@ -7,7 +7,6 @@ from .grabber import (
     VideoFileGrabber,
     build_grabber,
 )
-from .tracker import SimpleTracker, Track
 
 __all__ = [
     "BBox",
@@ -15,8 +14,6 @@ __all__ = [
     "FacePipeline",
     "IFrameGrabber",
     "RTSPGrabber",
-    "SimpleTracker",
-    "Track",
     "VideoFileGrabber",
     "build_grabber",
 ]

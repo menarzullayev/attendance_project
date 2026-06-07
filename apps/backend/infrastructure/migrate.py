@@ -34,8 +34,9 @@ def run_migrations() -> None:
 
     cfg = Config(str(ini))
     cfg.set_main_option("sqlalchemy.url", sync_url)
-    if getattr(sys, "frozen", False):
-        script_dir = backend / "alembic"
-        cfg.set_main_option("script_location", str(script_dir))
+    # In Python mode, Alembic resolves `script_location` relative to CWD.
+    # Anchor it to the backend directory to avoid "Path doesn't exist" errors.
+    script_dir = backend / "alembic"
+    cfg.set_main_option("script_location", str(script_dir))
     command.upgrade(cfg, "head")
     logger.info("database migrations applied")

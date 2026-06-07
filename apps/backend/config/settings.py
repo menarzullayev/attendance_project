@@ -114,7 +114,6 @@ class Settings(BaseSettings):
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"
     YII2_API_TOKEN: SecretStr = SecretStr("mock_token_dev")
-    YII2_WEBHOOK_SECRET: SecretStr = SecretStr("mock_secret_dev")
 
     # ─── Master Sync (Edge → sammu.uz) ───
     MASTER_SYNC_ENABLED: bool = True
@@ -173,15 +172,8 @@ class Settings(BaseSettings):
     def _reject_insecure_defaults_in_production(self) -> Settings:
         if self.ENVIRONMENT != "production":
             return self
-        insecure: list[str] = []
-        if self.YII2_WEBHOOK_SECRET.get_secret_value() == "mock_secret_dev":
-            insecure.append("YII2_WEBHOOK_SECRET")
         if self.YII2_API_TOKEN.get_secret_value() == "mock_token_dev":
-            insecure.append("YII2_API_TOKEN")
-        if insecure:
-            raise ValueError(
-                "Insecure default secrets present in production: " + ", ".join(insecure)
-            )
+            raise ValueError("Insecure default secret in production: YII2_API_TOKEN")
         return self
 
 
