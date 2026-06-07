@@ -335,7 +335,7 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
         sammu_user_id=event["sammu_user_id"],
         camera_id=event["camera_id"],
         seen_at=event.get("seen_at"),
-        visit_type=1,
+        visit_type=int(event.get("visit_type") or settings.SYNC_DEFAULT_VISIT_TYPE),
         confidence=event.get("confidence"),
     )
     ok, msg, _status = await push_visit_async(

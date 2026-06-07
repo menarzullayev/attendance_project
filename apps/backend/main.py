@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from infrastructure.logging import setup_logging
 from loguru import logger
 from presentation.api.v1 import api_v1, realtime_router
-from presentation.middleware import SecurityHeadersMiddleware
+from presentation.middleware import PrometheusMiddleware, SecurityHeadersMiddleware
 from presentation.ratelimit import limiter
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -35,9 +35,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup: warm connections + launch background workers. Shutdown: clean up."""
     settings = get_settings()
     setup_logging()
+
+    # Suppress ONNX Runtime provider/Memcpy chatter in production logs.
+    try:
+        import onnxruntime as ort
+
+        ort.set_default_logger_severity(3)  # 3=ERROR, 4=FATAL
+    except ImportError:
+        pass
     logger.bind(
         app=settings.APP_NAME,
         env=settings.ENVIRONMENT,
+        instance=settings.INSTANCE_NAME,
+        visit_type=settings.SYNC_DEFAULT_VISIT_TYPE,
     ).info("application starting")
 
     from infrastructure.migrate import run_migrations
@@ -116,6 +126,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(PrometheusMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
 
     app.state.limiter = limiter

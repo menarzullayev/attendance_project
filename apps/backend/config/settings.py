@@ -15,12 +15,32 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _binary_install_root() -> Path:
+    """Project root when running as dist/binary/attendance-server (frozen)."""
+    return Path(sys.executable).resolve().parent.parent.parent
+
+
+def _ensure_attendance_home() -> None:
+    """Set ATTENDANCE_HOME before path resolution if the launcher did not."""
+    if os.environ.get("ATTENDANCE_HOME"):
+        return
+    if getattr(sys, "frozen", False):
+        candidate = _binary_install_root()
+        if (candidate / ".env").is_file() or (candidate / "data").is_dir():
+            os.environ["ATTENDANCE_HOME"] = str(candidate)
+            return
+    dev_root = Path(__file__).resolve().parents[3]
+    if (dev_root / ".env").is_file() or (dev_root / "data").is_dir():
+        os.environ.setdefault("ATTENDANCE_HOME", str(dev_root))
+
+
 def _resolve_project_root() -> Path:
-    """Project root for .env loading (dev tree, PyInstaller binary, or ATTENDANCE_HOME)."""
+    """Project root — always ATTENDANCE_HOME, never process cwd alone."""
+    _ensure_attendance_home()
     if home := os.environ.get("ATTENDANCE_HOME"):
         return Path(home).resolve()
     if getattr(sys, "frozen", False):
-        return Path.cwd().resolve()
+        return _binary_install_root()
     return Path(__file__).resolve().parents[3]
 
 
@@ -43,40 +63,32 @@ class Settings(BaseSettings):
     API_PREFIX: str = "/api/v1"
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     DEBUG: bool = False
+    # kirish | chiqish | single — log va metrics'da instance ajratish uchun
+    INSTANCE_NAME: str = "single"
 
     # ─── Logging ───
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "text"] = "json"
-    # Directory for file logs. Relative "logs" for dev; set to a writable
-    # absolute path (e.g. /var/log/attendance) under systemd ProtectSystem=strict.
+    # Relative paths resolve against ATTENDANCE_HOME (see _resolve_paths).
     LOG_DIR: str = "logs"
 
     # ─── Database ───
-    DB_PATH: str = "data/attendance.sqlite3"
-    DB_NAME: str = "attendance"
-    DB_USER: str = "attendance_dev"
-    DB_PASSWORD: SecretStr = SecretStr("devpass")
-
-    # ─── JWT ───
-    JWT_ALGORITHM: str = "RS256"
-    JWT_PRIVATE_KEY_PATH: Path | None = None
-    JWT_PUBLIC_KEY_PATH: Path | None = None
-    JWT_ACCESS_TOKEN_TTL_SECONDS: int = 900
-    JWT_REFRESH_TOKEN_TTL_SECONDS: int = 604800
+    DB_PATH: str = "data/attendance.db"
 
     # ─── AI: Detection (dynamic — production tested) ───
     # Available: yolov11n-face | scrfd_34g_gnkps | buffalo_l
     DETECTION_MODEL: Literal["yolov11n-face", "scrfd_34g_gnkps", "buffalo_l"] = "yolov11n-face"
-    # Legacy alias (kept for backward compat with worker-ai .env loaders)
-    AI_MODEL_NAME: str = "buffalo_l"
     AI_DEVICE: Literal["cpu", "cuda"] = "cpu"
     AI_PROVIDERS: str = "CPUExecutionProvider"
     AI_DETECTION_SIZE: int = 640
     # SAS-12: face detection threshold (lower → more detections, more false positives)
     # Reduce to 0.35-0.40 for low-light environments
     AI_DETECTION_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
-    AI_CONFIDENCE_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
-    AI_DEDUPE_WINDOW_SECONDS: int = 10
+    AI_CONFIDENCE_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
+    # Skip inference on very dark frames (false positives in low light).
+    AI_MIN_FRAME_BRIGHTNESS: float = Field(default=30.0, ge=0.0, le=255.0)
+    # Skip duplicate visit records for same user+camera within this window.
+    AI_DEDUPE_WINDOW_SECONDS: int = Field(default=10, ge=0)
 
     # ─── AI: Recognition (Step 2 — ArcFace embedding) ───
     # Available (production tested):
@@ -105,17 +117,14 @@ class Settings(BaseSettings):
     YII2_WEBHOOK_SECRET: SecretStr = SecretStr("mock_secret_dev")
 
     # ─── Master Sync (Edge → sammu.uz) ───
-    MASTER_SYNC_ENABLED: bool = False
-    MASTER_SYNC_ENDPOINT: str = ""
+    MASTER_SYNC_ENABLED: bool = True
     SYNC_BATCH_SIZE: int = 100
     SYNC_INTERVAL_SECONDS: int = 60
-    SYNC_MAX_RETRY: int = 6
     ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
     SYNC_DEFAULT_VISIT_TYPE: int = 1
 
     # ─── Storage ───
-    STORAGE_BACKEND: Literal["local", "minio", "s3"] = "local"
-    STORAGE_LOCAL_PATH: Path = Path("/var/storage/attendance")
+    STORAGE_LOCAL_PATH: Path = Path("data/snapshots")
     # SAS-18: snapshot lifecycle controls
     SAVE_SNAPSHOTS: bool = True
     SNAPSHOT_RETENTION_DAYS: int = 7  # auto-delete after 7 days
@@ -123,13 +132,10 @@ class Settings(BaseSettings):
 
     # ─── Security ───
     CORS_ALLOWED_ORIGINS: str = "http://localhost:8000"
-    RATE_LIMIT_PER_MINUTE: int = 100
-    SESSION_COOKIE_SECURE: bool = False
-    SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
-    # ─── Bootstrap (dev only) ───
-    BOOTSTRAP_ADMIN_EMAIL: str = "admin@local.dev"
-    BOOTSTRAP_ADMIN_PASSWORD: SecretStr = SecretStr("Test1234!")
+    # ─── Alerting (optional — Alertmanager → Telegram) ───
+    TELEGRAM_BOT_TOKEN: SecretStr = SecretStr("")
+    TELEGRAM_CHAT_ID: str = ""
 
     # ─── Derived ───
     @property
@@ -147,17 +153,31 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT == "production"
 
     @model_validator(mode="after")
+    def _resolve_paths(self) -> Settings:
+        """Resolve relative DB/log/storage paths against ATTENDANCE_HOME."""
+        root = _resolve_project_root()
+        db = Path(self.DB_PATH)
+        if not db.is_absolute():
+            object.__setattr__(self, "DB_PATH", str((root / db).resolve()))
+        log_dir = Path(self.LOG_DIR)
+        if not log_dir.is_absolute():
+            object.__setattr__(self, "LOG_DIR", str((root / log_dir).resolve()))
+        storage = Path(self.STORAGE_LOCAL_PATH)
+        if not storage.is_absolute():
+            object.__setattr__(
+                self, "STORAGE_LOCAL_PATH", (root / storage).resolve()
+            )
+        return self
+
+    @model_validator(mode="after")
     def _reject_insecure_defaults_in_production(self) -> Settings:
         if self.ENVIRONMENT != "production":
             return self
         insecure: list[str] = []
-        # DB_PASSWORD is not used with SQLite — skip check
         if self.YII2_WEBHOOK_SECRET.get_secret_value() == "mock_secret_dev":
             insecure.append("YII2_WEBHOOK_SECRET")
         if self.YII2_API_TOKEN.get_secret_value() == "mock_token_dev":
             insecure.append("YII2_API_TOKEN")
-        if self.BOOTSTRAP_ADMIN_PASSWORD.get_secret_value() == "Test1234!":
-            insecure.append("BOOTSTRAP_ADMIN_PASSWORD")
         if insecure:
             raise ValueError(
                 "Insecure default secrets present in production: " + ", ".join(insecure)

@@ -1,0 +1,38 @@
+[Unit]
+Description=Sammu Attendance — Chiqish (Exit) Instance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=attendance
+Group=attendance
+WorkingDirectory=/opt/attendance-chiqish
+EnvironmentFile=/opt/attendance-chiqish/.env
+Environment="PYTHONPATH=/opt/attendance-chiqish"
+Environment="ATTENDANCE_HOME=/opt/attendance-chiqish"
+Environment="LOG_DIR=/var/log/attendance-chiqish"
+Environment="LD_LIBRARY_PATH=/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/opt/attendance-chiqish/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib"
+ExecStart=/opt/attendance-chiqish/apps/backend/.venv/bin/python -m uvicorn apps.backend.main:app \
+    --host 127.0.0.1 \
+    --port 8081 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips '*'
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+KillMode=mixed
+TimeoutStopSec=30
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/attendance-chiqish /var/storage/attendance-chiqish /opt/attendance-chiqish/data
+
+[Install]
+WantedBy=multi-user.target
