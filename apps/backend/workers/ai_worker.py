@@ -117,62 +117,65 @@ def _draw_overlay(frame: np.ndarray, annotations: list[dict[str, Any]]) -> np.nd
 
 # ── Snapshot ───────────────────────────────────────────────────────────────────
 
-def _save_snapshot(frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
-    settings = get_settings()
-    if not settings.SAVE_SNAPSHOTS:
-        return None
-    try:
-        storage_root = Path(settings.STORAGE_LOCAL_PATH).resolve()
-        now = datetime.now(timezone.utc)
-        sub = (storage_root / f"{now:%Y-%m-%d}" / f"cam-{camera_id}").resolve()
-        # Guard against path traversal (camera_id is int but be explicit)
-        assert sub.is_relative_to(storage_root), f"snapshot path outside storage: {sub}"
-        sub.mkdir(parents=True, exist_ok=True)
-
-        _enforce_snapshot_retention(storage_root, settings.SNAPSHOT_RETENTION_DAYS)
-        _enforce_snapshot_cap(storage_root, cap=10_000)
-
-        filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"
-        cv2.imwrite(str(sub / filename), frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
-        return f"/storage/snapshots/{now:%Y-%m-%d}/cam-{camera_id}/{filename}"
-    except Exception:
-        logger.exception("snapshot save failed")
-        return None
-
-
-_last_retention_purge: float = 0.0
 _RETENTION_PURGE_INTERVAL_S = 300.0
 
 
-def _enforce_snapshot_retention(storage_root: Path, retention_days: int) -> None:
-    """Delete snapshots older than retention_days (throttled to every 5 min)."""
-    global _last_retention_purge
-    if retention_days <= 0 or not storage_root.exists():
-        return
-    now = _time.monotonic()
-    if now - _last_retention_purge < _RETENTION_PURGE_INTERVAL_S:
-        return
-    _last_retention_purge = now
-    cutoff = _time.time() - retention_days * 86400
-    for path in storage_root.rglob("*.jpg"):
+class SnapshotManager:
+    """Saves per-user snapshots and enforces retention/cap policies."""
+
+    def __init__(self) -> None:
+        self._last_purge: float = 0.0
+
+    def save(self, frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
+        settings = get_settings()
+        if not settings.SAVE_SNAPSHOTS:
+            return None
         try:
-            if path.stat().st_mtime < cutoff:
-                path.unlink(missing_ok=True)
-        except OSError:
-            pass
+            storage_root = Path(settings.STORAGE_LOCAL_PATH).resolve()
+            now = datetime.now(timezone.utc)
+            sub = (storage_root / f"{now:%Y-%m-%d}" / f"cam-{camera_id}").resolve()
+            if not sub.is_relative_to(storage_root):
+                raise ValueError(f"snapshot path outside storage: {sub}")
+            sub.mkdir(parents=True, exist_ok=True)
 
+            self.enforce_retention(storage_root, settings.SNAPSHOT_RETENTION_DAYS)
+            self.enforce_cap(storage_root, cap=10_000)
 
-def _enforce_snapshot_cap(storage_root: Path, cap: int) -> None:
-    """Delete oldest snapshots when total exceeds cap."""
-    if not storage_root.exists():
-        return
-    files = sorted(storage_root.rglob("*.jpg"), key=lambda p: p.stat().st_mtime)
-    if len(files) > cap:
-        for f in files[: len(files) - cap]:
+            filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"
+            cv2.imwrite(str(sub / filename), frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            return f"/storage/snapshots/{now:%Y-%m-%d}/cam-{camera_id}/{filename}"
+        except Exception:
+            logger.exception("snapshot save failed")
+            return None
+
+    def enforce_retention(self, storage_root: Path, retention_days: int) -> None:
+        if retention_days <= 0 or not storage_root.exists():
+            return
+        now = _time.monotonic()
+        if now - self._last_purge < _RETENTION_PURGE_INTERVAL_S:
+            return
+        self._last_purge = now
+        cutoff = _time.time() - retention_days * 86400
+        for path in storage_root.rglob("*.jpg"):
             try:
-                f.unlink(missing_ok=True)
-            except Exception:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink(missing_ok=True)
+            except OSError:
                 pass
+
+    def enforce_cap(self, storage_root: Path, cap: int) -> None:
+        if not storage_root.exists():
+            return
+        files = sorted(storage_root.rglob("*.jpg"), key=lambda p: p.stat().st_mtime)
+        if len(files) > cap:
+            for f in files[: len(files) - cap]:
+                try:
+                    f.unlink(missing_ok=True)
+                except Exception:
+                    pass
+
+
+_snap = SnapshotManager()
 
 
 # ── Recognition helper ─────────────────────────────────────────────────────────
@@ -197,7 +200,7 @@ def _update_recognition(
         track.recognized    = True
         # local_only: sammu_user_id fell back to user_id (no real sammu mapping)
         track.local_only    = (track.sammu_user_id == track.user_id)
-        track.snapshot_url  = _save_snapshot(frame, track.user_id, camera_id)
+        track.snapshot_url  = _snap.save(frame, track.user_id, camera_id)
     if sim > track.confidence:
         track.confidence = sim
 

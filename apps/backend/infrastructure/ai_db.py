@@ -20,7 +20,9 @@ from loguru import logger
 
 
 def _db_path() -> str:
-    return os.getenv("DB_PATH", "data/attendance.sqlite3")
+    from config.settings import get_settings
+
+    return get_settings().DB_PATH
 
 
 _ai_lock = threading.Lock()
@@ -38,16 +40,6 @@ def _get_ai_conn() -> sqlite3.Connection:
             # SAS-04: prevent SQLITE_BUSY under concurrent ai_worker + sync_worker writes
             _ai_conn.execute("PRAGMA busy_timeout=5000")
             _ai_conn.row_factory = sqlite3.Row
-            # Add missing columns if not present (safe: ignored if already exist)
-            for ddl in [
-                "ALTER TABLE sync_outbox ADD COLUMN next_retry_at TEXT",
-                "ALTER TABLE users ADD COLUMN enrollment_status TEXT DEFAULT 'pending'",
-            ]:
-                try:
-                    _ai_conn.execute(ddl)
-                    _ai_conn.commit()
-                except sqlite3.OperationalError:
-                    pass
         return _ai_conn
 
 
@@ -84,17 +76,7 @@ def _sync_db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-# ── In-memory ANN index (FAISS IndexFlatIP, cosine via L2-normalized vectors) ──
-#
-# ArcFace embeddings are 512-dim float32. We L2-normalize every vector before
-# inserting/querying so that inner product (IndexFlatIP) == cosine similarity.
-# The index is lazily (re)built on the first search_face() call after any write
-# (upsert_user / upsert_user_embedding flips _faiss_dirty). Rebuild + query are
-# guarded by _faiss_lock because search runs inside a ThreadPoolExecutor.
-# SAS-13: also rebuilt every _FAISS_REBUILD_INTERVAL_S as a TTL backup.
-
-_EMBED_DIM = 512
-_FAISS_REBUILD_INTERVAL_S = 300  # 5-minute TTL refresh
+# ── FAISS vector index ─────────────────────────────────────────────────────────
 
 try:
     import faiss as _faiss  # type: ignore[import-untyped]
@@ -104,107 +86,229 @@ except ImportError:  # pragma: no cover
     _faiss = None  # type: ignore[assignment]
     _FAISS_AVAILABLE = False
 
-_faiss_lock = threading.Lock()
-_faiss_index: Any = None
-_faiss_meta: list[dict[str, Any]] = []
-_faiss_dirty: bool = True
-_faiss_last_rebuild: float = 0.0
+_EMBED_DIM = 512
+_FAISS_REBUILD_INTERVAL_S = 300  # 5-minute TTL refresh
 
 
-def _invalidate_faiss_index() -> None:
-    global _faiss_dirty  # noqa: PLW0603
-    with _faiss_lock:
-        _faiss_dirty = True
+class FAISSStore:
+    """In-memory ANN index backed by FAISS (numpy fallback).
 
-
-def _needs_rebuild() -> bool:
-    return _faiss_dirty or (_time.monotonic() - _faiss_last_rebuild) > _FAISS_REBUILD_INTERVAL_S
-
-
-def _load_active_embeddings() -> tuple[list[dict[str, Any]], Any]:
-    import numpy as np
-
-    sql = """
-        SELECT id AS user_id,
-               COALESCE(sammu_user_id, id) AS sammu_user_id,
-               full_name, role, group_id, embedding
-        FROM users
-        WHERE embedding IS NOT NULL AND is_active = 1
+    ArcFace embeddings are 512-dim float32. Vectors are L2-normalised before
+    insert/query so that IndexFlatIP inner product == cosine similarity.
+    Index is rebuilt lazily after any write or after the TTL expires.
+    All operations are guarded by an internal lock (search runs in ThreadPool).
     """
-    with _ai_db() as conn:
-        rows = conn.execute(sql).fetchall()
 
-    meta: list[dict[str, Any]] = []
-    vectors: list[Any] = []
-    for row in rows:
-        emb = np.frombuffer(row["embedding"], dtype=np.float32)
-        if emb.shape[0] != _EMBED_DIM:
-            logger.warning(
-                "skipping embedding with unexpected dim",
-                user_id=row["user_id"],
-                dim=int(emb.shape[0]),
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._index: Any = None
+        self._meta: list[dict[str, Any]] = []
+        self._dirty: bool = True
+        self._last_rebuild: float = 0.0
+
+    # ── public API ──────────────────────────────────────────────────────────
+
+    def search(
+        self,
+        embedding_bytes: bytes,
+        threshold: float = 0.50,
+        top_k: int = 1,
+    ) -> list[dict[str, Any]]:
+        import numpy as np
+
+        query = np.frombuffer(embedding_bytes, dtype=np.float32)
+        query_norm = (query / (np.linalg.norm(query) + 1e-8)).astype(np.float32)
+
+        with self._lock:
+            if self._needs_rebuild() or self._index is None:
+                self._rebuild()
+
+            if not _FAISS_AVAILABLE or not isinstance(
+                self._index, _faiss.Index if _FAISS_AVAILABLE else type(None)
+            ):
+                matrix = self._index if self._index is not None else np.zeros(
+                    (0, _EMBED_DIM), dtype=np.float32
+                )
+                return self._search_numpy(query_norm, matrix, threshold, top_k)
+
+            if self._index.ntotal == 0:
+                return []
+
+            k = min(top_k, self._index.ntotal)
+            scores, indices = self._index.search(
+                np.ascontiguousarray(query_norm.reshape(1, -1)), k
             )
-            continue
-        meta.append({
-            "user_id": row["user_id"],
-            "sammu_user_id": row["sammu_user_id"],
-            "full_name": row["full_name"],
-            "role": row["role"],
-            "group_id": row["group_id"],
-        })
-        vectors.append(emb)
 
-    if not vectors:
-        return meta, np.zeros((0, _EMBED_DIM), dtype=np.float32)
+        results: list[dict[str, Any]] = []
+        for score, idx in zip(scores[0], indices[0], strict=False):
+            if idx < 0:
+                continue
+            similarity = float(score)
+            if similarity < threshold:
+                continue
+            results.append({**self._meta[int(idx)], "similarity": similarity})
+        return results
 
-    matrix = np.vstack(vectors).astype(np.float32)
-    norms = np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-8
-    matrix = matrix / norms
-    return meta, matrix
+    def invalidate(self) -> None:
+        with self._lock:
+            self._dirty = True
+
+    # ── private helpers ─────────────────────────────────────────────────────
+
+    def _needs_rebuild(self) -> bool:
+        return self._dirty or (_time.monotonic() - self._last_rebuild) > _FAISS_REBUILD_INTERVAL_S
+
+    def _rebuild(self) -> None:
+        """Rebuild the FAISS index from the DB. Caller must hold self._lock."""
+        import numpy as np
+
+        meta, matrix = self._load_embeddings()
+        self._meta = meta
+
+        if _FAISS_AVAILABLE and matrix.shape[0] > 0:
+            index = _faiss.IndexFlatIP(_EMBED_DIM)
+            index.add(np.ascontiguousarray(matrix))
+            self._index = index
+        else:
+            self._index = matrix
+
+        self._dirty = False
+        self._last_rebuild = _time.monotonic()
+        logger.info("FAISS index rebuilt", n=matrix.shape[0])
+
+    def _load_embeddings(self) -> tuple[list[dict[str, Any]], Any]:
+        import numpy as np
+
+        sql = """
+            SELECT id AS user_id,
+                   COALESCE(sammu_user_id, id) AS sammu_user_id,
+                   full_name, role, group_id, embedding
+            FROM users
+            WHERE embedding IS NOT NULL AND is_active = 1
+        """
+        with _ai_db() as conn:
+            rows = conn.execute(sql).fetchall()
+
+        meta: list[dict[str, Any]] = []
+        vectors: list[Any] = []
+        for row in rows:
+            emb = np.frombuffer(row["embedding"], dtype=np.float32)
+            if emb.shape[0] != _EMBED_DIM:
+                logger.warning(
+                    "skipping embedding with unexpected dim",
+                    user_id=row["user_id"],
+                    dim=int(emb.shape[0]),
+                )
+                continue
+            meta.append({
+                "user_id": row["user_id"],
+                "sammu_user_id": row["sammu_user_id"],
+                "full_name": row["full_name"],
+                "role": row["role"],
+                "group_id": row["group_id"],
+            })
+            vectors.append(emb)
+
+        if not vectors:
+            return meta, np.zeros((0, _EMBED_DIM), dtype=np.float32)
+
+        matrix = np.vstack(vectors).astype(np.float32)
+        norms = np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-8
+        return meta, matrix / norms
+
+    def _search_numpy(
+        self,
+        query_norm: Any,
+        matrix: Any,
+        threshold: float,
+        top_k: int,
+    ) -> list[dict[str, Any]]:
+        import numpy as np
+
+        if matrix.shape[0] == 0:
+            return []
+        sims = matrix @ query_norm
+        order = np.argsort(sims)[::-1]
+        results: list[dict[str, Any]] = []
+        for idx in order:
+            similarity = float(sims[idx])
+            if similarity < threshold:
+                break
+            results.append({**self._meta[int(idx)], "similarity": similarity})
+            if len(results) >= top_k:
+                break
+        return results
 
 
-def _rebuild_faiss_index() -> None:
-    """Rebuild the FAISS index from the DB. Caller must hold _faiss_lock."""
-    import numpy as np
-
-    global _faiss_index, _faiss_meta, _faiss_dirty, _faiss_last_rebuild  # noqa: PLW0603
-    meta, matrix = _load_active_embeddings()
-    _faiss_meta = meta
-
-    if _FAISS_AVAILABLE and matrix.shape[0] > 0:
-        index = _faiss.IndexFlatIP(_EMBED_DIM)
-        index.add(np.ascontiguousarray(matrix))
-        _faiss_index = index
-    else:
-        _faiss_index = matrix
-
-    _faiss_dirty = False
-    _faiss_last_rebuild = _time.monotonic()
-    logger.info("FAISS index rebuilt", n=matrix.shape[0])
+# module-level singleton — callers use the free functions below
+_faiss_store = FAISSStore()
 
 
-def _search_numpy(
-    query_norm: Any,
-    matrix: Any,
-    threshold: float,
-    top_k: int,
-) -> list[dict[str, Any]]:
-    import numpy as np
+# ── SyncQueue ──────────────────────────────────────────────────────────────────
 
-    if matrix.shape[0] == 0:
-        return []
-    sims = matrix @ query_norm
-    order = np.argsort(sims)[::-1]
-    results: list[dict[str, Any]] = []
-    for idx in order:
-        similarity = float(sims[idx])
-        if similarity < threshold:
-            break
-        meta = _faiss_meta[int(idx)]
-        results.append({**meta, "similarity": similarity})
-        if len(results) >= top_k:
-            break
-    return results
+
+class SyncQueue:
+    """Manages the sync_outbox table: fetch pending rows and update their status.
+
+    SAS-07: failed rows stay 'pending' with exponential backoff so events are
+    never lost even when sammu.uz is down for hours.
+    CX-001-3: PRAGMA schema-detection removed after migration adds next_retry_at.
+    """
+
+    def fetch_pending(self, limit: int = 100) -> list[dict]:
+        sql = """
+            SELECT id, event_id, payload, retry_count
+            FROM sync_outbox
+            WHERE status = 'pending'
+              AND (next_retry_at IS NULL OR next_retry_at <= datetime('now'))
+            ORDER BY created_at
+            LIMIT ?
+        """
+        with _sync_db() as c:
+            rows = c.execute(sql, (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def mark_synced(self, outbox_ids: list[UUID]) -> int:
+        if not outbox_ids:
+            return 0
+        placeholders = ",".join("?" * len(outbox_ids))
+        sql = (
+            f"UPDATE sync_outbox SET status = 'synced', sent_at = datetime('now') "
+            f"WHERE id IN ({placeholders})"
+        )
+        with _sync_db() as c:
+            cur = c.execute(sql, [str(x) for x in outbox_ids])
+            return cur.rowcount
+
+    def mark_failed(self, outbox_ids: list[UUID], error: str) -> int:
+        """Increment retry_count and schedule next attempt with exponential backoff."""
+        if not outbox_ids:
+            return 0
+        placeholders = ",".join("?" * len(outbox_ids))
+        sql = f"""
+            UPDATE sync_outbox
+            SET retry_count = retry_count + 1,
+                last_error = ?,
+                next_retry_at = datetime('now', '+' || CASE
+                    WHEN retry_count + 1 = 1 THEN '5'
+                    WHEN retry_count + 1 = 2 THEN '30'
+                    WHEN retry_count + 1 = 3 THEN '300'
+                    WHEN retry_count + 1 = 4 THEN '1800'
+                    ELSE '3600'
+                END || ' seconds'),
+                status = 'pending'
+            WHERE id IN ({placeholders})
+        """
+        with _sync_db() as c:
+            cur = c.execute(sql, [error[:500]] + [str(x) for x in outbox_ids])
+            return cur.rowcount
+
+
+# module-level singleton
+_sync_queue = SyncQueue()
+
+
+# ── Public API wrappers (backward-compatible) ─────────────────────────────────
 
 
 def search_face(
@@ -212,39 +316,23 @@ def search_face(
     threshold: float = 0.50,
     top_k: int = 1,
 ) -> list[dict[str, Any]]:
-    import numpy as np
+    return _faiss_store.search(embedding_bytes, threshold, top_k)
 
-    query = np.frombuffer(embedding_bytes, dtype=np.float32)
-    query_norm = (query / (np.linalg.norm(query) + 1e-8)).astype(np.float32)
 
-    with _faiss_lock:
-        if _needs_rebuild() or _faiss_index is None:
-            _rebuild_faiss_index()
+def _invalidate_faiss_index() -> None:
+    _faiss_store.invalidate()
 
-        if not _FAISS_AVAILABLE or not isinstance(_faiss_index, _faiss.Index if _FAISS_AVAILABLE else type(None)):
-            matrix = _faiss_index if _faiss_index is not None else np.zeros(
-                (0, _EMBED_DIM), dtype=np.float32
-            )
-            return _search_numpy(query_norm, matrix, threshold, top_k)
 
-        if _faiss_index.ntotal == 0:
-            return []
+def fetch_pending_outbox(limit: int = 100) -> list[dict]:
+    return _sync_queue.fetch_pending(limit)
 
-        k = min(top_k, _faiss_index.ntotal)
-        scores, indices = _faiss_index.search(
-            np.ascontiguousarray(query_norm.reshape(1, -1)), k
-        )
 
-    results: list[dict[str, Any]] = []
-    for score, idx in zip(scores[0], indices[0], strict=False):
-        if idx < 0:
-            continue
-        similarity = float(score)
-        if similarity < threshold:
-            continue
-        meta = _faiss_meta[int(idx)]
-        results.append({**meta, "similarity": similarity})
-    return results
+def mark_synced(outbox_ids: list[UUID]) -> int:
+    return _sync_queue.mark_synced(outbox_ids)
+
+
+def mark_failed(outbox_ids: list[UUID], error: str) -> int:
+    return _sync_queue.mark_failed(outbox_ids, error)
 
 
 # ── Recognition event insert ───────────────────────────────────────────────────
@@ -351,7 +439,11 @@ def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) 
 
 
 def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
-    sql = "UPDATE users SET embedding = ?, enrollment_status = 'complete' WHERE id = ?"
+    sql = """
+        UPDATE users
+        SET embedding = ?, enrollment_status = 'complete', enrollment_failure_reason = NULL
+        WHERE id = ?
+    """
     with _ai_db() as conn:
         cur = conn.execute(sql, (embedding_bytes, user_id))
         conn.commit()
@@ -360,65 +452,179 @@ def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
     _invalidate_faiss_index()
 
 
-def fetch_pending_outbox(limit: int = 100) -> list[dict]:
+def get_user_enrollment_state(user_id: int) -> dict[str, Any] | None:
     sql = """
-        SELECT id, event_id, payload, retry_count
-        FROM sync_outbox
-        WHERE status = 'pending'
-          AND (next_retry_at IS NULL OR next_retry_at <= datetime('now'))
-        ORDER BY created_at
+        SELECT enrollment_status, enrollment_failure_reason, photo_url,
+               CASE WHEN embedding IS NOT NULL THEN 1 ELSE 0 END AS has_embedding
+        FROM users WHERE id = ?
+    """
+    with _sync_db() as c:
+        row = c.execute(sql, (user_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def mark_enrollment_failed(
+    user_id: int,
+    reason: str,
+    *,
+    log: bool = True,
+) -> None:
+    sql = """
+        UPDATE users
+        SET enrollment_status = 'failed', enrollment_failure_reason = ?
+        WHERE id = ?
+    """
+    with _ai_db() as conn:
+        conn.execute(sql, (reason[:64], user_id))
+        conn.commit()
+    if log:
+        logger.bind(user_id=user_id, reason=reason).info("enrollment marked failed")
+
+
+def count_outbox_pending() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM sync_outbox WHERE status = 'pending'"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def count_enrollment_pending() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM users "
+                "WHERE enrollment_status = 'pending' AND is_active = 1"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def count_enrollment_failed() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM users "
+                "WHERE enrollment_status = 'failed' AND is_active = 1"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def max_event_seen_at() -> str | None:
+    try:
+        with _sync_db() as c:
+            row = c.execute("SELECT MAX(seen_at) FROM recognition_events").fetchone()
+        return row[0] if row and row[0] else None
+    except Exception:
+        return None
+
+
+def is_db_accessible() -> bool:
+    return count_outbox_pending() >= 0
+
+
+def count_users_total() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute("SELECT COUNT(*) FROM users").fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def count_users_with_photo() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM users "
+                "WHERE photo_url IS NOT NULL AND photo_url != ''"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def count_users_with_embedding() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM users WHERE embedding IS NOT NULL"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def enrollment_status_breakdown() -> list[tuple[str | None, int]]:
+    try:
+        with _sync_db() as c:
+            rows = c.execute(
+                "SELECT enrollment_status, COUNT(*) AS n "
+                "FROM users GROUP BY enrollment_status"
+            ).fetchall()
+        return [(row[0], int(row[1])) for row in rows]
+    except Exception:
+        return []
+
+
+def sample_enrolled_users(limit: int = 5) -> list[dict[str, Any]]:
+    sql = """
+        SELECT id, full_name, enrollment_status,
+               CASE WHEN photo_url IS NOT NULL AND photo_url != '' THEN 1 ELSE 0 END AS has_url,
+               length(embedding) AS emb_bytes
+        FROM users
+        WHERE embedding IS NOT NULL
+        ORDER BY id
         LIMIT ?
     """
-    with _sync_db() as c:
-        rows = c.execute(sql, (limit,)).fetchall()
-    return [dict(row) for row in rows]
-
-
-def mark_synced(outbox_ids: list[UUID]) -> int:
-    if not outbox_ids:
-        return 0
-    placeholders = ",".join("?" * len(outbox_ids))
-    sql = f"UPDATE sync_outbox SET status = 'synced', sent_at = datetime('now') WHERE id IN ({placeholders})"
-    with _sync_db() as c:
-        cur = c.execute(sql, [str(x) for x in outbox_ids])
-        return cur.rowcount
-
-
-def mark_failed(outbox_ids: list[UUID], error: str) -> int:
-    """Mark outbox rows as failed with exponential backoff.
-
-    SAS-07: status never becomes 'failed' — stays 'pending' indefinitely so
-    events are not lost even when sammu.uz is down for hours.
-    Max interval capped at 1 hour.
-    """
-    if not outbox_ids:
-        return 0
-    placeholders = ",".join("?" * len(outbox_ids))
-    sql = f"""
-        UPDATE sync_outbox
-        SET retry_count = retry_count + 1,
-            last_error = ?,
-            next_retry_at = datetime('now', '+' || CASE
-                WHEN retry_count + 1 = 1 THEN '5'
-                WHEN retry_count + 1 = 2 THEN '30'
-                WHEN retry_count + 1 = 3 THEN '300'
-                WHEN retry_count + 1 = 4 THEN '1800'
-                ELSE '3600'
-            END || ' seconds'),
-            status = 'pending'
-        WHERE id IN ({placeholders})
-    """
-    with _sync_db() as c:
-        cur = c.execute(sql, [error[:500]] + [str(x) for x in outbox_ids])
-        return cur.rowcount
+    try:
+        with _sync_db() as c:
+            rows = c.execute(sql, (limit,)).fetchall()
+        return [dict(row) for row in rows]
+    except Exception:
+        return []
 
 
 def upsert_user(data: dict) -> None:
+    """Upsert Yii2 metadata without wiping existing embedding/status."""
     sql = """
-        INSERT OR REPLACE INTO users
+        INSERT INTO users
             (id, sammu_user_id, full_name, role, group_id, department_id, faculty_id,
              photo_url, email, phone, is_active, synced_at, enrollment_status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        ON CONFLICT(id) DO UPDATE SET
+            sammu_user_id = excluded.sammu_user_id,
+            full_name = excluded.full_name,
+            role = excluded.role,
+            group_id = excluded.group_id,
+            department_id = excluded.department_id,
+            faculty_id = excluded.faculty_id,
+            photo_url = excluded.photo_url,
+            email = excluded.email,
+            phone = excluded.phone,
+            is_active = excluded.is_active,
+            synced_at = excluded.synced_at,
+            enrollment_status = CASE
+                WHEN users.enrollment_status = 'complete' THEN 'complete'
+                WHEN users.enrollment_status = 'failed'
+                     AND excluded.photo_url IS users.photo_url THEN 'failed'
+                WHEN users.enrollment_status = 'failed'
+                     AND excluded.photo_url != users.photo_url THEN 'pending'
+                ELSE users.enrollment_status
+            END,
+            enrollment_failure_reason = CASE
+                WHEN users.enrollment_status = 'complete' THEN NULL
+                WHEN users.enrollment_status = 'failed'
+                     AND excluded.photo_url IS users.photo_url
+                     THEN users.enrollment_failure_reason
+                ELSE NULL
+            END
     """
     sammu_uid = data.get("sammu_user_id") or data["id"]
     with _sync_db() as c:
@@ -430,5 +636,3 @@ def upsert_user(data: dict) -> None:
             1 if data.get("is_active", True) else 0,
             datetime.now(timezone.utc).isoformat(),
         ))
-    _invalidate_faiss_index()
-    logger.bind(user_id=data["id"]).info("user upserted")

@@ -1,4 +1,4 @@
-"""Detection model registry with dynamic selection.
+"""Detection model registry with dict-based factory.
 
 Production detection models (selected based on benchmark on real datasets):
 
@@ -19,9 +19,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Callable, Protocol
 
 import numpy as np
+
+from config.settings import get_settings
+
+from .model_paths import detection_models_dir
+from .onnx_config import insightface_ctx_id, onnx_providers
 
 
 # ─── Detection Model Identifiers ───
@@ -102,17 +107,12 @@ class _YOLOAdapter:
     """Wraps YOLOFaceDetector to unified interface."""
 
     def __init__(self, model_path: Path, conf_thresh: float = 0.25) -> None:
-        import sys
-        # scripts/ lives at project root, two levels above apps/backend/
-        _root = Path(__file__).resolve().parent.parent.parent.parent
-        if str(_root) not in sys.path:
-            sys.path.insert(0, str(_root))
-        from scripts.yolo_face_detector import YOLOFaceDetector  # type: ignore[import]
+        from .detectors.yolo_face_detector import YOLOFaceDetector
 
         self._impl = YOLOFaceDetector(
             model_path,
             conf_thresh=conf_thresh,
-            providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+            providers=onnx_providers(),
         )
         self.model = DetectionModel.YOLO_V11N
         self.has_landmarks = False
@@ -137,12 +137,12 @@ class _SCRFDAdapter:
     """Wraps SCRFDDetector to unified interface."""
 
     def __init__(self, model_path: Path, conf_thresh: float = 0.4) -> None:
-        from scripts.scrfd_detector import SCRFDDetector  # type: ignore[import]
+        from .detectors.scrfd_detector import SCRFDDetector
 
         self._impl = SCRFDDetector(
             model_path,
             conf_thresh=conf_thresh,
-            providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+            providers=onnx_providers(),
         )
         self.model = DetectionModel.SCRFD_34G
         self.has_landmarks = True
@@ -169,11 +169,13 @@ class _BuffaloAdapter:
     def __init__(self) -> None:
         from insightface.app import FaceAnalysis  # type: ignore[import-untyped]
 
+        det_size = get_settings().AI_DETECTION_SIZE
+        ctx = insightface_ctx_id()
         self._app = FaceAnalysis(
             name="buffalo_l",
-            providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+            providers=onnx_providers(),
         )
-        self._app.prepare(ctx_id=0, det_size=(640, 640))
+        self._app.prepare(ctx_id=ctx, det_size=(det_size, det_size))
         self.model = DetectionModel.BUFFALO_L
         self.has_landmarks = True
 
@@ -196,6 +198,37 @@ class _BuffaloAdapter:
 # ─── Factory ───
 
 
+def _make_yolo(cache: Path, thresh: float) -> IFaceDetector:
+    path = cache / "yolov11n-face.onnx"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Download from "
+            "https://huggingface.co/AdamCodd/YOLOv11n-face-detection"
+        )
+    return _YOLOAdapter(path, conf_thresh=thresh)
+
+
+def _make_scrfd(cache: Path, thresh: float) -> IFaceDetector:
+    path = cache / "scrfd_34g_gnkps.onnx"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Download from "
+            "https://huggingface.co/immich-app/scrfd_34g_gnkps"
+        )
+    return _SCRFDAdapter(path, conf_thresh=thresh)
+
+
+def _make_buffalo(_cache: Path, _thresh: float) -> IFaceDetector:
+    return _BuffaloAdapter()  # auto-downloads via InsightFace
+
+
+_DETECTOR_MAP: dict[DetectionModel, tuple[Callable[[Path, float], IFaceDetector], float]] = {
+    DetectionModel.YOLO_V11N: (_make_yolo, 0.25),
+    DetectionModel.SCRFD_34G: (_make_scrfd, 0.4),
+    DetectionModel.BUFFALO_L: (_make_buffalo, 0.0),
+}
+
+
 def build_detector(
     model: DetectionModel | str,
     *,
@@ -204,92 +237,17 @@ def build_detector(
 ) -> IFaceDetector:
     """Build detector based on selected model.
 
-    Args:
-        model: DetectionModel enum or string.
-        models_cache: Path to model files (defaults to ~/.cache/sas_models).
-        conf_thresh: Override confidence threshold (None = use default).
-
-    Returns:
-        Detector instance implementing IFaceDetector protocol.
-
     Raises:
-        ValueError: Unknown model.
-        FileNotFoundError: Model file missing.
+        ValueError: Unknown model name.
+        FileNotFoundError: Model file missing from cache.
     """
     if isinstance(model, str):
         model = DetectionModel(model)
 
-    cache = models_cache or (Path.home() / ".cache" / "sas_models")
+    entry = _DETECTOR_MAP.get(model)
+    if entry is None:
+        raise ValueError(f"Unknown detection model: {model}")
 
-    if model == DetectionModel.YOLO_V11N:
-        path = cache / "yolov11n-face.onnx"
-        if not path.exists():
-            raise FileNotFoundError(
-                f"{path} not found. Download from "
-                "https://huggingface.co/AdamCodd/YOLOv11n-face-detection"
-            )
-        return _YOLOAdapter(path, conf_thresh=conf_thresh or 0.25)
-
-    if model == DetectionModel.SCRFD_34G:
-        path = cache / "scrfd_34g_gnkps.onnx"
-        if not path.exists():
-            raise FileNotFoundError(
-                f"{path} not found. Download from "
-                "https://huggingface.co/immich-app/scrfd_34g_gnkps"
-            )
-        return _SCRFDAdapter(path, conf_thresh=conf_thresh or 0.4)
-
-    if model == DetectionModel.BUFFALO_L:
-        return _BuffaloAdapter()  # auto-downloads via InsightFace
-
-    raise ValueError(f"Unknown detection model: {model}")
-
-
-# ─── Benchmark stats (frozen from real evaluation) ───
-
-
-@dataclass(frozen=True)
-class ModelStats:
-    """Frozen benchmark stats from real-dataset evaluation."""
-
-    recall: float
-    precision: float
-    f1: float
-    avg_latency_ms: float
-    size_mb: int
-    has_landmarks: bool
-
-
-BENCHMARK_STATS: dict[DetectionModel, ModelStats] = {
-    DetectionModel.YOLO_V11N: ModelStats(
-        recall=0.8304, precision=0.8448, f1=0.8376,
-        avg_latency_ms=6.4, size_mb=10, has_landmarks=False,
-    ),
-    DetectionModel.SCRFD_34G: ModelStats(
-        recall=0.8453, precision=0.8353, f1=0.8403,
-        avg_latency_ms=21.7, size_mb=39, has_landmarks=True,
-    ),
-    DetectionModel.BUFFALO_L: ModelStats(
-        recall=0.7812, precision=0.8291, f1=0.8044,
-        avg_latency_ms=22.2, size_mb=17, has_landmarks=True,
-    ),
-}
-
-
-def recommend_model(*, prefer: str = "balanced") -> DetectionModel:
-    """Recommend a model based on use-case preference.
-
-    Args:
-        prefer: "speed" | "accuracy" | "balanced" | "landmarks"
-
-    Returns:
-        Recommended DetectionModel.
-    """
-    if prefer == "speed":
-        return DetectionModel.YOLO_V11N
-    if prefer == "accuracy":
-        return DetectionModel.SCRFD_34G
-    if prefer == "landmarks":
-        return DetectionModel.SCRFD_34G
-    # balanced (default)
-    return DetectionModel.YOLO_V11N
+    factory, default_thresh = entry
+    cache = models_cache or detection_models_dir()
+    return factory(cache, conf_thresh if conf_thresh is not None else default_thresh)
