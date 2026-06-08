@@ -679,3 +679,284 @@ class TestProcessFrameEndToEnd:
         # Second cycle (same user, camera, within 1-hour window) → deduped
         second = _run_cycle(_FP(), _EP())
         assert second == [], "Second recognition within dedup window must be suppressed"
+
+
+# ── upsert_user ON CONFLICT logic ─────────────────────────────────────────────
+
+class TestUpsertUser:
+    """Tests for the enrollment_status ON CONFLICT logic in upsert_user.
+
+    This is the most complex SQL in the codebase. It controls whether the
+    enrollment worker retries a user after their photo changes.
+    """
+
+    def _read_user(self, db_file: Any, user_id: int) -> dict | None:
+        conn = sqlite3.connect(str(db_file))
+        row = conn.execute(
+            "SELECT full_name, enrollment_status, enrollment_failure_reason, embedding "
+            "FROM users WHERE id=?", (user_id,)
+        ).fetchone()
+        conn.close()
+        if row is None:
+            return None
+        return {
+            "full_name":                  row[0],
+            "enrollment_status":          row[1],
+            "enrollment_failure_reason":  row[2],
+            "embedding":                  row[3],
+        }
+
+    def test_new_user_inserted_as_pending(self, temp_db) -> None:
+        from infrastructure.ai_db import upsert_user
+        upsert_user({"id": 1, "full_name": "Ali Vali", "role": "student",
+                     "photo_url": "http://photo.jpg"})
+        u = self._read_user(temp_db, 1)
+        assert u is not None
+        assert u["enrollment_status"] == "pending"
+        assert u["full_name"] == "Ali Vali"
+
+    def test_update_preserves_complete_status(self, temp_db) -> None:
+        """Batch sync must NOT reset a successfully enrolled user back to pending.
+        If it did, users would be re-enrolled every 6 hours unnecessarily."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, enrollment_status) "
+            "VALUES (1, 'Old Name', 'staff', 1, 'http://photo.jpg', 'complete')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+        upsert_user({"id": 1, "full_name": "New Name", "role": "staff",
+                     "photo_url": "http://photo.jpg"})
+
+        u = self._read_user(temp_db, 1)
+        assert u["enrollment_status"] == "complete"   # not reset
+        assert u["full_name"]         == "New Name"   # metadata updated
+
+    def test_failed_same_photo_stays_failed(self, temp_db) -> None:
+        """A permanent failure (e.g. photo_404) must not be retried if the
+        photo URL hasn't changed — the next sync would fail for the same reason."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, "
+            "enrollment_status, enrollment_failure_reason) "
+            "VALUES (1, 'X', 'staff', 1, 'http://same.jpg', 'failed', 'photo_404')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+        upsert_user({"id": 1, "full_name": "X", "role": "staff",
+                     "photo_url": "http://same.jpg"})
+
+        u = self._read_user(temp_db, 1)
+        assert u["enrollment_status"]         == "failed"
+        assert u["enrollment_failure_reason"] == "photo_404"  # preserved
+
+    def test_failed_new_photo_resets_to_pending(self, temp_db) -> None:
+        """CRITICAL: When a failed user gets a new photo URL, enrollment_status
+        must reset to 'pending' so the next batch sync retries the enrollment.
+        Without this fix a user with a corrected photo would never get enrolled."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, "
+            "enrollment_status, enrollment_failure_reason) "
+            "VALUES (1, 'X', 'staff', 1, 'http://old.jpg', 'failed', 'photo_404')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+        upsert_user({"id": 1, "full_name": "X", "role": "staff",
+                     "photo_url": "http://new.jpg"})  # URL changed
+
+        u = self._read_user(temp_db, 1)
+        assert u["enrollment_status"]         == "pending", \
+            "New photo must trigger re-enrollment attempt"
+        assert u["enrollment_failure_reason"] is None, \
+            "Failure reason must be cleared when retrying"
+
+    def test_embedding_not_overwritten_on_metadata_update(self, temp_db) -> None:
+        """upsert_user must never touch the embedding column — that belongs to
+        upsert_user_embedding after a successful face detection."""
+        saved_emb = np.random.default_rng().standard_normal(512).astype(np.float32).tobytes()
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, embedding, enrollment_status) "
+            "VALUES (1, 'Old', 'staff', 1, ?, 'complete')",
+            (saved_emb,),
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+        upsert_user({"id": 1, "full_name": "Updated Name", "role": "staff"})
+
+        u = self._read_user(temp_db, 1)
+        assert u["embedding"] == saved_emb, "Embedding must not be overwritten by upsert_user"
+
+
+# ── upsert_user_embedding ──────────────────────────────────────────────────────
+
+class TestUpsertUserEmbedding:
+    def test_saves_embedding_and_marks_complete(self, temp_db) -> None:
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, enrollment_status) "
+            "VALUES (1, 'Ali', 'staff', 1, 'pending')"
+        )
+        conn.commit()
+        conn.close()
+
+        emb = np.random.default_rng().standard_normal(512).astype(np.float32)
+        from infrastructure.ai_db import upsert_user_embedding
+        upsert_user_embedding(1, emb.tobytes())
+
+        conn = sqlite3.connect(str(temp_db))
+        row = conn.execute(
+            "SELECT enrollment_status, enrollment_failure_reason, length(embedding) FROM users WHERE id=1"
+        ).fetchone()
+        conn.close()
+
+        assert row[0] == "complete"
+        assert row[1] is None    # failure_reason cleared
+        assert row[2] == 512 * 4  # 512 float32 = 2048 bytes
+
+    def test_invalidates_faiss_after_save(self, temp_db) -> None:
+        """After embedding is written, the FAISS index must be rebuilt on next search."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, enrollment_status) "
+            "VALUES (1, 'Ali', 'staff', 1, 'pending')"
+        )
+        conn.commit()
+        conn.close()
+
+        import infrastructure.ai_db as ai_db
+        ai_db._faiss_store._dirty = False  # simulate a clean, empty index
+
+        emb = _rand_emb()
+        from infrastructure.ai_db import upsert_user_embedding
+        upsert_user_embedding(1, emb.tobytes())
+
+        # The store must now be dirty so it rebuilds on next search
+        assert ai_db._faiss_store._dirty is True
+
+        # Next search must find the newly enrolled user
+        results = ai_db._faiss_store.search(emb.tobytes(), threshold=0.8, top_k=1)
+        assert len(results) == 1
+        assert results[0]["user_id"] == 1
+
+
+# ── Enrollment helpers ─────────────────────────────────────────────────────────
+
+class TestEnrollmentHelpers:
+    def test_mark_enrollment_failed_sets_reason(self, temp_db) -> None:
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active) VALUES (1, 'X', 'staff', 1)"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import mark_enrollment_failed
+        mark_enrollment_failed(1, "photo_404", log=False)
+
+        conn = sqlite3.connect(str(temp_db))
+        row = conn.execute(
+            "SELECT enrollment_status, enrollment_failure_reason FROM users WHERE id=1"
+        ).fetchone()
+        conn.close()
+
+        assert row[0] == "failed"
+        assert row[1] == "photo_404"
+
+    def test_get_user_enrollment_state_returns_correct_fields(self, temp_db) -> None:
+        emb = np.zeros(512, dtype=np.float32).tobytes()
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, "
+            "enrollment_status, enrollment_failure_reason, embedding) "
+            "VALUES (1, 'X', 'staff', 1, 'http://p.jpg', 'complete', NULL, ?)",
+            (emb,),
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import get_user_enrollment_state
+        state = get_user_enrollment_state(1)
+
+        assert state is not None
+        assert state["enrollment_status"]         == "complete"
+        assert state["enrollment_failure_reason"] is None
+        assert state["photo_url"]                 == "http://p.jpg"
+        assert state["has_embedding"]             == 1
+
+    def test_get_user_enrollment_state_returns_none_for_missing_user(self, temp_db) -> None:
+        from infrastructure.ai_db import get_user_enrollment_state
+        assert get_user_enrollment_state(9999) is None
+
+    def test_has_embedding_false_when_no_embedding(self, temp_db) -> None:
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, enrollment_status) "
+            "VALUES (1, 'X', 'staff', 1, 'pending')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import get_user_enrollment_state
+        state = get_user_enrollment_state(1)
+        assert state["has_embedding"] == 0
+
+
+# ── DB stats / health functions ────────────────────────────────────────────────
+
+class TestDBStats:
+    def test_count_outbox_pending(self, temp_db) -> None:
+        from infrastructure.ai_db import count_outbox_pending
+        assert count_outbox_pending() == 0
+
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO sync_outbox (id, event_id, payload, status, retry_count) "
+            "VALUES (?, ?, '{}', 'pending', 0)", (str(uuid4()), str(uuid4()))
+        )
+        conn.commit()
+        conn.close()
+
+        assert count_outbox_pending() == 1
+
+    def test_count_enrollment_pending(self, temp_db) -> None:
+        from infrastructure.ai_db import count_enrollment_pending
+        assert count_enrollment_pending() == 0
+
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, enrollment_status) "
+            "VALUES (1, 'X', 'staff', 1, 'pending')"
+        )
+        conn.commit()
+        conn.close()
+
+        assert count_enrollment_pending() == 1
+
+    def test_count_users_with_embedding(self, temp_db) -> None:
+        from infrastructure.ai_db import count_users_with_embedding
+        assert count_users_with_embedding() == 0
+
+        emb = np.zeros(512, dtype=np.float32).tobytes()
+        conn = sqlite3.connect(str(temp_db))
+        conn.executemany(
+            "INSERT INTO users (id, full_name, role, is_active, embedding) VALUES (?, 'X', 'staff', 1, ?)",
+            [(1, emb), (2, None)]
+        )
+        conn.commit()
+        conn.close()
+
+        assert count_users_with_embedding() == 1
+
+    def test_is_db_accessible_returns_true(self, temp_db) -> None:
+        from infrastructure.ai_db import is_db_accessible
+        assert is_db_accessible() is True
