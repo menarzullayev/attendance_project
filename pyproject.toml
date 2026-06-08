@@ -83,6 +83,7 @@ markers = [
     "integration: requires real DB/Redis (testcontainers)",
     "e2e: end-to-end browser tests",
     "slow: > 1 second",
+    "real_model: requires real ONNX model files and test images on disk",
 ]
 
 [tool.coverage.run]
