@@ -70,7 +70,13 @@ link_or_copy "$YOLO_SRC" "$OUT/models/detection/yolov11n-face.onnx"
 link_or_copy "$R50_SRC" "$OUT/models/insightface/buffalo_l/w600k_r50.onnx"
 link_or_copy "$LMK_SRC" "$OUT/models/insightface/buffalo_l/2d106det.onnx"
 
-cp "$ROOT/.env" "$OUT/.env"
+if [ -f "$ROOT/in.env" ] && [ -f "$ROOT/out.env" ]; then
+    cp "$ROOT/in.env" "$OUT/in.env"
+    cp "$ROOT/out.env" "$OUT/out.env"
+else
+    echo -e "${YELLOW}⚠ in.env/out.env topilmadi — legacy fallback: .env ni bundlega kiritamiz.${NC}"
+    [ -f "$ROOT/.env" ] && cp "$ROOT/.env" "$OUT/.env" || true
+fi
 cp .env.example "$OUT/.env.example"
 cp README-DELIVERY.md "$OUT/README.md"
 cp PRODUCTION_CHECKLIST.md "$OUT/PRODUCTION_CHECKLIST.md" 2>/dev/null || true

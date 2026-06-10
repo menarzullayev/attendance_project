@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-
 from config.settings import get_settings
 
 
@@ -16,7 +15,7 @@ def visit_api_params(token: str) -> dict[str, str]:
 
 def seen_at_to_timestamp(seen_at: str | int | float | None) -> int:
     if seen_at is None:
-        return int(datetime.now(timezone.utc).timestamp())
+        return int(datetime.now(UTC).timestamp())
     if isinstance(seen_at, str):
         try:
             dt = datetime.fromisoformat(seen_at.replace("Z", "+00:00"))

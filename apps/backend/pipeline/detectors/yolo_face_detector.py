@@ -38,9 +38,7 @@ class YOLOBBox:
         return None  # YOLO-face models we use don't output landmarks
 
 
-def _letterbox(
-    img: np.ndarray, target: int = 640
-) -> tuple[np.ndarray, float, tuple[int, int]]:
+def _letterbox(img: np.ndarray, target: int = 640) -> tuple[np.ndarray, float, tuple[int, int]]:
     """Resize image to target×target with padding; return (img, scale, (dw, dh))."""
     h, w = img.shape[:2]
     scale = min(target / w, target / h)

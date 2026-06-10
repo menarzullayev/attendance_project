@@ -12,13 +12,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 import httpx
-from loguru import logger
-
 from config.settings import get_settings
 from domain.entities import Role, User
+from loguru import logger
 
 
 class Yii2HttpClient:
@@ -71,7 +70,7 @@ class Yii2HttpClient:
         sammu.uz returns all records in one response — limit/offset applied client-side.
         """
         items = await self._fetch_batch()
-        sliced = items[offset: offset + limit]
+        sliced = items[offset : offset + limit]
         return [self._user_from_batch(item) for item in sliced]
 
     async def list_all_users(self) -> Sequence[User]:
@@ -88,7 +87,7 @@ class Yii2HttpClient:
         if not data.get("ok"):
             logger.warning("batch-profile-photos returned ok=false", detail=data)
             return []
-        return data.get("result", [])
+        return cast(list[dict[str, Any]], data.get("result", []))
 
     async def get_user(self, user_id: int) -> User | None:
         """Single user lookup — filters from batch response."""
@@ -120,9 +119,13 @@ class Yii2HttpClient:
                         pass  # JPEG starts with \xff\xd8\xff — OK
                     if content[:1] == b"<":
                         raise ValueError("photo URL returned HTML instead of image")
-                    return content
-            except (httpx.RemoteProtocolError, httpx.ConnectError, httpx.ReadError,
-                    ValueError) as exc:
+                    return cast(bytes, content)
+            except (
+                httpx.RemoteProtocolError,
+                httpx.ConnectError,
+                httpx.ReadError,
+                ValueError,
+            ) as exc:
                 last_exc = exc
                 await asyncio.sleep(1 + attempt)
         raise last_exc or RuntimeError("download_photo: all retries failed")

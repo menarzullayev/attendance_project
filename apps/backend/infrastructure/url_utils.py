@@ -20,9 +20,6 @@ def mask_rtsp_url(url: str) -> str:
     if parsed.port is not None:
         host = f"{host}:{parsed.port}"
 
-    if username:
-        netloc = f"{username}:***@{host}"
-    else:
-        netloc = host
+    netloc = f"{username}:***@{host}" if username else host
 
     return urlunparse(parsed._replace(netloc=netloc))

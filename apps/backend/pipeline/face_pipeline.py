@@ -24,9 +24,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
-from loguru import logger
-
 from config.settings import get_settings
+from loguru import logger
 
 from .detector_registry import DetectionModel, IFaceDetector, build_detector
 from .landmark_estimator import ILandmarkEstimator, build_landmark_estimator
@@ -76,9 +75,7 @@ class FacePipeline:
         settings = get_settings()
         det_name = detection_model or settings.DETECTION_MODEL
         rec_name = recognition_model or settings.RECOGNITION_MODEL
-        det_model = (
-            det_name if isinstance(det_name, DetectionModel) else DetectionModel(det_name)
-        )
+        det_model = det_name if isinstance(det_name, DetectionModel) else DetectionModel(det_name)
         rec_model = (
             rec_name if isinstance(rec_name, RecognitionModel) else RecognitionModel(rec_name)
         )

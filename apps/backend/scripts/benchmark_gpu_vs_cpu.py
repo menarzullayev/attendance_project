@@ -20,7 +20,7 @@ from loguru import logger
 
 # ── env defaults ──────────────────────────────────────────────────────────────
 os.environ.setdefault("ENVIRONMENT", "development")
-os.environ.setdefault("DB_PATH", "/tmp/bench_dummy.db")
+os.environ.setdefault("DB_PATH", "/tmp/bench_dummy.db")  # nosec B108
 
 # ── constants ─────────────────────────────────────────────────────────────────
 IMG_DIR = Path("/srv/nfs/data/passport/jpg")
@@ -64,12 +64,14 @@ def _setup_env(device: str, providers: list[str]) -> None:
     os.environ["AI_DEVICE"] = device
     os.environ["AI_PROVIDERS"] = ",".join(providers)
     from config.settings import get_settings
+
     get_settings.cache_clear()
 
 
 def _bench_detection(imgs: list[np.ndarray], device: str, providers: list[str]) -> float:
     _setup_env(device, providers)
     from pipeline.detector_registry import DetectionModel, build_detector
+
     det = build_detector(DetectionModel.SCRFD_34G)
     det.warmup()
     return _mean_ms(det.detect, imgs, n=N_ITERS, warmup=N_WARMUP)
@@ -99,6 +101,7 @@ def _bench_recognition(imgs: list[np.ndarray], device: str, providers: list[str]
 def _bench_full_pipeline(imgs: list[np.ndarray], device: str, providers: list[str]) -> float:
     _setup_env(device, providers)
     from pipeline.face_pipeline import FacePipeline
+
     p = FacePipeline(detection_model="scrfd_34g_gnkps", recognition_model="arcface_r50")
     p.warmup()
     return _mean_ms(p.analyze, imgs, n=N_ITERS, warmup=N_WARMUP)
@@ -125,7 +128,7 @@ def main() -> None:
     imgs = _load_images()
     _out(
         f"\n  Images: {len(imgs)} persons  |  "
-        f"Warmup: {N_WARMUP}/img  |  Iters: {N_ITERS}/img × {len(imgs)} = {N_ITERS*len(imgs)} runs\n"
+        f"Warmup: {N_WARMUP}/img  |  Iters: {N_ITERS}/img × {len(imgs)} = {N_ITERS * len(imgs)} runs\n"
     )
 
     CPU = ["CPUExecutionProvider"]
@@ -146,21 +149,21 @@ def main() -> None:
     logger.info("Stage 3/3 — Full pipeline (GPU)…")
     full_gpu = _bench_full_pipeline(imgs, "cuda", GPU)
 
-    sep  = "=" * 74
+    sep = "=" * 74
     dash = "-" * 74
-    hdr  = f"  {'Stage':<36} {'CPU':>10}   {'GPU':>10}  {'Speedup':>9}"
+    hdr = f"  {'Stage':<36} {'CPU':>10}   {'GPU':>10}  {'Speedup':>9}"
     _out()
     _out(sep)
     _out(hdr)
     _out(dash)
-    _out(_row("SCRFD-34G detection",           det_cpu,  det_gpu))
-    _out(_row("ArcFace R50 recognition",       rec_cpu,  rec_gpu))
+    _out(_row("SCRFD-34G detection", det_cpu, det_gpu))
+    _out(_row("ArcFace R50 recognition", rec_cpu, rec_gpu))
     _out(_row("Full pipeline (det+align+rec)", full_cpu, full_gpu))
     _out(sep)
 
-    fps_cpu   = 1000 / full_cpu
-    fps_gpu   = 1000 / full_gpu
-    speedup   = full_cpu / full_gpu
+    fps_cpu = 1000 / full_cpu
+    fps_gpu = 1000 / full_gpu
+    speedup = full_cpu / full_gpu
     _out()
     _out("  Throughput (full pipeline):")
     _out(f"    CPU : {fps_cpu:6.1f} FPS")
@@ -169,9 +172,9 @@ def main() -> None:
 
     out = Path("benchmark_results.txt")
     out.write_text(
-        f"SCRFD-34G detection  : CPU {det_cpu:.2f} ms | GPU {det_gpu:.2f} ms | {det_cpu/det_gpu:.2f}x\n"
-        f"ArcFace R50 recog    : CPU {rec_cpu:.2f} ms | GPU {rec_gpu:.2f} ms | {rec_cpu/rec_gpu:.2f}x\n"
-        f"Full pipeline        : CPU {full_cpu:.2f} ms | GPU {full_gpu:.2f} ms | {full_cpu/full_gpu:.2f}x\n"
+        f"SCRFD-34G detection  : CPU {det_cpu:.2f} ms | GPU {det_gpu:.2f} ms | {det_cpu / det_gpu:.2f}x\n"
+        f"ArcFace R50 recog    : CPU {rec_cpu:.2f} ms | GPU {rec_gpu:.2f} ms | {rec_cpu / rec_gpu:.2f}x\n"
+        f"Full pipeline        : CPU {full_cpu:.2f} ms | GPU {full_gpu:.2f} ms | {full_cpu / full_gpu:.2f}x\n"
         f"FPS                  : CPU {fps_cpu:.1f} | GPU {fps_gpu:.1f}\n"
     )
     _out(f"  Results saved → {out.resolve()}")

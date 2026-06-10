@@ -8,9 +8,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from loguru import logger
-
 from config.settings import get_settings
+from loguru import logger
 
 
 def setup_logging() -> None:

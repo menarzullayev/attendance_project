@@ -1,4 +1,5 @@
 """Unit tests — camera asyncio loop with mocked grabber."""
+
 from __future__ import annotations
 
 import asyncio
@@ -128,7 +129,6 @@ class TestOpenAndDrain:
                 done = _open_and_drain(1, "video.mp4", "video_file", q, loop, 0.0, [0.0], None)
             assert done is True  # video_file mode → stop after EOF
 
-
         finally:
             loop.close()
 
@@ -157,11 +157,14 @@ class TestCameraLoop:
 
         async def _run() -> None:
             from workers.camera import camera_loop
+
             q: asyncio.Queue = asyncio.Queue(maxsize=100)
             shutdown = asyncio.Event()
             with patch("workers.camera.build_grabber", return_value=mock_grabber):
                 task = asyncio.create_task(
-                    camera_loop(1, "video.mp4", "video_file", q, target_fps=1000.0, shutdown=shutdown)
+                    camera_loop(
+                        1, "video.mp4", "video_file", q, target_fps=1000.0, shutdown=shutdown
+                    )
                 )
                 await asyncio.sleep(0.05)
                 shutdown.set()

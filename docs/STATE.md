@@ -1,7 +1,7 @@
 # STATE — Live Project Status
 
-**Last sync:** 2026-06-06T22:10:00Z
-**Current Phase:** Phase 5 — **production delivery ready**
+**Last sync:** 2026-06-11T00:00:00Z
+**Current Phase:** Phase 5 — **production delivery ready, architecture cleaned**
 **Next:** University PC install + RTSP/Yii2 pilot
 
 ---
@@ -76,6 +76,7 @@ last_event_at:    2026-06-06T14:09:54Z (recognition ishlayapti)
 | `PROJECT_COMPLETE.md`, `PRODUCTION_READY.md`, `LOCAL_TESTING.md` | `docs/` bilan duplicate |
 
 **Saqlangan:** `dist/binary/attendance-server`, `dist/attendance-university-2026-06-06.zip`, `data/enrollment_review/` (HR ma'lumot)
+> ⚠️ Eslatma: Phase 3 da "Saqlangan: faculties API, stream (MJPEG debug), manual_override" deb yozilgan edi — bular 2026-06-11 da ham olib tashlandi.
 
 ## ✅ Repo cleanup Phase 2 (2026-06-06)
 
@@ -136,9 +137,11 @@ last_event_at:    2026-06-06T14:09:54Z (recognition ishlayapti)
 ## Architecture (production)
 
 - **Single process:** FastAPI + camera + AI + sync + enrollment (asyncio)
-- **Database:** SQLite `data/attendance.db` (relative → `ATTENDANCE_HOME`)
-- **Deploy:** `./attendance` binary-first (NVIDIA driver only)
+- **2 alohida process:** kirish (:8080) + chiqish (:8081) — har biri o'z `.env` va DB bilan
+- **Database:** SQLite `data/attendance.db` — yuborilgandan keyin hodisalar darhol o'chiriladi
+- **Deploy:** Docker (Ubuntu 22.04 uchun) yoki systemd + binary
 - **Config:** `.env` only — no rebuild on RTSP/token change
+- **No Nginx, no Prometheus/Grafana, no WebSocket/MJPEG, no rate limiting**
 
 ---
 
@@ -156,6 +159,10 @@ last_event_at:    2026-06-06T14:09:54Z (recognition ishlayapti)
 ## 🔔 Events Log
 
 ```
+2026-06-11T01:00Z [INFO]  Dead code removed: infrastructure/metrics.py (prometheus), workers/frame_store.py (MJPEG buffer); mark_synced DELETE-after-sync; ADR-015 yozildi; stale tests tozalandi (110 passed)
+2026-06-11T00:00Z [INFO]  Architecture cleanup: Nginx, Prometheus/Grafana, WebSocket/MJPEG, slowapi, manual_override, faculties API, internal alerts o'chirildi
+2026-06-11T00:00Z [INFO]  DB cleanup logikasi o'zgartirildi: yuborilgandan keyin hodisalar darhol o'chiriladi
+2026-06-11T00:00Z [INFO]  2-jarayon arxitekturasi: kirish(:8080) + chiqish(:8081) alohida process
 2026-06-06T22:10Z [INFO]  Repo cleanup Phase 3 (domain entities, analytics/cameras API, gst→scripts)
 2026-06-06T22:05Z [INFO]  Binary rebuilt (Phase 1+2 spec) + ZIP 2.3G for university handoff
 2026-06-06T15:05Z [INFO]  Binary rebuilt (2.1G, slim spec) + ZIP 2.3G; migration 0005 applied
@@ -174,6 +181,10 @@ last_event_at:    2026-06-06T14:09:54Z (recognition ishlayapti)
 2026-06-07T22:41:18Z [INFO]  Subagent 'unknown' returned: 
 2026-06-07T22:58:21Z [INFO]  Context compaction triggered — state preserved
 2026-06-07T23:00:21Z [INFO]  Subagent 'unknown' returned: 
+2026-06-07T23:36:03Z [INFO]  Context compaction triggered — state preserved
+2026-06-07T23:38:11Z [INFO]  Subagent 'unknown' returned: 
+2026-06-08T00:06:52Z [INFO]  Context compaction triggered — state preserved
+2026-06-08T00:09:07Z [INFO]  Subagent 'unknown' returned: 
 ```
 
 ---

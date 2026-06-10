@@ -38,8 +38,4 @@ def is_sammu_placeholder_photo(
     blue_ratio = float(blue_mask.mean())
     unique_colors = len(np.unique(image.reshape(-1, 3), axis=0))
 
-    return (
-        blue_ratio > 0.35
-        and white_ratio > 0.5
-        and unique_colors < 2_000
-    )
+    return blue_ratio > 0.35 and white_ratio > 0.5 and unique_colors < 2_000

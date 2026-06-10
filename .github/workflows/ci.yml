@@ -39,7 +39,8 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install mypy==1.13.0 pydantic==2.10.3 sqlalchemy==2.0.36
+          .venv/bin/pip install mypy==1.13.0 pydantic==2.10.3 sqlalchemy==2.0.36 \
+            fastapi==0.115.6 pydantic-settings==2.7.0
       - run: .venv/bin/mypy apps/backend --ignore-missing-imports
 
   security-python:
@@ -51,7 +52,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install --user bandit==1.8.0
-      - run: bandit -r apps/ -x tests/,migrations/ -ll
+      - run: bandit -r apps/ -x apps/backend/tests/,apps/backend/alembic/ -ll
 
   test-backend:
     name: Backend tests (pytest)
@@ -87,7 +88,8 @@ jobs:
           .venv/bin/pip install \
             fastapi==0.115.6 uvicorn==0.32.1 pydantic==2.10.3 \
             pydantic-settings==2.7.0 sqlalchemy==2.0.36 alembic==1.14.0 \
-            asyncpg==0.30.0 redis==5.2.1 loguru==0.7.3 numpy==1.26.4 \
+            aiosqlite==0.20.0 asyncpg==0.30.0 redis==5.2.1 loguru==0.7.3 \
+            numpy==1.26.4 opencv-python-headless==4.10.0.84 \
             python-jose[cryptography]==3.3.0 passlib[bcrypt]==1.7.4 \
             httpx==0.28.1 slowapi==0.1.9 tenacity==9.0.0 \
             pytest==8.3.4 pytest-asyncio==0.25.0 pytest-cov==6.0.0 \

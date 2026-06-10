@@ -1,4 +1,5 @@
 """Unit tests — loguru setup_logging() with different env configs."""
+
 from __future__ import annotations
 
 from infrastructure.logging import setup_logging
@@ -11,6 +12,7 @@ class TestSetupLogging:
         monkeypatch.setenv("DEBUG", "false")
         monkeypatch.setenv("LOG_DIR", str(tmp_path / "logs"))
         from config.settings import get_settings
+
         get_settings.cache_clear()
         setup_logging()
 
@@ -20,6 +22,7 @@ class TestSetupLogging:
         monkeypatch.setenv("DEBUG", "true")
         monkeypatch.setenv("LOG_DIR", str(tmp_path / "logs"))
         from config.settings import get_settings
+
         get_settings.cache_clear()
         setup_logging()
 
@@ -32,6 +35,7 @@ class TestSetupLogging:
         monkeypatch.setenv("ENVIRONMENT", "production")
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         setup_logging()
         assert log_dir.exists()

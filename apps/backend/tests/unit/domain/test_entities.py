@@ -16,4 +16,3 @@ class TestUser:
         for r in (Role.ADMIN, Role.SUPER_ADMIN):
             u = User(id=1, full_name="X", role=r)
             assert u.is_admin()
-

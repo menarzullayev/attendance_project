@@ -1,4 +1,5 @@
 """PyInstaller entry point — wraps uvicorn.run() for binary packaging."""
+
 from __future__ import annotations
 
 import os
@@ -35,6 +36,6 @@ import uvicorn  # noqa: E402
 from main import app  # noqa: E402
 
 if __name__ == "__main__":  # pragma: no cover
-    host = os.getenv("BIND_HOST", "0.0.0.0")  # pragma: no cover
+    host = os.getenv("BIND_HOST", "0.0.0.0")  # pragma: no cover  # nosec B104  # noqa: S104
     port = int(os.getenv("BIND_PORT", "8000"))  # pragma: no cover
     uvicorn.run(app, host=host, port=port, workers=1, log_level="info")  # pragma: no cover

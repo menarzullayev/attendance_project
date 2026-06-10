@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify Yii2 enrollment results in local SQLite."""
+
 from __future__ import annotations
 
 import os

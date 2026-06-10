@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Awaitable, Callable
-
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from collections.abc import Awaitable, Callable
 
 from config.settings import get_settings
+from fastapi import Request, Response
+from starlette.middleware.base import BaseHTTPMiddleware
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -24,13 +23,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         settings = get_settings()
 
         # Don't override headers Nginx already set
-        response.headers.setdefault(
-            "X-Content-Type-Options", "nosniff"
-        )
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault(
-            "Referrer-Policy", "strict-origin-when-cross-origin"
-        )
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault(
             "Permissions-Policy",
             "geolocation=(), microphone=(), camera=()",

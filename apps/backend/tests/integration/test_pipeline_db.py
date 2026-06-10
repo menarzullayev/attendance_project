@@ -11,6 +11,7 @@ Coverage:
   - exists_recent_event: deduplication window
   - _process_frame end-to-end: full recognition cycle (confirm → expire → DB insert)
 """
+
 from __future__ import annotations
 
 import json
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS sync_outbox (
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
+
 def _rand_emb() -> np.ndarray:
     """Random 512-dim L2-normalised float32 vector (simulates ArcFace output)."""
     v = np.random.default_rng().standard_normal(512).astype(np.float32)
@@ -93,6 +95,7 @@ def _insert_user(
 
 # ── Fixture: isolated temp DB + reset module globals ──────────────────────────
 
+
 @pytest.fixture()
 def temp_db(tmp_path, monkeypatch):
     """Fresh SQLite at tmp_path with schema applied.
@@ -108,6 +111,7 @@ def temp_db(tmp_path, monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "development")
 
     from config.settings import get_settings
+
     get_settings.cache_clear()
 
     import infrastructure.ai_db as ai_db
@@ -137,9 +141,11 @@ def temp_db(tmp_path, monkeypatch):
 
 # ── FAISSStore ─────────────────────────────────────────────────────────────────
 
+
 class TestFAISSStore:
     def test_empty_db_returns_empty(self, temp_db) -> None:
         from infrastructure.ai_db import _faiss_store
+
         result = _faiss_store.search(_rand_emb().tobytes(), threshold=0.4, top_k=1)
         assert result == []
 
@@ -148,6 +154,7 @@ class TestFAISSStore:
         _insert_user(temp_db, 1, "Ali Vali", emb)
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store.invalidate()
 
         results = ai_db._faiss_store.search(emb.tobytes(), threshold=0.8, top_k=1)
@@ -162,6 +169,7 @@ class TestFAISSStore:
         _insert_user(temp_db, 1, "Known User", emb_stored)
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store.invalidate()
 
         # Independent random vector: expected cos_sim ≈ 0 for high-dim space
@@ -183,6 +191,7 @@ class TestFAISSStore:
         conn.close()
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store.invalidate()
 
         results = ai_db._faiss_store.search(_rand_emb().tobytes(), threshold=0.0, top_k=5)
@@ -191,9 +200,10 @@ class TestFAISSStore:
     def test_multiple_users_top_k_respected(self, temp_db) -> None:
         embs = [_rand_emb() for _ in range(5)]
         for i, e in enumerate(embs):
-            _insert_user(temp_db, i + 1, f"User {i+1}", e)
+            _insert_user(temp_db, i + 1, f"User {i + 1}", e)
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store.invalidate()
 
         # Query with exact copy of embs[0] → it must be ranked first
@@ -215,6 +225,7 @@ class TestFAISSStore:
         conn.close()
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store.invalidate()
 
         results = ai_db._faiss_store.search(emb.tobytes(), threshold=0.5, top_k=1)
@@ -222,6 +233,7 @@ class TestFAISSStore:
 
 
 # ── SyncQueue ──────────────────────────────────────────────────────────────────
+
 
 class TestSyncQueue:
     def _insert_row(self, db_file: Any, row_id: str, retry_count: int = 0) -> None:
@@ -239,6 +251,7 @@ class TestSyncQueue:
         self._insert_row(temp_db, row_id)
 
         from infrastructure.ai_db import _sync_queue
+
         rows = _sync_queue.fetch_pending(limit=10)
         assert len(rows) == 1
         assert rows[0]["id"] == row_id
@@ -249,6 +262,7 @@ class TestSyncQueue:
         self._insert_row(temp_db, row_id)
 
         from infrastructure.ai_db import _sync_queue
+
         updated = _sync_queue.mark_synced([UUID(row_id)])
         assert updated == 1
 
@@ -260,6 +274,7 @@ class TestSyncQueue:
         self._insert_row(temp_db, row_id)
 
         from infrastructure.ai_db import _sync_queue
+
         _sync_queue.mark_failed([UUID(row_id)], "connection refused")
 
         conn = sqlite3.connect(str(temp_db))
@@ -277,6 +292,7 @@ class TestSyncQueue:
         self._insert_row(temp_db, row_id)
 
         from infrastructure.ai_db import _sync_queue
+
         for i in range(4):
             _sync_queue.mark_failed([UUID(row_id)], f"err {i}")
 
@@ -290,6 +306,7 @@ class TestSyncQueue:
 
         # next_retry_at should be about 1800s from now — verify it's at least 20 min out
         import datetime
+
         next_retry = datetime.datetime.strptime(row[1], "%Y-%m-%d %H:%M:%S")
         now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         delta_s = (next_retry - now).total_seconds()
@@ -308,6 +325,7 @@ class TestSyncQueue:
         conn.close()
 
         from infrastructure.ai_db import _sync_queue
+
         rows = _sync_queue.fetch_pending()
         assert rows == []
 
@@ -317,11 +335,13 @@ class TestSyncQueue:
         self._insert_row(temp_db, row_id)  # next_retry_at = NULL
 
         from infrastructure.ai_db import _sync_queue
+
         rows = _sync_queue.fetch_pending()
         assert len(rows) == 1
 
 
 # ── insert_recognition_events_batch ───────────────────────────────────────────
+
 
 class TestInsertRecognitionEventsBatch:
     def _ev(self, user_id: int = 1, local_only: bool = False, **kw: Any) -> dict[str, Any]:
@@ -342,9 +362,11 @@ class TestInsertRecognitionEventsBatch:
         monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "1")
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
@@ -364,9 +386,11 @@ class TestInsertRecognitionEventsBatch:
         monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "2")
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
@@ -384,25 +408,29 @@ class TestInsertRecognitionEventsBatch:
         recognition_events is created but sync_outbox must be skipped."""
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         insert_recognition_events_batch([self._ev(local_only=True)], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
-        re_count  = conn.execute("SELECT COUNT(*) FROM recognition_events").fetchone()[0]
+        re_count = conn.execute("SELECT COUNT(*) FROM recognition_events").fetchone()[0]
         out_count = conn.execute("SELECT COUNT(*) FROM sync_outbox").fetchone()[0]
         conn.close()
 
-        assert re_count  == 1
+        assert re_count == 1
         assert out_count == 0
 
     def test_master_sync_disabled_no_outbox(self, temp_db, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
@@ -413,9 +441,11 @@ class TestInsertRecognitionEventsBatch:
     def test_batch_inserts_multiple_events(self, temp_db, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         events = [self._ev(user_id=i) for i in range(1, 4)]
         results = insert_recognition_events_batch(events, "2026-06-08T10:00:00Z")
 
@@ -429,9 +459,11 @@ class TestInsertRecognitionEventsBatch:
     def test_returns_uuid_pairs(self, temp_db, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from infrastructure.ai_db import insert_recognition_events_batch
+
         results = insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
 
         assert len(results) == 1
@@ -441,6 +473,7 @@ class TestInsertRecognitionEventsBatch:
 
 
 # ── exists_recent_event (deduplication) ───────────────────────────────────────
+
 
 class TestDeduplication:
     def test_recent_event_returns_true(self, temp_db) -> None:
@@ -455,16 +488,19 @@ class TestDeduplication:
         conn.close()
 
         import infrastructure.ai_db as ai_db
+
         # Reset connection so it reads from the same temp DB file
         if ai_db._ai_conn:
             ai_db._ai_conn.close()
             ai_db._ai_conn = None
 
         from infrastructure.ai_db import exists_recent_event
+
         assert exists_recent_event(user_id=7, camera_id=3, within_seconds=60) is True
 
     def test_no_event_returns_false(self, temp_db) -> None:
         from infrastructure.ai_db import exists_recent_event
+
         assert exists_recent_event(user_id=99, camera_id=1, within_seconds=60) is False
 
     def test_different_camera_returns_false(self, temp_db) -> None:
@@ -479,16 +515,19 @@ class TestDeduplication:
         conn.close()
 
         import infrastructure.ai_db as ai_db
+
         if ai_db._ai_conn:
             ai_db._ai_conn.close()
             ai_db._ai_conn = None
 
         from infrastructure.ai_db import exists_recent_event
+
         # Same user, different camera → not a duplicate
         assert exists_recent_event(user_id=5, camera_id=2, within_seconds=60) is False
 
 
 # ── Full pipeline integration test ────────────────────────────────────────────
+
 
 class TestProcessFrameEndToEnd:
     """Tests _process_frame with a mocked FacePipeline — no GPU required.
@@ -503,9 +542,7 @@ class TestProcessFrameEndToEnd:
          outbox payload has visit_type=2 (EXIT instance).
     """
 
-    def test_recognition_event_written_on_track_expiry(
-        self, temp_db, monkeypatch
-    ) -> None:
+    def test_recognition_event_written_on_track_expiry(self, temp_db, monkeypatch) -> None:
         import infrastructure.ai_db as ai_db
         import workers.ai_worker as ai_worker
         from pipeline.face_pipeline import BBox, FaceDetection
@@ -513,10 +550,10 @@ class TestProcessFrameEndToEnd:
         from workers.ai_worker import _process_frame
 
         KNOWN_EMB = _rand_emb()
-        USER_ID   = 101
+        USER_ID = 101
         CAMERA_ID = 7
-        MIN_HITS  = 2
-        MAX_LOST  = 2
+        MIN_HITS = 2
+        MAX_LOST = 2
 
         # User with sammu_user_id ≠ user_id → local_only=False → outbox created
         _insert_user(temp_db, USER_ID, "Sarvar Narzullayev", KNOWN_EMB, sammu_user_id=USER_ID + 500)
@@ -526,30 +563,36 @@ class TestProcessFrameEndToEnd:
         monkeypatch.setenv("AI_CONFIDENCE_THRESHOLD", "0.5")
         monkeypatch.setenv("AI_MIN_FRAME_BRIGHTNESS", "0")  # allow pure-black test frame
         monkeypatch.setenv("AI_DEDUPE_WINDOW_SECONDS", "10")
-        monkeypatch.setenv("MASTER_SYNC_ENABLED",      "true")
-        monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE",  "2")   # EXIT instance
-        monkeypatch.setenv("SAVE_SNAPSHOTS",           "false")
+        monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
+        monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "2")  # EXIT instance
+        monkeypatch.setenv("SAVE_SNAPSHOTS", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         # Fake pipeline: always returns one face with KNOWN_EMB
         class _FakePipeline:
             def analyze(self, frame: np.ndarray) -> list[FaceDetection]:
-                return [FaceDetection(
-                    bbox=BBox(100, 100, 80, 80),
-                    landmarks=None,
-                    detection_score=0.95,
-                    embedding=KNOWN_EMB,
-                )]
+                return [
+                    FaceDetection(
+                        bbox=BBox(100, 100, 80, 80),
+                        landmarks=None,
+                        detection_score=0.95,
+                        embedding=KNOWN_EMB,
+                    )
+                ]
+
             def warmup(self) -> None: ...
 
         class _EmptyPipeline:
             def analyze(self, frame: np.ndarray) -> list[FaceDetection]:
                 return []
+
             def warmup(self) -> None: ...
 
         # Reset tracker registry + inject small-parameter tracker
         import time as _time
+
         ai_worker._trackers.clear()
         ai_worker._tracker_last_active.clear()
         ai_worker._trackers[CAMERA_ID] = BYTETracker(max_lost=MAX_LOST, min_hits=MIN_HITS)
@@ -575,15 +618,15 @@ class TestProcessFrameEndToEnd:
             f"Expected exactly 1 recognition event on track expiry, got {len(all_events)}"
         )
         ev = all_events[0]
-        assert ev["type"]               == "face.recognized"
-        assert ev["data"]["user_id"]    == USER_ID
-        assert ev["data"]["full_name"]  == "Sarvar Narzullayev"
-        assert ev["data"]["confidence"] >  0.5
+        assert ev["type"] == "face.recognized"
+        assert ev["data"]["user_id"] == USER_ID
+        assert ev["data"]["full_name"] == "Sarvar Narzullayev"
+        assert ev["data"]["confidence"] > 0.5
 
         # DB must have one recognition_events row
         conn = sqlite3.connect(str(temp_db))
-        re_count    = conn.execute("SELECT COUNT(*) FROM recognition_events").fetchone()[0]
-        outbox_row  = conn.execute("SELECT payload FROM sync_outbox LIMIT 1").fetchone()
+        re_count = conn.execute("SELECT COUNT(*) FROM recognition_events").fetchone()[0]
+        outbox_row = conn.execute("SELECT payload FROM sync_outbox LIMIT 1").fetchone()
         conn.close()
 
         assert re_count == 1, "recognition_events row not found in DB"
@@ -602,6 +645,7 @@ class TestProcessFrameEndToEnd:
 
         monkeypatch.setenv("AI_MIN_FRAME_BRIGHTNESS", "50")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         call_count = {"n": 0}
@@ -610,6 +654,7 @@ class TestProcessFrameEndToEnd:
             def analyze(self, frame):
                 call_count["n"] += 1
                 return []
+
             def warmup(self): ...
 
         monkeypatch.setattr(ai_worker, "_pipeline_instance", _CountingPipeline())
@@ -631,36 +676,41 @@ class TestProcessFrameEndToEnd:
         from workers.ai_worker import _process_frame
 
         KNOWN_EMB = _rand_emb()
-        USER_ID   = 200
+        USER_ID = 200
         CAMERA_ID = 8
-        MIN_HITS  = 2
-        MAX_LOST  = 2
+        MIN_HITS = 2
+        MAX_LOST = 2
 
         _insert_user(temp_db, USER_ID, "Dedupe Test", KNOWN_EMB, sammu_user_id=USER_ID + 500)
         ai_db._faiss_store.invalidate()
 
-        monkeypatch.setenv("AI_CONFIDENCE_THRESHOLD",  "0.5")
-        monkeypatch.setenv("AI_MIN_FRAME_BRIGHTNESS",  "0")
+        monkeypatch.setenv("AI_CONFIDENCE_THRESHOLD", "0.5")
+        monkeypatch.setenv("AI_MIN_FRAME_BRIGHTNESS", "0")
         monkeypatch.setenv("AI_DEDUPE_WINDOW_SECONDS", "3600")  # 1-hour window
-        monkeypatch.setenv("MASTER_SYNC_ENABLED",      "false")
-        monkeypatch.setenv("SAVE_SNAPSHOTS",           "false")
+        monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
+        monkeypatch.setenv("SAVE_SNAPSHOTS", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         class _FP:
             def analyze(self, frame):
-                return [FaceDetection(BBox(100,100,80,80), None, 0.9, KNOWN_EMB)]
+                return [FaceDetection(BBox(100, 100, 80, 80), None, 0.9, KNOWN_EMB)]
+
             def warmup(self): ...
 
         class _EP:
-            def analyze(self, frame): return []
+            def analyze(self, frame):
+                return []
+
             def warmup(self): ...
 
         black = np.zeros((480, 640, 3), dtype=np.uint8)
 
         def _run_cycle(pipeline_with, pipeline_empty):
             import time as _time
-            ai_worker._trackers[CAMERA_ID]            = BYTETracker(MAX_LOST, MIN_HITS)
+
+            ai_worker._trackers[CAMERA_ID] = BYTETracker(MAX_LOST, MIN_HITS)
             ai_worker._tracker_last_active[CAMERA_ID] = _time.monotonic()  # mark as fresh
             monkeypatch.setattr(ai_worker, "_pipeline_instance", pipeline_with)
             for _ in range(MIN_HITS):
@@ -673,7 +723,7 @@ class TestProcessFrameEndToEnd:
             return evs
 
         # First cycle → event emitted
-        first  = _run_cycle(_FP(), _EP())
+        first = _run_cycle(_FP(), _EP())
         assert len(first) == 1, "First recognition should emit an event"
 
         # Second cycle (same user, camera, within 1-hour window) → deduped
@@ -682,6 +732,7 @@ class TestProcessFrameEndToEnd:
 
 
 # ── upsert_user ON CONFLICT logic ─────────────────────────────────────────────
+
 
 class TestUpsertUser:
     """Tests for the enrollment_status ON CONFLICT logic in upsert_user.
@@ -694,22 +745,25 @@ class TestUpsertUser:
         conn = sqlite3.connect(str(db_file))
         row = conn.execute(
             "SELECT full_name, enrollment_status, enrollment_failure_reason, embedding "
-            "FROM users WHERE id=?", (user_id,)
+            "FROM users WHERE id=?",
+            (user_id,),
         ).fetchone()
         conn.close()
         if row is None:
             return None
         return {
-            "full_name":                  row[0],
-            "enrollment_status":          row[1],
-            "enrollment_failure_reason":  row[2],
-            "embedding":                  row[3],
+            "full_name": row[0],
+            "enrollment_status": row[1],
+            "enrollment_failure_reason": row[2],
+            "embedding": row[3],
         }
 
     def test_new_user_inserted_as_pending(self, temp_db) -> None:
         from infrastructure.ai_db import upsert_user
-        upsert_user({"id": 1, "full_name": "Ali Vali", "role": "student",
-                     "photo_url": "http://photo.jpg"})
+
+        upsert_user(
+            {"id": 1, "full_name": "Ali Vali", "role": "student", "photo_url": "http://photo.jpg"}
+        )
         u = self._read_user(temp_db, 1)
         assert u is not None
         assert u["enrollment_status"] == "pending"
@@ -727,12 +781,14 @@ class TestUpsertUser:
         conn.close()
 
         from infrastructure.ai_db import upsert_user
-        upsert_user({"id": 1, "full_name": "New Name", "role": "staff",
-                     "photo_url": "http://photo.jpg"})
+
+        upsert_user(
+            {"id": 1, "full_name": "New Name", "role": "staff", "photo_url": "http://photo.jpg"}
+        )
 
         u = self._read_user(temp_db, 1)
-        assert u["enrollment_status"] == "complete"   # not reset
-        assert u["full_name"]         == "New Name"   # metadata updated
+        assert u["enrollment_status"] == "complete"  # not reset
+        assert u["full_name"] == "New Name"  # metadata updated
 
     def test_failed_same_photo_stays_failed(self, temp_db) -> None:
         """A permanent failure (e.g. photo_404) must not be retried if the
@@ -747,11 +803,11 @@ class TestUpsertUser:
         conn.close()
 
         from infrastructure.ai_db import upsert_user
-        upsert_user({"id": 1, "full_name": "X", "role": "staff",
-                     "photo_url": "http://same.jpg"})
+
+        upsert_user({"id": 1, "full_name": "X", "role": "staff", "photo_url": "http://same.jpg"})
 
         u = self._read_user(temp_db, 1)
-        assert u["enrollment_status"]         == "failed"
+        assert u["enrollment_status"] == "failed"
         assert u["enrollment_failure_reason"] == "photo_404"  # preserved
 
     def test_failed_new_photo_resets_to_pending(self, temp_db) -> None:
@@ -768,14 +824,16 @@ class TestUpsertUser:
         conn.close()
 
         from infrastructure.ai_db import upsert_user
-        upsert_user({"id": 1, "full_name": "X", "role": "staff",
-                     "photo_url": "http://new.jpg"})  # URL changed
+
+        upsert_user(
+            {"id": 1, "full_name": "X", "role": "staff", "photo_url": "http://new.jpg"}
+        )  # URL changed
 
         u = self._read_user(temp_db, 1)
-        assert u["enrollment_status"]         == "pending", \
-            "New photo must trigger re-enrollment attempt"
-        assert u["enrollment_failure_reason"] is None, \
+        assert u["enrollment_status"] == "pending", "New photo must trigger re-enrollment attempt"
+        assert u["enrollment_failure_reason"] is None, (
             "Failure reason must be cleared when retrying"
+        )
 
     def test_embedding_not_overwritten_on_metadata_update(self, temp_db) -> None:
         """upsert_user must never touch the embedding column — that belongs to
@@ -791,6 +849,7 @@ class TestUpsertUser:
         conn.close()
 
         from infrastructure.ai_db import upsert_user
+
         upsert_user({"id": 1, "full_name": "Updated Name", "role": "staff"})
 
         u = self._read_user(temp_db, 1)
@@ -798,6 +857,7 @@ class TestUpsertUser:
 
 
 # ── upsert_user_embedding ──────────────────────────────────────────────────────
+
 
 class TestUpsertUserEmbedding:
     def test_saves_embedding_and_marks_complete(self, temp_db) -> None:
@@ -811,6 +871,7 @@ class TestUpsertUserEmbedding:
 
         emb = np.random.default_rng().standard_normal(512).astype(np.float32)
         from infrastructure.ai_db import upsert_user_embedding
+
         upsert_user_embedding(1, emb.tobytes())
 
         conn = sqlite3.connect(str(temp_db))
@@ -820,7 +881,7 @@ class TestUpsertUserEmbedding:
         conn.close()
 
         assert row[0] == "complete"
-        assert row[1] is None    # failure_reason cleared
+        assert row[1] is None  # failure_reason cleared
         assert row[2] == 512 * 4  # 512 float32 = 2048 bytes
 
     def test_invalidates_faiss_after_save(self, temp_db) -> None:
@@ -834,10 +895,12 @@ class TestUpsertUserEmbedding:
         conn.close()
 
         import infrastructure.ai_db as ai_db
+
         ai_db._faiss_store._dirty = False  # simulate a clean, empty index
 
         emb = _rand_emb()
         from infrastructure.ai_db import upsert_user_embedding
+
         upsert_user_embedding(1, emb.tobytes())
 
         # The store must now be dirty so it rebuilds on next search
@@ -851,6 +914,7 @@ class TestUpsertUserEmbedding:
 
 # ── Enrollment helpers ─────────────────────────────────────────────────────────
 
+
 class TestEnrollmentHelpers:
     def test_mark_enrollment_failed_sets_reason(self, temp_db) -> None:
         conn = sqlite3.connect(str(temp_db))
@@ -861,6 +925,7 @@ class TestEnrollmentHelpers:
         conn.close()
 
         from infrastructure.ai_db import mark_enrollment_failed
+
         mark_enrollment_failed(1, "photo_404", log=False)
 
         conn = sqlite3.connect(str(temp_db))
@@ -885,16 +950,18 @@ class TestEnrollmentHelpers:
         conn.close()
 
         from infrastructure.ai_db import get_user_enrollment_state
+
         state = get_user_enrollment_state(1)
 
         assert state is not None
-        assert state["enrollment_status"]         == "complete"
+        assert state["enrollment_status"] == "complete"
         assert state["enrollment_failure_reason"] is None
-        assert state["photo_url"]                 == "http://p.jpg"
-        assert state["has_embedding"]             == 1
+        assert state["photo_url"] == "http://p.jpg"
+        assert state["has_embedding"] == 1
 
     def test_get_user_enrollment_state_returns_none_for_missing_user(self, temp_db) -> None:
         from infrastructure.ai_db import get_user_enrollment_state
+
         assert get_user_enrollment_state(9999) is None
 
     def test_has_embedding_false_when_no_embedding(self, temp_db) -> None:
@@ -907,21 +974,25 @@ class TestEnrollmentHelpers:
         conn.close()
 
         from infrastructure.ai_db import get_user_enrollment_state
+
         state = get_user_enrollment_state(1)
         assert state["has_embedding"] == 0
 
 
 # ── DB stats / health functions ────────────────────────────────────────────────
 
+
 class TestDBStats:
     def test_count_outbox_pending(self, temp_db) -> None:
         from infrastructure.ai_db import count_outbox_pending
+
         assert count_outbox_pending() == 0
 
         conn = sqlite3.connect(str(temp_db))
         conn.execute(
             "INSERT INTO sync_outbox (id, event_id, payload, status, retry_count) "
-            "VALUES (?, ?, '{}', 'pending', 0)", (str(uuid4()), str(uuid4()))
+            "VALUES (?, ?, '{}', 'pending', 0)",
+            (str(uuid4()), str(uuid4())),
         )
         conn.commit()
         conn.close()
@@ -930,6 +1001,7 @@ class TestDBStats:
 
     def test_count_enrollment_pending(self, temp_db) -> None:
         from infrastructure.ai_db import count_enrollment_pending
+
         assert count_enrollment_pending() == 0
 
         conn = sqlite3.connect(str(temp_db))
@@ -944,13 +1016,14 @@ class TestDBStats:
 
     def test_count_users_with_embedding(self, temp_db) -> None:
         from infrastructure.ai_db import count_users_with_embedding
+
         assert count_users_with_embedding() == 0
 
         emb = np.zeros(512, dtype=np.float32).tobytes()
         conn = sqlite3.connect(str(temp_db))
         conn.executemany(
             "INSERT INTO users (id, full_name, role, is_active, embedding) VALUES (?, 'X', 'staff', 1, ?)",
-            [(1, emb), (2, None)]
+            [(1, emb), (2, None)],
         )
         conn.commit()
         conn.close()
@@ -959,4 +1032,5 @@ class TestDBStats:
 
     def test_is_db_accessible_returns_true(self, temp_db) -> None:
         from infrastructure.ai_db import is_db_accessible
+
         assert is_db_accessible() is True

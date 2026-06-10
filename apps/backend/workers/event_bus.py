@@ -10,7 +10,6 @@ import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
-
 _subscribers: list[asyncio.Queue[dict]] = []
 _recent: list[dict] = []
 _MAX_RECENT = 100

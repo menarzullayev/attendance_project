@@ -24,12 +24,14 @@ def test_build_visit_form_defaults() -> None:
 
 
 def test_build_visit_form_from_payload() -> None:
-    form = build_visit_form_from_payload({
-        "sammu_user_id": 99,
-        "seen_at": "2026-06-06T12:00:00+00:00",
-        "camera_id": 3,
-        "confidence": 0.75,
-    })
+    form = build_visit_form_from_payload(
+        {
+            "sammu_user_id": 99,
+            "seen_at": "2026-06-06T12:00:00+00:00",
+            "camera_id": 3,
+            "confidence": 0.75,
+        }
+    )
     assert form["user_id"] == "99"
     assert form["camera_id"] == "3"
     assert form["threshold"] == "0.7500"
@@ -41,6 +43,7 @@ def test_seen_at_to_timestamp_invalid_iso_returns_zero() -> None:
 
 def test_seen_at_to_timestamp_none_returns_now() -> None:
     import time
+
     ts = seen_at_to_timestamp(None)
     assert abs(ts - int(time.time())) < 5
 

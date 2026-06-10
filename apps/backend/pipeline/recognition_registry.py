@@ -20,7 +20,6 @@ Configuration is also exposed via API for admin runtime switching.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -29,7 +28,6 @@ import numpy as np
 
 from .model_paths import insightface_models_dir
 from .onnx_config import insightface_ctx_id, onnx_providers
-
 
 # ─── Recognition Model Identifiers ───
 
@@ -97,13 +95,16 @@ ALIGNED_FACE_SHAPE = (112, 112)
 # ArcFace canonical 5-point template at 112×112 (eyes, nose tip, mouth corners).
 # Copied from insightface.utils.face_align.arcface_dst — vendored here so the
 # alignment helper has no runtime dependency on insightface internals.
-ARCFACE_DST_5PT = np.array([
-    [38.2946, 51.6963],   # left eye
-    [73.5318, 51.5014],   # right eye
-    [56.0252, 71.7366],   # nose tip
-    [41.5493, 92.3655],   # mouth left corner
-    [70.7299, 92.2041],   # mouth right corner
-], dtype=np.float32)
+ARCFACE_DST_5PT = np.array(
+    [
+        [38.2946, 51.6963],  # left eye
+        [73.5318, 51.5014],  # right eye
+        [56.0252, 71.7366],  # nose tip
+        [41.5493, 92.3655],  # mouth left corner
+        [70.7299, 92.2041],  # mouth right corner
+    ],
+    dtype=np.float32,
+)
 
 
 def align_face(
@@ -145,7 +146,8 @@ def align_face(
 
     # Similarity transform (rotation + uniform scale + translation) from
     # detected landmarks to canonical template.
-    from skimage.transform import SimilarityTransform  # type: ignore[import-untyped]
+    from skimage.transform import SimilarityTransform
+
     tform = SimilarityTransform.from_estimate(lmk, dst)
     matrix = tform.params[0:2, :]
 
@@ -178,14 +180,14 @@ class _ArcFaceAdapter:
         model: RecognitionModel,
         models_cache: Path | None = None,
     ) -> None:
-        from insightface.model_zoo import get_model  # type: ignore[import-untyped]
+        from insightface.model_zoo import get_model
 
         cache = models_cache or insightface_models_dir()
         onnx_path = cache / model.bundle / model.onnx_filename
         if not onnx_path.exists():
             raise FileNotFoundError(
                 f"Recognition ONNX missing: {onnx_path}. "
-                f"Download via: python -c \"import insightface; "
+                f'Download via: python -c "import insightface; '
                 f"insightface.app.FaceAnalysis(name='{model.bundle}')\""
             )
 
@@ -202,8 +204,7 @@ class _ArcFaceAdapter:
         """Compute L2-normalized 512-D embedding from aligned 112×112 BGR face."""
         if aligned_face.shape[:2] != ALIGNED_FACE_SHAPE:
             raise ValueError(
-                f"Expected aligned face of shape {ALIGNED_FACE_SHAPE}, "
-                f"got {aligned_face.shape[:2]}"
+                f"Expected aligned face of shape {ALIGNED_FACE_SHAPE}, got {aligned_face.shape[:2]}"
             )
         emb = self._impl.get_feat(aligned_face)
         emb = np.asarray(emb).flatten().astype(np.float32)

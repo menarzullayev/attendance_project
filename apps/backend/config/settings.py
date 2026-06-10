@@ -184,9 +184,7 @@ class Settings(BaseSettings):
             object.__setattr__(self, "LOG_DIR", str((root / log_dir).resolve()))
         storage = Path(self.STORAGE_LOCAL_PATH)
         if not storage.is_absolute():
-            object.__setattr__(
-                self, "STORAGE_LOCAL_PATH", (root / storage).resolve()
-            )
+            object.__setattr__(self, "STORAGE_LOCAL_PATH", (root / storage).resolve())
         return self
 
     @model_validator(mode="after")

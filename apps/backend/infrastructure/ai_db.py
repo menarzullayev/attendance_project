@@ -11,9 +11,10 @@ import os
 import sqlite3
 import threading
 import time as _time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
-from typing import Any, Iterator
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from loguru import logger
@@ -79,11 +80,11 @@ def _sync_db() -> Iterator[sqlite3.Connection]:
 # ── FAISS vector index ─────────────────────────────────────────────────────────
 
 try:
-    import faiss as _faiss  # type: ignore[import-untyped]
+    import faiss as _faiss
 
     _FAISS_AVAILABLE = True  # pragma: no cover
 except ImportError:
-    _faiss = None  # type: ignore[assignment]  # pragma: no cover
+    _faiss = None  # pragma: no cover
     _FAISS_AVAILABLE = False  # pragma: no cover
 
 _EMBED_DIM = 512
@@ -128,8 +129,10 @@ class FAISSStore:
             if not _FAISS_AVAILABLE or not isinstance(
                 self._index, _faiss.Index if _FAISS_AVAILABLE else type(None)
             ):
-                matrix = self._index if self._index is not None else np.zeros(
-                    (0, _EMBED_DIM), dtype=np.float32
+                matrix = (
+                    self._index
+                    if self._index is not None
+                    else np.zeros((0, _EMBED_DIM), dtype=np.float32)
                 )
                 return self._search_numpy(query_norm, matrix, threshold, top_k)
 
@@ -138,7 +141,8 @@ class FAISSStore:
 
             k = min(top_k, self._index.ntotal)  # pragma: no cover
             scores, indices = self._index.search(  # pragma: no cover
-                np.ascontiguousarray(query_norm.reshape(1, -1)), k  # pragma: no cover
+                np.ascontiguousarray(query_norm.reshape(1, -1)),
+                k,  # pragma: no cover
             )  # pragma: no cover
 
         results: list[dict[str, Any]] = []  # pragma: no cover
@@ -202,13 +206,15 @@ class FAISSStore:
                     dim=int(emb.shape[0]),
                 )
                 continue
-            meta.append({
-                "user_id": row["user_id"],
-                "sammu_user_id": row["sammu_user_id"],
-                "full_name": row["full_name"],
-                "role": row["role"],
-                "group_id": row["group_id"],
-            })
+            meta.append(
+                {
+                    "user_id": row["user_id"],
+                    "sammu_user_id": row["sammu_user_id"],
+                    "full_name": row["full_name"],
+                    "role": row["role"],
+                    "group_id": row["group_id"],
+                }
+            )
             vectors.append(emb)
 
         if not vectors:
@@ -277,15 +283,15 @@ class SyncQueue:
         placeholders = ",".join("?" * len(outbox_ids))
         with _sync_db() as c:
             rows = c.execute(
-                f"SELECT event_id FROM sync_outbox WHERE id IN ({placeholders})",
+                f"SELECT event_id FROM sync_outbox WHERE id IN ({placeholders})",  # nosec B608
                 str_ids,
             ).fetchall()
             event_ids = [r["event_id"] for r in rows]
-            cur = c.execute(f"DELETE FROM sync_outbox WHERE id IN ({placeholders})", str_ids)
+            cur = c.execute(f"DELETE FROM sync_outbox WHERE id IN ({placeholders})", str_ids)  # nosec B608
             deleted = cur.rowcount
             if event_ids:
                 ep = ",".join("?" * len(event_ids))
-                c.execute(f"DELETE FROM recognition_events WHERE id IN ({ep})", event_ids)
+                c.execute(f"DELETE FROM recognition_events WHERE id IN ({ep})", event_ids)  # nosec B608
         return deleted
 
     def mark_failed(self, outbox_ids: list[UUID], error: str) -> int:
@@ -306,7 +312,7 @@ class SyncQueue:
                 END || ' seconds'),
                 status = 'pending'
             WHERE id IN ({placeholders})
-        """
+        """  # nosec B608 — placeholders are "?,?,?" not user data
         with _sync_db() as c:
             cur = c.execute(sql, [error[:500]] + [str(x) for x in outbox_ids])
             return cur.rowcount
@@ -345,6 +351,7 @@ def mark_failed(outbox_ids: list[UUID], error: str) -> int:
 
 # ── Recognition event insert ───────────────────────────────────────────────────
 
+
 def insert_recognition_events_batch(
     events: list[dict[str, Any]],
     seen_at: str,
@@ -377,24 +384,35 @@ def insert_recognition_events_batch(
             event_id = uuid4()
             outbox_id: UUID | None = None
 
-            conn.execute(sql_event, (
-                str(event_id), ev["user_id"], ev["full_name"], ev["role"],
-                seen_at, ev["camera_id"], ev["confidence"], ev["snapshot_url"],
-            ))
+            conn.execute(
+                sql_event,
+                (
+                    str(event_id),
+                    ev["user_id"],
+                    ev["full_name"],
+                    ev["role"],
+                    seen_at,
+                    ev["camera_id"],
+                    ev["confidence"],
+                    ev["snapshot_url"],
+                ),
+            )
 
             should_sync = sync_enabled and not ev.get("local_only", False)
             if should_sync:
                 outbox_id = uuid4()
-                payload = json.dumps({
-                    "event_id": str(event_id),
-                    "sammu_user_id": ev["sammu_user_id"],
-                    "user_id": ev["user_id"],
-                    "seen_at": seen_at,
-                    "camera_id": ev["camera_id"],
-                    "confidence": ev["confidence"],
-                    "snapshot_url": ev["snapshot_url"],
-                    "visit_type": settings.SYNC_DEFAULT_VISIT_TYPE,
-                })
+                payload = json.dumps(
+                    {
+                        "event_id": str(event_id),
+                        "sammu_user_id": ev["sammu_user_id"],
+                        "user_id": ev["user_id"],
+                        "seen_at": seen_at,
+                        "camera_id": ev["camera_id"],
+                        "confidence": ev["confidence"],
+                        "snapshot_url": ev["snapshot_url"],
+                        "visit_type": settings.SYNC_DEFAULT_VISIT_TYPE,
+                    }
+                )
                 conn.execute(sql_outbox, (str(outbox_id), str(event_id), payload))
 
             results.append((event_id, outbox_id))
@@ -417,18 +435,20 @@ def insert_recognition_event(
     local_only: bool = False,
 ) -> tuple[UUID, UUID | None]:
     """Single-event wrapper around insert_recognition_events_batch."""
-    seen_at = datetime.now(timezone.utc).isoformat()
+    seen_at = datetime.now(UTC).isoformat()
     results = insert_recognition_events_batch(
-        [{
-            "user_id": user_id,
-            "sammu_user_id": sammu_user_id,
-            "full_name": full_name,
-            "role": role,
-            "camera_id": camera_id,
-            "confidence": confidence,
-            "snapshot_url": snapshot_url,
-            "local_only": local_only,
-        }],
+        [
+            {
+                "user_id": user_id,
+                "sammu_user_id": sammu_user_id,
+                "full_name": full_name,
+                "role": role,
+                "camera_id": camera_id,
+                "confidence": confidence,
+                "snapshot_url": snapshot_url,
+                "local_only": local_only,
+            }
+        ],
         seen_at,
     )
     return results[0]
@@ -493,9 +513,7 @@ def mark_enrollment_failed(
 def count_outbox_pending() -> int:
     try:
         with _sync_db() as c:
-            row = c.execute(
-                "SELECT COUNT(*) FROM sync_outbox WHERE status = 'pending'"
-            ).fetchone()
+            row = c.execute("SELECT COUNT(*) FROM sync_outbox WHERE status = 'pending'").fetchone()
         return int(row[0]) if row else 0
     except Exception:
         return -1
@@ -505,8 +523,7 @@ def count_enrollment_pending() -> int:
     try:
         with _sync_db() as c:
             row = c.execute(
-                "SELECT COUNT(*) FROM users "
-                "WHERE enrollment_status = 'pending' AND is_active = 1"
+                "SELECT COUNT(*) FROM users WHERE enrollment_status = 'pending' AND is_active = 1"
             ).fetchone()
         return int(row[0]) if row else 0
     except Exception:
@@ -517,8 +534,7 @@ def count_enrollment_failed() -> int:
     try:
         with _sync_db() as c:
             row = c.execute(
-                "SELECT COUNT(*) FROM users "
-                "WHERE enrollment_status = 'failed' AND is_active = 1"
+                "SELECT COUNT(*) FROM users WHERE enrollment_status = 'failed' AND is_active = 1"
             ).fetchone()
         return int(row[0]) if row else 0
     except Exception:
@@ -551,8 +567,7 @@ def count_users_with_photo() -> int:
     try:
         with _sync_db() as c:
             row = c.execute(
-                "SELECT COUNT(*) FROM users "
-                "WHERE photo_url IS NOT NULL AND photo_url != ''"
+                "SELECT COUNT(*) FROM users WHERE photo_url IS NOT NULL AND photo_url != ''"
             ).fetchone()
         return int(row[0]) if row else 0
     except Exception:
@@ -562,9 +577,7 @@ def count_users_with_photo() -> int:
 def count_users_with_embedding() -> int:
     try:
         with _sync_db() as c:
-            row = c.execute(
-                "SELECT COUNT(*) FROM users WHERE embedding IS NOT NULL"
-            ).fetchone()
+            row = c.execute("SELECT COUNT(*) FROM users WHERE embedding IS NOT NULL").fetchone()
         return int(row[0]) if row else 0
     except Exception:
         return -1
@@ -574,8 +587,7 @@ def enrollment_status_breakdown() -> list[tuple[str | None, int]]:
     try:
         with _sync_db() as c:
             rows = c.execute(
-                "SELECT enrollment_status, COUNT(*) AS n "
-                "FROM users GROUP BY enrollment_status"
+                "SELECT enrollment_status, COUNT(*) AS n FROM users GROUP BY enrollment_status"
             ).fetchall()
         return [(row[0], int(row[1])) for row in rows]
     except Exception:
@@ -637,11 +649,20 @@ def upsert_user(data: dict) -> None:
     """
     sammu_uid = data.get("sammu_user_id") or data["id"]
     with _sync_db() as c:
-        c.execute(sql, (
-            data["id"], sammu_uid,
-            data.get("full_name", ""), data.get("role", "staff"),
-            data.get("group_id"), data.get("department_id"), data.get("faculty_id"),
-            data.get("photo_url"), data.get("email"), data.get("phone"),
-            1 if data.get("is_active", True) else 0,
-            datetime.now(timezone.utc).isoformat(),
-        ))
+        c.execute(
+            sql,
+            (
+                data["id"],
+                sammu_uid,
+                data.get("full_name", ""),
+                data.get("role", "staff"),
+                data.get("group_id"),
+                data.get("department_id"),
+                data.get("faculty_id"),
+                data.get("photo_url"),
+                data.get("email"),
+                data.get("phone"),
+                1 if data.get("is_active", True) else 0,
+                datetime.now(UTC).isoformat(),
+            ),
+        )

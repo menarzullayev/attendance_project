@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -38,7 +38,7 @@ class FacultyModel(Base):
     name_en: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
     synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
 
 
@@ -55,7 +55,7 @@ class DepartmentModel(Base):
     name_ru: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
     synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
 
 
@@ -72,7 +72,7 @@ class GroupModel(Base):
     year: Mapped[int | None] = mapped_column(Integer)
     academic_year: Mapped[str | None] = mapped_column(String(16))
     synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
 
 
@@ -105,12 +105,10 @@ class UserModel(Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
 
-    __table_args__ = (
-        Index("idx_users_embedding", "embedding"),
-    )
+    __table_args__ = (Index("idx_users_embedding", "embedding"),)
 
 
 # ─── Native tables ───
@@ -128,7 +126,7 @@ class CameraModel(Base):
     status: Mapped[str] = mapped_column(String(32), default="active", server_default="active")
     last_seen: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
 
 
@@ -173,6 +171,6 @@ class SyncOutboxModel(Base):
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
     )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)

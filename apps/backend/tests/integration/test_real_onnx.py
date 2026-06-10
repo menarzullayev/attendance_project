@@ -56,12 +56,14 @@ skip_no_cuda = pytest.mark.skipif(
 
 # ── fixtures ───────────────────────────────────────────────────────────────────
 
+
 @pytest.fixture(scope="module", autouse=True)
 def _force_cpu(monkeypatch_module):
     """Default to CPU for the whole module; individual GPU tests override."""
     monkeypatch_module.setenv("AI_DEVICE", "cpu")
     monkeypatch_module.setenv("AI_PROVIDERS", "CPUExecutionProvider")
     from config.settings import get_settings
+
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -71,6 +73,7 @@ def _force_cpu(monkeypatch_module):
 def monkeypatch_module():
     """Module-scoped monkeypatch."""
     import _pytest.monkeypatch
+
     mpatch = _pytest.monkeypatch.MonkeyPatch()
     yield mpatch
     mpatch.undo()
@@ -80,6 +83,7 @@ def monkeypatch_module():
 def scrfd_detector():
     """Build SCRFD-34G detector once for the whole module."""
     from pipeline.detector_registry import build_detector, DetectionModel
+
     return build_detector(DetectionModel.SCRFD_34G)
 
 
@@ -87,6 +91,7 @@ def scrfd_detector():
 def arcface_recognizer():
     """Build ArcFace R50 recognizer once for the whole module."""
     from pipeline.recognition_registry import build_recognizer, RecognitionModel
+
     return build_recognizer(RecognitionModel.ARCFACE_R50)
 
 
@@ -94,6 +99,7 @@ def arcface_recognizer():
 def face_pipeline():
     """Full pipeline: SCRFD-34G detector + ArcFace R50 recognizer."""
     from pipeline.face_pipeline import FacePipeline
+
     return FacePipeline(
         detection_model="scrfd_34g_gnkps",
         recognition_model="arcface_r50",
@@ -126,6 +132,7 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
 
 
 # ── detection tests ────────────────────────────────────────────────────────────
+
 
 class TestSCRFDDetector:
     @skip_both
@@ -179,6 +186,7 @@ class TestSCRFDDetector:
 
 # ── embedding tests ────────────────────────────────────────────────────────────
 
+
 class TestArcFaceEmbedding:
     @skip_both
     def test_embedding_dimension_is_512(self, face_pipeline) -> None:
@@ -207,7 +215,7 @@ class TestArcFaceEmbedding:
         With different crops (e.g. two SCRFD detections) it should still be ≥ 0.85.
         """
         emb_a = _embed(face_pipeline, "Mansurbek")
-        emb_b = _embed(face_pipeline, "Mansurbek")   # same image, same forward pass
+        emb_b = _embed(face_pipeline, "Mansurbek")  # same image, same forward pass
         sim = _cosine(emb_a, emb_b)
         assert sim >= 0.99, f"Same image should be identical, got cosine={sim:.4f}"
 
@@ -215,7 +223,7 @@ class TestArcFaceEmbedding:
     def test_different_persons_low_cosine_similarity(self, face_pipeline) -> None:
         """Different persons must have cosine similarity < 0.75 (ArcFace margin)."""
         emb_mansurbek = _embed(face_pipeline, "Mansurbek")
-        emb_sarvar    = _embed(face_pipeline, "Sarvar")
+        emb_sarvar = _embed(face_pipeline, "Sarvar")
         sim = _cosine(emb_mansurbek, emb_sarvar)
         assert sim < 0.75, (
             f"Mansurbek and Sarvar embeddings too similar: cosine={sim:.4f} "
@@ -229,20 +237,22 @@ class TestArcFaceEmbedding:
         embeddings = {p: _embed(face_pipeline, p) for p in available}
         failures = []
         for i, p1 in enumerate(available):
-            for p2 in available[i + 1:]:
+            for p2 in available[i + 1 :]:
                 sim = _cosine(embeddings[p1], embeddings[p2])
                 if sim >= 0.75:
                     failures.append(f"{p1}↔{p2}: {sim:.3f}")
-        assert failures == [], f"Pairs with unexpectedly high similarity:\n" + "\n".join(failures)
+        assert failures == [], "Pairs with unexpectedly high similarity:\n" + "\n".join(failures)
 
 
 # ── full pipeline tests ────────────────────────────────────────────────────────
+
 
 class TestFacePipelineEndToEnd:
     @skip_both
     def test_analyze_returns_face_detection_objects(self, face_pipeline) -> None:
         """FacePipeline.analyze() must return FaceDetection list with embedding."""
         from pipeline.face_pipeline import FaceDetection
+
         img = _load("Mansurbek")
         results = face_pipeline.analyze(img)
         assert len(results) >= 1
@@ -279,6 +289,7 @@ class TestFacePipelineEndToEnd:
 
 
 # ── FAISS search tests with real embeddings ────────────────────────────────────
+
 
 class TestFAISSWithRealEmbeddings:
     """Enrolls real embeddings into a temp SQLite DB and verifies search."""
@@ -327,9 +338,11 @@ class TestFAISSWithRealEmbeddings:
         monkeypatch.setenv("DB_PATH", str(db_file))
         monkeypatch.setenv("ENVIRONMENT", "development")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         import infrastructure.ai_db as ai_db
+
         if ai_db._ai_conn is not None:
             ai_db._ai_conn.close()
             ai_db._ai_conn = None
@@ -379,9 +392,11 @@ class TestFAISSWithRealEmbeddings:
         monkeypatch.setenv("DB_PATH", str(db_file))
         monkeypatch.setenv("ENVIRONMENT", "development")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         import infrastructure.ai_db as ai_db
+
         if ai_db._ai_conn is not None:
             ai_db._ai_conn.close()
             ai_db._ai_conn = None
@@ -391,13 +406,12 @@ class TestFAISSWithRealEmbeddings:
         query_emb = _embed(face_pipeline, "Sarvar")
         results = ai_db._faiss_store.search(query_emb.tobytes(), threshold=0.50, top_k=1)
 
-        assert results == [], (
-            f"Sarvar should not match Mansurbek at threshold=0.50, "
-            f"got: {results}"
-        )
+        assert results == [], f"Sarvar should not match Mansurbek at threshold=0.50, got: {results}"
 
     @skip_both
-    def test_top_k_returns_ordered_by_similarity(self, face_pipeline, tmp_path, monkeypatch) -> None:
+    def test_top_k_returns_ordered_by_similarity(
+        self, face_pipeline, tmp_path, monkeypatch
+    ) -> None:
         """top_k=3 results must be ordered by descending similarity."""
         import sqlite3
         from datetime import datetime, timezone
@@ -429,9 +443,11 @@ class TestFAISSWithRealEmbeddings:
         monkeypatch.setenv("DB_PATH", str(db_file))
         monkeypatch.setenv("ENVIRONMENT", "development")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         import infrastructure.ai_db as ai_db
+
         if ai_db._ai_conn is not None:
             ai_db._ai_conn.close()
             ai_db._ai_conn = None
@@ -449,6 +465,7 @@ class TestFAISSWithRealEmbeddings:
 
 # ── GPU provider tests ─────────────────────────────────────────────────────────
 
+
 class TestGPUProvider:
     """Verifies that CUDAExecutionProvider actually runs inference on RTX 2080 Ti.
 
@@ -460,12 +477,15 @@ class TestGPUProvider:
     def test_cuda_provider_is_active_in_session(self, monkeypatch) -> None:
         """The ONNX session must actually use CUDAExecutionProvider, not fall back to CPU."""
         import onnxruntime as ort
+
         monkeypatch.setenv("AI_DEVICE", "cuda")
         monkeypatch.setenv("AI_PROVIDERS", "CUDAExecutionProvider,CPUExecutionProvider")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from pipeline.detector_registry import DetectionModel, build_detector
+
         det = build_detector(DetectionModel.SCRFD_34G)
         # Access internal ORT session to check active providers
         inner = getattr(det, "_impl", det)
@@ -485,9 +505,11 @@ class TestGPUProvider:
         monkeypatch.setenv("AI_DEVICE", "cpu")
         monkeypatch.setenv("AI_PROVIDERS", "CPUExecutionProvider")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from pipeline.face_pipeline import FacePipeline
+
         cpu_pipeline = FacePipeline(
             detection_model="scrfd_34g_gnkps",
             recognition_model="arcface_r50",
@@ -524,9 +546,11 @@ class TestGPUProvider:
         monkeypatch.setenv("AI_DEVICE", "cuda")
         monkeypatch.setenv("AI_PROVIDERS", "CUDAExecutionProvider,CPUExecutionProvider")
         from config.settings import get_settings
+
         get_settings.cache_clear()
 
         from pipeline.face_pipeline import FacePipeline
+
         pipeline = FacePipeline(
             detection_model="scrfd_34g_gnkps",
             recognition_model="arcface_r50",

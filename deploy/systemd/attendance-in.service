@@ -8,7 +8,7 @@ Type=simple
 User=attendance
 Group=attendance
 WorkingDirectory=/opt/attendance-in
-EnvironmentFile=/opt/attendance-in/.env
+EnvironmentFile=/opt/attendance-in/in.env
 Environment="PYTHONPATH=/opt/attendance-in"
 Environment="ATTENDANCE_HOME=/opt/attendance-in"
 Environment="LOG_DIR=/var/log/attendance-in"

@@ -32,9 +32,7 @@ class FacultyFactory(factory.Factory):
     name_uz = factory.Faker("text", max_nb_chars=40)
     name_ru = factory.Faker("text", max_nb_chars=40)
     name_en = "Faculty"
-    code = factory.LazyFunction(
-        lambda: "".join(random.choices(string.ascii_uppercase, k=4))
-    )
+    code = factory.LazyFunction(lambda: "".join(random.choices(string.ascii_uppercase, k=4)))
     synced_at = factory.LazyFunction(datetime.utcnow)
 
 
@@ -45,9 +43,7 @@ class DepartmentFactory(factory.Factory):
     id = factory.Sequence(lambda n: 2000 + n)
     faculty_id = 1000
     name_uz = factory.Faker("text", max_nb_chars=40)
-    code = factory.LazyFunction(
-        lambda: "".join(random.choices(string.ascii_uppercase, k=4))
-    )
+    code = factory.LazyFunction(lambda: "".join(random.choices(string.ascii_uppercase, k=4)))
     synced_at = factory.LazyFunction(datetime.utcnow)
 
 
@@ -58,7 +54,9 @@ class GroupFactory(factory.Factory):
     id = factory.Sequence(lambda n: 3000 + n)
     department_id = 2000
     name = factory.LazyFunction(
-        lambda: f"{random.choice(['PI', 'KI', 'AI'])}-{random.randint(1, 4)}-{random.randint(20, 25)}"
+        lambda: (
+            f"{random.choice(['PI', 'KI', 'AI'])}-{random.randint(1, 4)}-{random.randint(20, 25)}"
+        )
     )
     year = factory.LazyFunction(lambda: random.randint(1, 4))
     academic_year = "2024-2025"
@@ -71,17 +69,13 @@ class UserFactory(factory.Factory):
 
     id = factory.Sequence(lambda n: 10000 + n)
     full_name = factory.Faker("name")
-    role = factory.LazyFunction(
-        lambda: random.choices(["student", "teacher"], weights=[80, 20])[0]
-    )
+    role = factory.LazyFunction(lambda: random.choices(["student", "teacher"], weights=[80, 20])[0])
     group_id = None
     department_id = 2000
     faculty_id = 1000
     photo_url = factory.LazyAttribute(lambda u: f"https://i.pravatar.cc/256?u={u.id}")
     email = factory.LazyFunction(_random_email)
-    phone = factory.LazyFunction(
-        lambda: f"+9989{random.randint(10000000, 99999999)}"
-    )
+    phone = factory.LazyFunction(lambda: f"+9989{random.randint(10000000, 99999999)}")
     is_active = True
     synced_at = factory.LazyFunction(datetime.utcnow)
 
@@ -111,5 +105,3 @@ class RecognitionEventFactory(factory.Factory):
     confidence = factory.LazyFunction(lambda: round(random.uniform(0.5, 0.99), 3))
     snapshot_url = None
     status = "pending"
-
-

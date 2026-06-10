@@ -15,15 +15,13 @@ import asyncio
 import threading
 import time as _time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import cv2
 import numpy as np
-from loguru import logger
-
 from config.settings import get_settings
 from infrastructure.ai_db import (
     exists_recent_event,
@@ -33,8 +31,10 @@ from infrastructure.ai_db import (
     search_face,
     upsert_user_embedding,
 )
+from loguru import logger
 from pipeline import FacePipeline
 from pipeline.bytetrack import BYTETracker, STrack
+
 from workers.event_bus import publish
 from workers.heartbeat import record_ai_heartbeat
 
@@ -86,7 +86,7 @@ _pipeline_instance: FacePipeline | None = None
 
 
 def _get_pipeline() -> FacePipeline:
-    global _pipeline_instance
+    global _pipeline_instance  # noqa: PLW0603
     if _pipeline_instance is None:
         with _pipeline_lock:
             if _pipeline_instance is None:
@@ -113,7 +113,7 @@ class SnapshotManager:
             return None
         try:
             storage_root = Path(settings.STORAGE_LOCAL_PATH).resolve()
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             sub = (storage_root / f"{now:%Y-%m-%d}" / f"cam-{camera_id}").resolve()
             if not sub.is_relative_to(storage_root):  # pragma: no cover
                 raise ValueError(f"snapshot path outside storage: {sub}")  # pragma: no cover
@@ -161,6 +161,7 @@ _snap = SnapshotManager()
 
 # ── Recognition helper ─────────────────────────────────────────────────────────
 
+
 def _update_recognition(
     track: STrack,
     embedding_bytes: bytes,
@@ -174,19 +175,19 @@ def _update_recognition(
     m = matches[0]
     sim = float(m["similarity"])
     if not track.recognized:
-        track.user_id       = int(m["user_id"])
+        track.user_id = int(m["user_id"])
         track.sammu_user_id = int(m["sammu_user_id"])
-        track.full_name     = str(m["full_name"])
-        track.role          = str(m["role"])
-        track.recognized    = True
+        track.full_name = str(m["full_name"])
+        track.role = str(m["role"])
+        track.recognized = True
         # local_only: sammu_user_id fell back to user_id (no real sammu mapping)
-        track.local_only    = (track.sammu_user_id == track.user_id)
-        track.snapshot_url  = _snap.save(frame, track.user_id, camera_id)
-    if sim > track.confidence:
-        track.confidence = sim
+        track.local_only = track.sammu_user_id == track.user_id
+        track.snapshot_url = _snap.save(frame, track.user_id, camera_id)
+    track.confidence = max(track.confidence, sim)
 
 
 # ── Core frame processing ──────────────────────────────────────────────────────
+
 
 def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
@@ -208,16 +209,17 @@ def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
         det = detections[i]
         if det.embedding is not None:
             _update_recognition(
-                track, det.embedding.tobytes(), frame, camera_id,
+                track,
+                det.embedding.tobytes(),
+                frame,
+                camera_id,
                 settings.AI_CONFIDENCE_THRESHOLD,
             )
 
     return _events_from_expired(expired_tracks, camera_id)
 
 
-def _events_from_expired(
-    expired_tracks: list[STrack], camera_id: int
-) -> list[dict[str, Any]]:
+def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[dict[str, Any]]:
     """Batch DB insert for expired recognized tracks, return event dicts."""
     settings = get_settings()
     dedupe_s = settings.AI_DEDUPE_WINDOW_SECONDS
@@ -225,7 +227,7 @@ def _events_from_expired(
     if not recognized:
         return []
 
-    seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    seen_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # Batch insert all events in one DB transaction (SAS-09)
     batch: list[dict[str, Any]] = []
@@ -236,16 +238,18 @@ def _events_from_expired(
                 "visit deduped — recent event exists", window_s=dedupe_s
             )
             continue
-        batch.append({
-            "user_id": t.user_id,
-            "sammu_user_id": t.sammu_user_id,
-            "full_name": t.full_name,
-            "role": t.role,
-            "camera_id": camera_id,
-            "confidence": t.confidence,
-            "snapshot_url": t.snapshot_url,
-            "local_only": t.local_only,
-        })
+        batch.append(
+            {
+                "user_id": t.user_id,
+                "sammu_user_id": t.sammu_user_id,
+                "full_name": t.full_name,
+                "role": t.role,
+                "camera_id": camera_id,
+                "confidence": t.confidence,
+                "snapshot_url": t.snapshot_url,
+                "local_only": t.local_only,
+            }
+        )
         inserted_tracks.append(t)
     if not batch:
         return []
@@ -254,31 +258,36 @@ def _events_from_expired(
     events: list[dict[str, Any]] = []
     for track, (event_id, outbox_id) in zip(inserted_tracks, results, strict=True):
         logger.bind(
-            tid=track.tid, user_id=track.user_id,
-            hits=track.hits, camera_id=camera_id,
+            tid=track.tid,
+            user_id=track.user_id,
+            hits=track.hits,
+            camera_id=camera_id,
         ).info("visit recorded — track expired")
-        events.append({
-            "type": "face.recognized",
-            "outbox_id": str(outbox_id) if outbox_id else None,
-            "sammu_user_id": track.sammu_user_id,
-            "seen_at": seen_at,
-            "camera_id": camera_id,
-            "confidence": track.confidence,
-            "data": {
-                "event_id": str(event_id),
-                "user_id": track.user_id,
-                "full_name": track.full_name,
-                "role": track.role,
-                "confidence": round(track.confidence, 3),
+        events.append(
+            {
+                "type": "face.recognized",
+                "outbox_id": str(outbox_id) if outbox_id else None,
+                "sammu_user_id": track.sammu_user_id,
+                "seen_at": seen_at,
                 "camera_id": camera_id,
-                "snapshot_url": track.snapshot_url,
-            },
-            "timestamp": seen_at,
-        })
+                "confidence": track.confidence,
+                "data": {
+                    "event_id": str(event_id),
+                    "user_id": track.user_id,
+                    "full_name": track.full_name,
+                    "role": track.role,
+                    "confidence": round(track.confidence, 3),
+                    "camera_id": camera_id,
+                    "snapshot_url": track.snapshot_url,
+                },
+                "timestamp": seen_at,
+            }
+        )
     return events
 
 
 # ── Immediate push to sammu.uz ─────────────────────────────────────────────────
+
 
 async def _push_to_sammu_now(event: dict[str, Any]) -> None:
     """POST recognized face to sammu.uz immediately. Marks outbox synced/failed."""
@@ -318,8 +327,9 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 
 # ── Main async loop ────────────────────────────────────────────────────────────
 
+
 async def ai_worker_loop(
-    frame_queue: "asyncio.Queue[tuple[int, object]]",
+    frame_queue: asyncio.Queue[tuple[int, object]],
     shutdown: asyncio.Event,
 ) -> None:
     """Dequeue frames, process in thread, publish events."""
@@ -332,13 +342,11 @@ async def ai_worker_loop(
         while not shutdown.is_set():
             try:
                 camera_id, frame = await asyncio.wait_for(frame_queue.get(), timeout=1.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
 
             try:
-                events = await loop.run_in_executor(
-                    executor, _process_frame, camera_id, frame
-                )
+                events = await loop.run_in_executor(executor, _process_frame, camera_id, frame)
                 record_ai_heartbeat()
 
                 for event in events:
@@ -357,6 +365,7 @@ async def ai_worker_loop(
 
 
 # ── Enrollment helper ──────────────────────────────────────────────────────────
+
 
 async def generate_embedding_for_user(user_id: int, photo_bytes: bytes) -> bool:
     """Generate and save ArcFace embedding for a user photo."""

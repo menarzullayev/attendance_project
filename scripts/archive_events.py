@@ -24,8 +24,12 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Show counts, don't move")
     parser.add_argument("--db-path", default="data/attendance.db")
     parser.add_argument("--archive-dir", default="data/archive")
-    parser.add_argument("--retain-days", type=int, default=30,
-                        help="Keep events newer than this many days in main DB")
+    parser.add_argument(
+        "--retain-days",
+        type=int,
+        default=30,
+        help="Keep events newer than this many days in main DB",
+    )
     args = parser.parse_args()
 
     logger.remove()
@@ -62,10 +66,13 @@ def main() -> None:
         CREATE TABLE IF NOT EXISTS arc.recognition_events AS
         SELECT * FROM main.recognition_events WHERE 0
     """)
-    src.execute("""
+    src.execute(
+        """
         INSERT INTO arc.recognition_events
         SELECT * FROM main.recognition_events WHERE seen_at < ?
-    """, (cutoff,))
+    """,
+        (cutoff,),
+    )
     deleted = src.execute(
         "DELETE FROM main.recognition_events WHERE seen_at < ?", (cutoff,)
     ).rowcount

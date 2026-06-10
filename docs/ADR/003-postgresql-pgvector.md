@@ -1,8 +1,11 @@
 # ADR-003: PostgreSQL + pgvector (PRIMARY) + MySQL/Faiss (Dynamic Alternative)
 
-**Status:** ACCEPTED
+**Status:** SUPERSEDED (2026-06-11 — SQLite + FAISS bilan almashtirildi)
 **Sana:** 2026-05-20
 **Mas'ul:** CTO
+
+> **2026-06-11 UPDATE:** PostgreSQL hech qachon ishga tushirilmadi. 2–10K user uchun SQLite yetarli,
+> tarmoq overhead yo'q, $0 OPEX. pgvector o'rniga FAISS in-process. ADR-015 yozilishi kerak.
 
 ## Context
 

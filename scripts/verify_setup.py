@@ -56,9 +56,11 @@ def main() -> int:
     all_ok = True
 
     print("Environment:")
-    all_ok &= check(".env file exists", lambda: _file_exists(".env"))
-    all_ok &= check("config/dev.env", lambda: _file_exists("config/dev.env"))
-    all_ok &= check("config/base.env", lambda: _file_exists("config/base.env"))
+    all_ok &= check(
+        "env files (in/out or .env)",
+        lambda: _file_exists("in.env") or _file_exists("out.env") or _file_exists(".env"),
+    )
+    # config/ dagi alohida env fayllari ixtiyoriy; root in.env/out.env yetarli.
 
     print("\nServices (optional unless noted):")
     check("Redis :6379", lambda: _port_open("localhost", 6379), critical=False)

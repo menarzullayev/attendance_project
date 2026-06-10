@@ -1,7 +1,7 @@
 # STACK — Texnologiyalar Manifesti (STRICT)
 
-> **CURRENT STATE (2026-06-08):** Single-process FastAPI. SQLite dev'da, PostgreSQL prod'da.
-> No Celery. No Redis. No Django Admin. No Next.js frontend.
+> **CURRENT STATE (2026-06-11):** Single-process FastAPI. SQLite barcha muhitlarda.
+> No Celery. No Redis. No Django Admin. No Next.js. No Nginx. No Prometheus/Grafana.
 > Production `apps/backend/pyproject.toml` source-of-truth.
 
 **STATUS:** ✅ APPROVED — Bu fayldagi versiyalar va kutubxonalar **MAJBURIY**. Boshqasini ishlatish — PR REJECT.
@@ -28,15 +28,13 @@
 | `uvicorn[standard]` | `0.32.1` |
 | `pydantic` | `2.10.3` |
 | `pydantic-settings` | `2.7.0` |
-| `slowapi` | `0.1.9` (rate limit) |
 
 ### 1.3 ORM + Database
 | Package | Version |
 |---------|---------|
 | `sqlalchemy` | `2.0.36` |
 | `alembic` | `1.14.0` |
-| `aiosqlite` | `0.21.0` (dev/staging) |
-| `asyncpg` | `0.30.0` (PostgreSQL prod) |
+| `aiosqlite` | `0.21.0` (barcha muhitlar) |
 
 ### 1.4 AI / Computer Vision
 | Package | Version |
@@ -80,26 +78,13 @@
 |-----------|---------|
 | SQLite | 3.x (bundled, all environments) |
 
-### 2.2 Reverse Proxy
-| Component | Version |
-|-----------|---------|
-| Nginx | **1.27** |
-| Let's Encrypt | certbot 3.1 |
-
-### 2.3 Deployment
+### 2.2 Deployment
 | Component | Version |
 |-----------|---------|
 | systemd | OS native (Ubuntu 24.04) — **birlamchi** |
 | Docker | 27.4 (dev services: PG only) |
 
-### 2.4 Monitoring
-| Component | Version |
-|-----------|---------|
-| Prometheus | **3.0** |
-| Grafana | **11.4** |
-| node_exporter | 1.8 |
-
-### 2.5 CI/CD
+### 2.3 CI/CD
 | Component | Version |
 |-----------|---------|
 | GitHub Actions | latest runners (ubuntu-24.04) |
@@ -139,6 +124,14 @@ Yangi paket qo'shilsa → ADR yozilishi shart (`docs/ADR/NNN-add-<pkg>.md`).
 - ❌ pgvector (FAISS used instead, in-process)
 - ❌ PostgreSQL (SQLite sufficient for 2-10K users, no network overhead)
 - ❌ asyncpg (no PostgreSQL = no asyncpg needed)
+- ❌ slowapi (no external access — ichki tarmoq, rate limit keraksiz)
+- ❌ prometheus-client (monitoring stack olib tashlandi)
+- ❌ Nginx (2 jarayon to'g'ridan-to'g'ri :8080 va :8081 portdan ishlaydi)
+- ❌ Prometheus / Grafana / AlertManager (overkill — 2 ta jarayon, sodda tizim)
+- ❌ WebSocket / SSE / MJPEG stream (frontend yo'q — debug kerak bo'lsa log ishlatiladi)
+- ❌ Manual override API (qo'lda davomat — AI-only)
+- ❌ Faculty/Department/Group API (Yii2 master source of truth — lokal mirror API keraksiz)
+- ❌ Internal alerts endpoint (monitoring stack yo'q)
 
 ---
 

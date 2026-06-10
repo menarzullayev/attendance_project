@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import numpy as np
 
-
 # ── Kalman filter ──────────────────────────────────────────────────────────────
+
 
 class _KF:
     """Shared stateless Kalman filter (constant-velocity model, 4D observations)."""
@@ -45,7 +45,7 @@ class _KF:
     @classmethod
     def init(cls, meas: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         mean = np.r_[meas, np.zeros(4)]
-        cov  = np.diag(cls._q(meas[3]) ** 2)
+        cov = np.diag(cls._q(meas[3]) ** 2)
         return mean, cov
 
     @classmethod
@@ -82,29 +82,39 @@ class STrack:
     """
 
     __slots__ = (
-        "tid", "hits", "lost_frames", "mean", "cov",
+        "tid",
+        "hits",
+        "lost_frames",
+        "mean",
+        "cov",
         # recognition (set by ai_worker._process_frame)
-        "user_id", "sammu_user_id", "full_name", "role",
-        "confidence", "recognized", "snapshot_url", "local_only",
+        "user_id",
+        "sammu_user_id",
+        "full_name",
+        "role",
+        "confidence",
+        "recognized",
+        "snapshot_url",
+        "local_only",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
-        self.tid         = _next_tid()
-        self.hits        = 1
+        self.tid = _next_tid()
+        self.hits = 1
         self.lost_frames = 0
         cx = xywh[0] + xywh[2] / 2
         cy = xywh[1] + xywh[3] / 2
         self.mean, self.cov = _KF.init(np.array([cx, cy, xywh[2], xywh[3]]))
 
         # recognition
-        self.user_id:       int | None = None
+        self.user_id: int | None = None
         self.sammu_user_id: int | None = None
-        self.full_name:     str | None = None
-        self.role:          str | None = None
-        self.confidence:    float = 0.0
-        self.recognized:    bool  = False
-        self.snapshot_url:  str | None = None
-        self.local_only:    bool  = False
+        self.full_name: str | None = None
+        self.role: str | None = None
+        self.confidence: float = 0.0
+        self.recognized: bool = False
+        self.snapshot_url: str | None = None
+        self.local_only: bool = False
 
     @property
     def bbox(self) -> tuple[int, int, int, int]:
@@ -118,22 +128,25 @@ class STrack:
     def update_kalman(self, xywh: np.ndarray) -> None:
         cx = xywh[0] + xywh[2] / 2
         cy = xywh[1] + xywh[3] / 2
-        self.mean, self.cov = _KF.update(
-            self.mean, self.cov, np.array([cx, cy, xywh[2], xywh[3]])
-        )
-        self.hits        += 1
-        self.lost_frames  = 0
+        self.mean, self.cov = _KF.update(self.mean, self.cov, np.array([cx, cy, xywh[2], xywh[3]]))
+        self.hits += 1
+        self.lost_frames = 0
 
 
 # ── IoU matching ───────────────────────────────────────────────────────────────
+
 
 def _iou_matrix(dets: np.ndarray, trks: np.ndarray) -> np.ndarray:
     """(N,4) × (M,4) xywh → (N,M) IoU matrix."""
     if dets.shape[0] == 0 or trks.shape[0] == 0:
         return np.zeros((len(dets), len(trks)), dtype=np.float32)
 
-    d = dets.copy(); d[:, 2] += d[:, 0]; d[:, 3] += d[:, 1]
-    t = trks.copy(); t[:, 2] += t[:, 0]; t[:, 3] += t[:, 1]
+    d = dets.copy()
+    d[:, 2] += d[:, 0]
+    d[:, 3] += d[:, 1]
+    t = trks.copy()
+    t[:, 2] += t[:, 0]
+    t[:, 3] += t[:, 1]
 
     iou = np.zeros((len(d), len(t)), dtype=np.float32)
     for i, di in enumerate(d):
@@ -156,8 +169,7 @@ def _greedy_assign(
     matches: list[tuple[int, int]] = []
 
     pairs = sorted(
-        ((iou[r, c], r, c) for r in range(n_det) for c in range(n_trk)
-         if iou[r, c] >= thresh),
+        ((iou[r, c], r, c) for r in range(n_det) for c in range(n_trk) if iou[r, c] >= thresh),
         reverse=True,
     )
     for _, r, c in pairs:
@@ -175,6 +187,7 @@ def _greedy_assign(
 
 # ── BYTETracker ────────────────────────────────────────────────────────────────
 
+
 class BYTETracker:
     """Two-round BYTETrack tracker.
 
@@ -186,12 +199,12 @@ class BYTETracker:
 
     def __init__(
         self,
-        max_lost:   int   = 30,
-        min_hits:   int   = 3,
+        max_lost: int = 30,
+        min_hits: int = 3,
         iou_thresh: float = 0.3,
     ) -> None:
-        self.max_lost   = max_lost
-        self.min_hits   = min_hits
+        self.max_lost = max_lost
+        self.min_hits = min_hits
         self.iou_thresh = iou_thresh
         self._confirmed: list[STrack] = []  # hits >= min_hits
         self._tentative: list[STrack] = []  # new, not yet confirmed

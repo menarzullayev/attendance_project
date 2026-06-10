@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager
-from typing import Iterator
+from collections.abc import Iterator
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -70,9 +70,11 @@ def db(tmp_path, monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "development")
 
     from config.settings import get_settings
+
     get_settings.cache_clear()
 
     import infrastructure.ai_db as ai_db
+
     if ai_db._ai_conn is not None:
         try:
             ai_db._ai_conn.close()
@@ -113,6 +115,7 @@ def _insert_user(db_file, uid: int, emb: np.ndarray | None = None) -> None:
 
 # ── FAISS search path ─────────────────────────────────────────────────────────
 
+
 class TestFaissSearch:
     def test_faiss_rebuild_and_search(self, db) -> None:
         """Cover lines 171-173 (FAISS index build) and 136-152 (FAISS search)."""
@@ -129,6 +132,7 @@ class TestFaissSearch:
 
     def test_faiss_search_empty_index_returns_empty(self, db) -> None:
         import infrastructure.ai_db as ai_db
+
         store = ai_db.FAISSStore()
         emb = _rand_emb()
         results = store.search(emb.tobytes(), threshold=0.5, top_k=1)
@@ -153,22 +157,27 @@ class TestFaissSearch:
 
 # ── Public wrappers ───────────────────────────────────────────────────────────
 
+
 class TestPublicWrappers:
     def test_fetch_pending_outbox(self, db) -> None:
         from infrastructure.ai_db import fetch_pending_outbox
+
         results = fetch_pending_outbox(limit=10)
         assert isinstance(results, list)
 
     def test_mark_synced_empty_list(self, db) -> None:
         from infrastructure.ai_db import mark_synced
+
         assert mark_synced([]) == 0
 
     def test_mark_failed_empty_list(self, db) -> None:
         from infrastructure.ai_db import mark_failed
+
         assert mark_failed([], "error") == 0
 
     def test_mark_synced_deletes_event(self, db) -> None:
         from infrastructure.ai_db import mark_synced
+
         # Insert outbox row manually
         oid = str(uuid4())
         eid = str(uuid4())
@@ -177,17 +186,22 @@ class TestPublicWrappers:
             "INSERT INTO sync_outbox (id, event_id, status) VALUES (?, ?, 'pending')",
             (oid, eid),
         )
-        conn.execute("INSERT INTO recognition_events (id, user_id, full_name, role, camera_id, seen_at, confidence, status) VALUES (?, 1, 'X', 'staff', 1, '2026-01-01', 0.9, 'pending')", (eid,))
+        conn.execute(
+            "INSERT INTO recognition_events (id, user_id, full_name, role, camera_id, seen_at, confidence, status) VALUES (?, 1, 'X', 'staff', 1, '2026-01-01', 0.9, 'pending')",
+            (eid,),
+        )
         conn.commit()
         conn.close()
 
         from uuid import UUID
+
         deleted = mark_synced([UUID(oid)])
         assert deleted == 1
 
     def test_mark_failed_increments_retry(self, db) -> None:
         from infrastructure.ai_db import mark_failed
         from uuid import UUID
+
         oid = str(uuid4())
         conn = sqlite3.connect(str(db))
         conn.execute(
@@ -203,9 +217,11 @@ class TestPublicWrappers:
 
 # ── insert_recognition_event single wrapper ───────────────────────────────────
 
+
 class TestInsertRecognitionEvent:
     def test_single_insert(self, db) -> None:
         from infrastructure.ai_db import insert_recognition_event
+
         _insert_user(db, uid=1)
         event_id, outbox_id = insert_recognition_event(
             user_id=1,
@@ -221,9 +237,11 @@ class TestInsertRecognitionEvent:
 
 # ── upsert_user_embedding: user not found ─────────────────────────────────────
 
+
 class TestUpsertUserEmbedding:
     def test_logs_warning_when_user_not_found(self, db) -> None:
         from infrastructure.ai_db import upsert_user_embedding
+
         emb = _rand_emb()
         # User 9999 doesn't exist — should log warning but not raise
         upsert_user_embedding(9999, emb.tobytes())
@@ -231,18 +249,22 @@ class TestUpsertUserEmbedding:
 
 # ── mark_enrollment_failed with log=True ──────────────────────────────────────
 
+
 class TestMarkEnrollmentFailed:
     def test_log_true(self, db) -> None:
         from infrastructure.ai_db import mark_enrollment_failed
+
         _insert_user(db, uid=1)
         mark_enrollment_failed(1, "photo_404", log=True)
 
 
 # ── Count functions ───────────────────────────────────────────────────────────
 
+
 class TestCountFunctions:
     def test_count_outbox_pending_success(self, db) -> None:
         from infrastructure.ai_db import count_outbox_pending
+
         assert count_outbox_pending() == 0
 
     def test_count_outbox_pending_exception(self) -> None:
@@ -258,6 +280,7 @@ class TestCountFunctions:
 
     def test_count_enrollment_pending_success(self, db) -> None:
         from infrastructure.ai_db import count_enrollment_pending
+
         assert count_enrollment_pending() >= 0
 
     def test_count_enrollment_pending_exception(self) -> None:
@@ -273,6 +296,7 @@ class TestCountFunctions:
 
     def test_count_enrollment_failed_success(self, db) -> None:
         from infrastructure.ai_db import count_enrollment_failed
+
         assert count_enrollment_failed() >= 0
 
     def test_count_enrollment_failed_exception(self) -> None:
@@ -288,6 +312,7 @@ class TestCountFunctions:
 
     def test_max_event_seen_at_empty(self, db) -> None:
         from infrastructure.ai_db import max_event_seen_at
+
         result = max_event_seen_at()
         assert result is None
 
@@ -304,6 +329,7 @@ class TestCountFunctions:
 
     def test_is_db_accessible_true(self, db) -> None:
         from infrastructure.ai_db import is_db_accessible
+
         assert is_db_accessible() is True
 
     def test_is_db_accessible_false_on_error(self) -> None:
@@ -319,6 +345,7 @@ class TestCountFunctions:
 
     def test_count_users_total(self, db) -> None:
         from infrastructure.ai_db import count_users_total
+
         assert count_users_total() == 0
 
     def test_count_users_total_exception(self) -> None:
@@ -334,6 +361,7 @@ class TestCountFunctions:
 
     def test_count_users_with_photo(self, db) -> None:
         from infrastructure.ai_db import count_users_with_photo
+
         assert count_users_with_photo() == 0
 
     def test_count_users_with_photo_exception(self) -> None:
@@ -349,6 +377,7 @@ class TestCountFunctions:
 
     def test_count_users_with_embedding(self, db) -> None:
         from infrastructure.ai_db import count_users_with_embedding
+
         assert count_users_with_embedding() == 0
 
     def test_count_users_with_embedding_exception(self) -> None:
@@ -364,6 +393,7 @@ class TestCountFunctions:
 
     def test_enrollment_status_breakdown(self, db) -> None:
         from infrastructure.ai_db import enrollment_status_breakdown
+
         result = enrollment_status_breakdown()
         assert isinstance(result, list)
 
@@ -380,6 +410,7 @@ class TestCountFunctions:
 
     def test_sample_enrolled_users(self, db) -> None:
         from infrastructure.ai_db import sample_enrolled_users
+
         result = sample_enrolled_users()
         assert isinstance(result, list)
 
@@ -396,6 +427,7 @@ class TestCountFunctions:
 
 
 # ── _ai_db OperationalError recovery ──────────────────────────────────────────
+
 
 class TestAiDbOperationalError:
     def test_resets_connection_on_operational_error(self, db) -> None:

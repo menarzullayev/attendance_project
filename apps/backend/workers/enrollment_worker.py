@@ -13,8 +13,6 @@ from typing import Any
 import cv2
 import httpx
 import numpy as np
-from loguru import logger
-
 from config.settings import get_settings
 from infrastructure.ai_db import (
     get_user_enrollment_state,
@@ -22,7 +20,9 @@ from infrastructure.ai_db import (
     upsert_user,
 )
 from infrastructure.yii2 import Yii2HttpClient
+from loguru import logger
 from pipeline.placeholder_photo import is_sammu_placeholder_photo
+
 from workers.ai_worker import (
     generate_embedding_for_user,
     pause_for_enrollment,
@@ -33,25 +33,34 @@ _MAX_ERROR_SAMPLES = 3
 
 
 def _upsert_from_user(user: Any) -> None:
-    upsert_user({
-        "id": user.id,
-        "full_name": user.full_name,
-        "role": user.role.value,
-        "group_id": user.group_id,
-        "department_id": user.department_id,
-        "faculty_id": user.faculty_id,
-        "photo_url": user.photo_url,
-        "email": user.email,
-        "phone": user.phone,
-        "is_active": user.is_active,
-    })
+    upsert_user(
+        {
+            "id": user.id,
+            "full_name": user.full_name,
+            "role": user.role.value,
+            "group_id": user.group_id,
+            "department_id": user.department_id,
+            "faculty_id": user.faculty_id,
+            "photo_url": user.photo_url,
+            "email": user.email,
+            "phone": user.phone,
+            "is_active": user.is_active,
+        }
+    )
+
+
 # Batch loop progress logni shovqinsiz chiqarish uchun throttle.
 # (Bir xil "enrollment batch progress" loglari juda ko'p bo'lib ketadi.)
 _PROGRESS_LOG_THROTTLE_S = 60.0
 # Permanent until sammu.uz photo URL changes or batch re-sync runs.
-_SKIP_FAILED_REASONS = frozenset({
-    "photo_404", "photo_invalid", "no_photo_url", "photo_placeholder",
-})
+_SKIP_FAILED_REASONS = frozenset(
+    {
+        "photo_404",
+        "photo_invalid",
+        "no_photo_url",
+        "photo_placeholder",
+    }
+)
 
 
 def _failure_reason_from_exc(exc: Exception) -> str:
@@ -98,7 +107,6 @@ async def _enroll_user_photo(
     if not ok:
         mark_enrollment_failed(user_id, "face_not_detected", log=False)
     return ok
-
 
 
 async def _run_batch_enrollment() -> None:
@@ -176,11 +184,13 @@ async def _run_batch_enrollment_inner() -> None:
             mark_enrollment_failed(user.id, _failure_reason_from_exc(exc), log=False)
             failed += 1
             if len(error_samples) < _MAX_ERROR_SAMPLES:
-                error_samples.append({
-                    "user_id": user.id,
-                    "reason": _failure_reason_from_exc(exc),
-                    "error": str(exc)[:120],
-                })
+                error_samples.append(
+                    {
+                        "user_id": user.id,
+                        "reason": _failure_reason_from_exc(exc),
+                        "error": str(exc)[:120],
+                    }
+                )
 
     logger.bind(
         total=total,
@@ -203,7 +213,7 @@ async def enrollment_worker_loop(shutdown: asyncio.Event) -> None:
     while not shutdown.is_set():
         try:
             await asyncio.wait_for(shutdown.wait(), timeout=float(interval))
-        except asyncio.TimeoutError:
+        except TimeoutError:
             await _run_batch_enrollment()
         else:
             break

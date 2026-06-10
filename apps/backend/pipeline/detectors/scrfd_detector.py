@@ -110,7 +110,7 @@ class SCRFDDetector:
         # Has keypoints? Check output count
         self.use_kps = any("kps" in o for o in self.output_names)
 
-        self._anchor_cache: dict[tuple[int, int], np.ndarray] = {}
+        self._anchor_cache: dict[tuple[int, int, int], np.ndarray] = {}
 
     def _get_anchors(self, height: int, width: int, stride: int) -> np.ndarray:
         """Generate anchor centers for given feature map size."""
@@ -118,14 +118,10 @@ class SCRFDDetector:
         if key in self._anchor_cache:
             return self._anchor_cache[key]
 
-        anchor_centers = np.stack(
-            np.mgrid[:height, :width][::-1], axis=-1
-        ).astype(np.float32)
+        anchor_centers = np.stack(np.mgrid[:height, :width][::-1], axis=-1).astype(np.float32)
         anchor_centers = (anchor_centers * stride).reshape((-1, 2))
         if self.num_anchors > 1:
-            anchor_centers = np.stack(
-                [anchor_centers] * self.num_anchors, axis=1
-            ).reshape((-1, 2))
+            anchor_centers = np.stack([anchor_centers] * self.num_anchors, axis=1).reshape((-1, 2))
 
         self._anchor_cache[key] = anchor_centers
         return anchor_centers

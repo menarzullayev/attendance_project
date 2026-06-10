@@ -7,13 +7,14 @@ from contextlib import asynccontextmanager
 
 from config.settings import get_settings
 from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 
 
-def _create_engine() -> object:
+def _create_engine() -> AsyncEngine:
     settings = get_settings()
     return create_async_engine(
         settings.database_url,
@@ -25,7 +26,7 @@ def _create_engine() -> object:
 _engine = _create_engine()
 
 SessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
-    bind=_engine,  # type: ignore[arg-type]
+    bind=_engine,
     class_=AsyncSession,
     expire_on_commit=False,
     autoflush=False,

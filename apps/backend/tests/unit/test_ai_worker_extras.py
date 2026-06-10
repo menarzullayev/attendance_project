@@ -27,9 +27,15 @@ def _fake_jpeg(h: int = 100, w: int = 100) -> bytes:
 
 # ── Enrollment gate ────────────────────────────────────────────────────────────
 
+
 class TestEnrollmentGate:
     def test_pause_clears_gate(self) -> None:
-        from workers.ai_worker import _enrollment_gate, pause_for_enrollment, resume_after_enrollment
+        from workers.ai_worker import (
+            _enrollment_gate,
+            pause_for_enrollment,
+            resume_after_enrollment,
+        )
+
         resume_after_enrollment()  # ensure known state
         assert _enrollment_gate.is_set()
         pause_for_enrollment()
@@ -37,7 +43,12 @@ class TestEnrollmentGate:
         resume_after_enrollment()  # restore
 
     def test_resume_sets_gate(self) -> None:
-        from workers.ai_worker import _enrollment_gate, pause_for_enrollment, resume_after_enrollment
+        from workers.ai_worker import (
+            _enrollment_gate,
+            pause_for_enrollment,
+            resume_after_enrollment,
+        )
+
         pause_for_enrollment()
         assert not _enrollment_gate.is_set()
         resume_after_enrollment()
@@ -46,9 +57,16 @@ class TestEnrollmentGate:
 
 # ── Tracker helpers ────────────────────────────────────────────────────────────
 
+
 class TestTrackerHelpers:
     def test_cleanup_stale_trackers_removes_old(self) -> None:
-        from workers.ai_worker import _TRACKER_TTL_S, _cleanup_stale_trackers, _tracker_last_active, _trackers
+        from workers.ai_worker import (
+            _TRACKER_TTL_S,
+            _cleanup_stale_trackers,
+            _tracker_last_active,
+            _trackers,
+        )
+
         cam_id = 9991
         _trackers[cam_id] = MagicMock()
         _tracker_last_active[cam_id] = time.monotonic() - _TRACKER_TTL_S - 10
@@ -57,6 +75,7 @@ class TestTrackerHelpers:
 
     def test_cleanup_stale_keeps_fresh(self) -> None:
         from workers.ai_worker import _cleanup_stale_trackers, _tracker_last_active, _trackers
+
         cam_id = 9992
         fake = MagicMock()
         _trackers[cam_id] = fake
@@ -68,6 +87,7 @@ class TestTrackerHelpers:
 
     def test_get_tracker_creates_new(self) -> None:
         from workers.ai_worker import _get_tracker, _trackers
+
         cam_id = 9993
         _trackers.pop(cam_id, None)
         t = _get_tracker(cam_id)
@@ -77,9 +97,11 @@ class TestTrackerHelpers:
 
 # ── Pipeline singleton ─────────────────────────────────────────────────────────
 
+
 class TestPipelineSingleton:
     def test_get_pipeline_returns_instance(self) -> None:
         from workers.ai_worker import _get_pipeline, _pipeline_instance
+
         mock_pipe = MagicMock()
         with patch("workers.ai_worker._pipeline_instance", mock_pipe):
             result = _get_pipeline()
@@ -87,6 +109,7 @@ class TestPipelineSingleton:
 
     def test_get_pipeline_creates_if_none(self) -> None:
         import workers.ai_worker as aw
+
         original = aw._pipeline_instance
         aw._pipeline_instance = None
         try:
@@ -102,13 +125,16 @@ class TestPipelineSingleton:
 
 # ── SnapshotManager ────────────────────────────────────────────────────────────
 
+
 class TestSnapshotManager:
     def test_save_returns_none_when_disabled(self, monkeypatch, tmp_path) -> None:
         monkeypatch.setenv("SAVE_SNAPSHOTS", "false")
         monkeypatch.setenv("STORAGE_LOCAL_PATH", str(tmp_path))
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         result = snap.save(_fake_frame(), user_id=1, camera_id=1)
         assert result is None
@@ -118,8 +144,10 @@ class TestSnapshotManager:
         monkeypatch.setenv("SAVE_SNAPSHOTS", "true")
         monkeypatch.setenv("STORAGE_LOCAL_PATH", str(tmp_path))
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         result = snap.save(_fake_frame(200, 200), user_id=42, camera_id=1)
         assert result is not None
@@ -128,6 +156,7 @@ class TestSnapshotManager:
 
     def test_enforce_retention_skips_when_zero(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         (tmp_path / "x.jpg").write_bytes(b"data")
         snap.enforce_retention(tmp_path, retention_days=0)
@@ -135,6 +164,7 @@ class TestSnapshotManager:
 
     def test_enforce_retention_skips_when_not_due(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         snap._last_purge = time.monotonic()  # just ran
         old = tmp_path / "old.jpg"
@@ -145,6 +175,7 @@ class TestSnapshotManager:
 
     def test_enforce_retention_removes_old_files(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         snap._last_purge = 0.0  # force purge
         old = tmp_path / "old.jpg"
@@ -156,6 +187,7 @@ class TestSnapshotManager:
 
     def test_enforce_cap_removes_oldest_when_over(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         for i in range(5):
             f = tmp_path / f"{i}.jpg"
@@ -166,6 +198,7 @@ class TestSnapshotManager:
 
     def test_enforce_cap_no_op_when_under(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         for i in range(2):
             (tmp_path / f"{i}.jpg").write_bytes(b"x")
@@ -174,11 +207,13 @@ class TestSnapshotManager:
 
     def test_enforce_cap_missing_root(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
+
         snap = SnapshotManager()
         snap.enforce_cap(tmp_path / "nonexistent", cap=3)  # should not raise
 
 
 # ── Recognition update ─────────────────────────────────────────────────────────
+
 
 class TestUpdateRecognition:
     def test_updates_confidence_when_sim_higher(self) -> None:
@@ -196,13 +231,18 @@ class TestUpdateRecognition:
         track.snapshot_url = None
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
-        with patch("workers.ai_worker.search_face", return_value=[{
-            "user_id": 1,
-            "sammu_user_id": 1,
-            "full_name": "Test",
-            "role": "staff",
-            "similarity": 0.95,
-        }]):
+        with patch(
+            "workers.ai_worker.search_face",
+            return_value=[
+                {
+                    "user_id": 1,
+                    "sammu_user_id": 1,
+                    "full_name": "Test",
+                    "role": "staff",
+                    "similarity": 0.95,
+                }
+            ],
+        ):
             _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
         assert track.confidence == pytest.approx(0.95)
 
@@ -222,9 +262,11 @@ class TestUpdateRecognition:
 
 # ── _process_frame with gate blocked ──────────────────────────────────────────
 
+
 class TestProcessFrame:
     def test_returns_empty_when_gate_blocked(self) -> None:
         from workers.ai_worker import _process_frame, pause_for_enrollment, resume_after_enrollment
+
         pause_for_enrollment()
         try:
             result = _process_frame(1, _fake_frame())
@@ -235,12 +277,15 @@ class TestProcessFrame:
 
 # ── _push_to_sammu_now ─────────────────────────────────────────────────────────
 
+
 class TestPushToSammuNow:
     def test_skips_when_sync_disabled(self, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import _push_to_sammu_now
+
         # No outbox_id → return early
         event: dict = {"outbox_id": str(uuid4()), "sammu_user_id": 1, "camera_id": 1}
         asyncio.run(_push_to_sammu_now(event))
@@ -249,8 +294,10 @@ class TestPushToSammuNow:
     def test_skips_when_no_outbox_id(self, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import _push_to_sammu_now
+
         event: dict = {"sammu_user_id": 1, "camera_id": 1}
         asyncio.run(_push_to_sammu_now(event))
         get_settings.cache_clear()
@@ -259,6 +306,7 @@ class TestPushToSammuNow:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import _push_to_sammu_now
 
@@ -270,8 +318,12 @@ class TestPushToSammuNow:
             "visit_type": 1,
             "confidence": 0.9,
         }
-        with patch("infrastructure.yii2.visit_sync.push_visit_async", return_value=(True, "", 200)) as mock_push, \
-             patch("workers.ai_worker.mark_synced") as mock_synced:
+        with (
+            patch(
+                "infrastructure.yii2.visit_sync.push_visit_async", return_value=(True, "", 200)
+            ) as mock_push,
+            patch("workers.ai_worker.mark_synced") as mock_synced,
+        ):
             asyncio.run(_push_to_sammu_now(event))
             mock_synced.assert_called_once()
         get_settings.cache_clear()
@@ -280,6 +332,7 @@ class TestPushToSammuNow:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.ai_worker import _push_to_sammu_now
 
@@ -291,14 +344,20 @@ class TestPushToSammuNow:
             "visit_type": 1,
             "confidence": 0.9,
         }
-        with patch("infrastructure.yii2.visit_sync.push_visit_async", return_value=(False, "network error", 0)), \
-             patch("workers.ai_worker.mark_failed") as mock_failed:
+        with (
+            patch(
+                "infrastructure.yii2.visit_sync.push_visit_async",
+                return_value=(False, "network error", 0),
+            ),
+            patch("workers.ai_worker.mark_failed") as mock_failed,
+        ):
             asyncio.run(_push_to_sammu_now(event))
             mock_failed.assert_called_once()
         get_settings.cache_clear()
 
 
 # ── ai_worker_loop ─────────────────────────────────────────────────────────────
+
 
 class TestAiWorkerLoop:
     def test_loop_processes_frame_and_stops(self) -> None:
@@ -322,11 +381,13 @@ class TestAiWorkerLoop:
         from workers.ai_worker import ai_worker_loop
 
         outbox_id = str(uuid4())
-        events = [{
-            "outbox_id": outbox_id,
-            "sammu_user_id": 1,
-            "camera_id": 1,
-        }]
+        events = [
+            {
+                "outbox_id": outbox_id,
+                "sammu_user_id": 1,
+                "camera_id": 1,
+            }
+        ]
 
         async def _run() -> None:
             frame_queue: asyncio.Queue = asyncio.Queue()
@@ -334,8 +395,10 @@ class TestAiWorkerLoop:
             frame = _fake_frame()
             await frame_queue.put((1, frame))
 
-            with patch("workers.ai_worker._process_frame", return_value=events), \
-                 patch("workers.ai_worker._push_to_sammu_now", new_callable=AsyncMock) as mock_push:
+            with (
+                patch("workers.ai_worker._process_frame", return_value=events),
+                patch("workers.ai_worker._push_to_sammu_now", new_callable=AsyncMock) as mock_push,
+            ):
                 task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
                 await asyncio.sleep(0.2)
                 shutdown.set()
@@ -362,6 +425,7 @@ class TestAiWorkerLoop:
 
 
 # ── generate_embedding_for_user ────────────────────────────────────────────────
+
 
 class TestGenerateEmbedding:
     def test_returns_false_on_bad_bytes(self) -> None:
@@ -415,9 +479,11 @@ class TestAiWorkerLoopFinally:
             shutdown = asyncio.Event()
             await frame_queue.put((1, _fake_frame()))
 
-            with patch("workers.ai_worker._process_frame", return_value=events), \
-                 patch("workers.ai_worker._push_to_sammu_now", side_effect=_slow_push), \
-                 patch("workers.ai_worker.publish", new_callable=AsyncMock):
+            with (
+                patch("workers.ai_worker._process_frame", return_value=events),
+                patch("workers.ai_worker._push_to_sammu_now", side_effect=_slow_push),
+                patch("workers.ai_worker.publish", new_callable=AsyncMock),
+            ):
                 task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
                 await push_started.wait()
                 shutdown.set()
@@ -436,7 +502,9 @@ class TestAiWorkerLoopFinally:
         det.detection_score = 0.95
         mock_pipe = MagicMock()
         mock_pipe.analyze.return_value = [det]
-        with patch("workers.ai_worker._get_pipeline", return_value=mock_pipe), \
-             patch("workers.ai_worker.upsert_user_embedding"):
+        with (
+            patch("workers.ai_worker._get_pipeline", return_value=mock_pipe),
+            patch("workers.ai_worker.upsert_user_embedding"),
+        ):
             result = asyncio.run(generate_embedding_for_user(1, _fake_jpeg()))
         assert result is True

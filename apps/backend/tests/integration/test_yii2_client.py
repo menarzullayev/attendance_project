@@ -11,6 +11,7 @@ import pytest
 
 # ── Mock transport helpers ─────────────────────────────────────────────────────
 
+
 def _batch_response(users: list[dict]) -> httpx.Response:
     return httpx.Response(200, json={"ok": True, "result": users})
 
@@ -31,10 +32,12 @@ _SAMPLE_USERS = [
 
 # ── list_all_users ─────────────────────────────────────────────────────────────
 
+
 class TestListAllUsers:
     def test_returns_users(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -44,9 +47,11 @@ class TestListAllUsers:
         async def _run() -> list:
             client = Yii2HttpClient()
             transport = httpx.MockTransport(handler=handler)
-            with patch.object(client, "_client", return_value=httpx.AsyncClient(
-                transport=transport, follow_redirects=True
-            )):
+            with patch.object(
+                client,
+                "_client",
+                return_value=httpx.AsyncClient(transport=transport, follow_redirects=True),
+            ):
                 return list(await client.list_all_users())
 
         users = asyncio.run(_run())
@@ -58,6 +63,7 @@ class TestListAllUsers:
     def test_returns_empty_when_ok_false(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -67,9 +73,11 @@ class TestListAllUsers:
         async def _run() -> list:
             client = Yii2HttpClient()
             transport = httpx.MockTransport(handler=handler)
-            with patch.object(client, "_client", return_value=httpx.AsyncClient(
-                transport=transport, follow_redirects=True
-            )):
+            with patch.object(
+                client,
+                "_client",
+                return_value=httpx.AsyncClient(transport=transport, follow_redirects=True),
+            ):
                 return list(await client.list_all_users())
 
         users = asyncio.run(_run())
@@ -79,10 +87,12 @@ class TestListAllUsers:
 
 # ── list_users (pagination) ────────────────────────────────────────────────────
 
+
 class TestListUsers:
     def test_pagination(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -92,9 +102,11 @@ class TestListUsers:
         async def _run() -> list:
             client = Yii2HttpClient()
             transport = httpx.MockTransport(handler=handler)
-            with patch.object(client, "_client", return_value=httpx.AsyncClient(
-                transport=transport, follow_redirects=True
-            )):
+            with patch.object(
+                client,
+                "_client",
+                return_value=httpx.AsyncClient(transport=transport, follow_redirects=True),
+            ):
                 return list(await client.list_users(limit=1, offset=0))
 
         users = asyncio.run(_run())
@@ -104,10 +116,12 @@ class TestListUsers:
 
 # ── get_user ───────────────────────────────────────────────────────────────────
 
+
 class TestGetUser:
     def test_found(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -117,9 +131,11 @@ class TestGetUser:
         async def _run():  # type: ignore[no-untyped-def]
             client = Yii2HttpClient()
             transport = httpx.MockTransport(handler=handler)
-            with patch.object(client, "_client", return_value=httpx.AsyncClient(
-                transport=transport, follow_redirects=True
-            )):
+            with patch.object(
+                client,
+                "_client",
+                return_value=httpx.AsyncClient(transport=transport, follow_redirects=True),
+            ):
                 return await client.get_user(1)
 
         user = asyncio.run(_run())
@@ -130,6 +146,7 @@ class TestGetUser:
     def test_not_found_returns_none(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -139,9 +156,11 @@ class TestGetUser:
         async def _run():  # type: ignore[no-untyped-def]
             client = Yii2HttpClient()
             transport = httpx.MockTransport(handler=handler)
-            with patch.object(client, "_client", return_value=httpx.AsyncClient(
-                transport=transport, follow_redirects=True
-            )):
+            with patch.object(
+                client,
+                "_client",
+                return_value=httpx.AsyncClient(transport=transport, follow_redirects=True),
+            ):
                 return await client.get_user(9999)
 
         user = asyncio.run(_run())
@@ -151,15 +170,19 @@ class TestGetUser:
 
 # ── download_photo ─────────────────────────────────────────────────────────────
 
+
 class TestDownloadPhoto:
     def test_success(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
         from unittest.mock import MagicMock
 
-        import cv2, numpy as np
+        import cv2
+        import numpy as np
+
         img = np.zeros((50, 50, 3), dtype=np.uint8)
         _, enc = cv2.imencode(".jpg", img)
         photo_bytes = bytes(enc)
@@ -177,6 +200,7 @@ class TestDownloadPhoto:
                 return await client.download_photo("http://x.com/photo.jpg")
 
         from unittest.mock import AsyncMock
+
         data = asyncio.run(_run())
         assert data == photo_bytes
         get_settings.cache_clear()
@@ -184,6 +208,7 @@ class TestDownloadPhoto:
     def test_html_response_raises(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
         from unittest.mock import AsyncMock, MagicMock
@@ -192,8 +217,10 @@ class TestDownloadPhoto:
 
         async def _run() -> None:
             client = Yii2HttpClient()
-            with patch("infrastructure.yii2.httpx.AsyncClient") as mock_cls, \
-                 patch("infrastructure.yii2.asyncio.sleep"):
+            with (
+                patch("infrastructure.yii2.httpx.AsyncClient") as mock_cls,
+                patch("infrastructure.yii2.asyncio.sleep"),
+            ):
                 mock_client = mock_cls.return_value.__aenter__.return_value
                 mock_response = MagicMock()
                 mock_response.status_code = 200
@@ -210,14 +237,17 @@ class TestDownloadPhoto:
     def test_retries_on_network_error(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
         from unittest.mock import AsyncMock
 
         async def _run() -> None:
             client = Yii2HttpClient()
-            with patch("infrastructure.yii2.httpx.AsyncClient") as mock_cls, \
-                 patch("infrastructure.yii2.asyncio.sleep"):
+            with (
+                patch("infrastructure.yii2.httpx.AsyncClient") as mock_cls,
+                patch("infrastructure.yii2.asyncio.sleep"),
+            ):
                 mock_client = mock_cls.return_value.__aenter__.return_value
                 mock_client.get.side_effect = httpx.ConnectError("refused")
                 mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
@@ -230,10 +260,12 @@ class TestDownloadPhoto:
 
 # ── push_visit ─────────────────────────────────────────────────────────────────
 
+
 class TestPushVisit:
     def test_success(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -252,6 +284,7 @@ class TestPushVisit:
     def test_failure_logs_warning(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
 
@@ -270,6 +303,7 @@ class TestPushVisit:
 
 # ── visit_sync async push ──────────────────────────────────────────────────────
 
+
 class TestPushVisitAsync:
     def test_success(self) -> None:
         from infrastructure.yii2.visit_sync import push_visit_async
@@ -286,7 +320,13 @@ class TestPushVisitAsync:
                 return await push_visit_async(
                     url="http://example.com/api",
                     params={"type": "visit-api", "token": "tok"},
-                    form={"user_id": "1", "camera_id": "1", "type": "1", "threshold": "0.9000", "time": "0"},
+                    form={
+                        "user_id": "1",
+                        "camera_id": "1",
+                        "type": "1",
+                        "threshold": "0.9000",
+                        "time": "0",
+                    },
                 )
 
         ok, msg, status = asyncio.run(_run())
@@ -303,7 +343,13 @@ class TestPushVisitAsync:
                 return await push_visit_async(
                     url="http://example.com/api",
                     params={"type": "visit-api", "token": "tok"},
-                    form={"user_id": "1", "camera_id": "1", "type": "1", "threshold": "0.9000", "time": "0"},
+                    form={
+                        "user_id": "1",
+                        "camera_id": "1",
+                        "type": "1",
+                        "threshold": "0.9000",
+                        "time": "0",
+                    },
                 )
 
         ok, msg, status = asyncio.run(_run())
@@ -321,7 +367,13 @@ class TestPushVisitAsync:
                 return await push_visit_async(
                     url="http://example.com/api",
                     params={"type": "visit-api", "token": "tok"},
-                    form={"user_id": "1", "camera_id": "1", "type": "1", "threshold": "0.9000", "time": "0"},
+                    form={
+                        "user_id": "1",
+                        "camera_id": "1",
+                        "type": "1",
+                        "threshold": "0.9000",
+                        "time": "0",
+                    },
                 )
 
         ok, msg, status = asyncio.run(_run())
@@ -339,7 +391,13 @@ class TestPushVisitAsync:
                 return await push_visit_async(
                     url="http://example.com/api",
                     params=visit_api_params("tok"),
-                    form={"user_id": "1", "camera_id": "1", "type": "1", "threshold": "0.9000", "time": "0"},
+                    form={
+                        "user_id": "1",
+                        "camera_id": "1",
+                        "type": "1",
+                        "threshold": "0.9000",
+                        "time": "0",
+                    },
                     idempotency_key="abc-123",
                 )
 
@@ -349,13 +407,16 @@ class TestPushVisitAsync:
 
 # ── visit_sync sync push ───────────────────────────────────────────────────────
 
+
 class TestYii2ClientInternals:
     def test_client_returns_async_client(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         import httpx
         from infrastructure.yii2 import Yii2HttpClient
+
         client = Yii2HttpClient()
         result = client._client()
         assert isinstance(result, httpx.AsyncClient)
@@ -364,8 +425,10 @@ class TestYii2ClientInternals:
     def test_params_with_extra(self, monkeypatch) -> None:
         monkeypatch.setenv("YII2_API_TOKEN", "real_token_for_test_12345678901234")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from infrastructure.yii2 import Yii2HttpClient
+
         client = Yii2HttpClient()
         params = client._params("visit-api", extra={"user_id": "42"})
         assert params["type"] == "visit-api"
@@ -378,9 +441,9 @@ class TestPushVisitSync:
     def test_success(self) -> None:
         from infrastructure.yii2.visit_sync import push_visit_sync
 
-        mock_client = httpx.Client(transport=httpx.MockTransport(
-            handler=lambda req: httpx.Response(200)
-        ))
+        mock_client = httpx.Client(
+            transport=httpx.MockTransport(handler=lambda req: httpx.Response(200))
+        )
         ok, msg, status = push_visit_sync(
             mock_client,
             url="http://example.com/api",
@@ -392,9 +455,11 @@ class TestPushVisitSync:
     def test_http_error(self) -> None:
         from infrastructure.yii2.visit_sync import push_visit_sync
 
-        mock_client = httpx.Client(transport=httpx.MockTransport(
-            handler=lambda req: httpx.Response(400, text="bad request")
-        ))
+        mock_client = httpx.Client(
+            transport=httpx.MockTransport(
+                handler=lambda req: httpx.Response(400, text="bad request")
+            )
+        )
         ok, msg, status = push_visit_sync(
             mock_client,
             url="http://example.com/api",

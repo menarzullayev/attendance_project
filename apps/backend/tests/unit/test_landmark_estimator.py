@@ -19,11 +19,13 @@ class TestLandmarkEstimator:
 
     def test_init_raises_when_onnx_missing(self, tmp_path: Path) -> None:
         from pipeline.landmark_estimator import _Landmark106To5Adapter
+
         with pytest.raises(FileNotFoundError):
             _Landmark106To5Adapter(models_cache=tmp_path)
 
     def test_init_with_mocked_model(self, tmp_path: Path) -> None:
         from pipeline.landmark_estimator import _Landmark106To5Adapter
+
         cache = self._make_bundle(tmp_path)
         mock_impl = MagicMock()
         with patch("insightface.model_zoo.get_model", return_value=mock_impl):
@@ -32,6 +34,7 @@ class TestLandmarkEstimator:
 
     def test_estimate_returns_5_points(self, tmp_path: Path) -> None:
         from pipeline.landmark_estimator import _Landmark106To5Adapter
+
         cache = self._make_bundle(tmp_path)
         mock_impl = MagicMock()
         # get() must return (106, 2) array
@@ -45,6 +48,7 @@ class TestLandmarkEstimator:
 
     def test_warmup_runs_estimate(self, tmp_path: Path) -> None:
         from pipeline.landmark_estimator import _Landmark106To5Adapter
+
         cache = self._make_bundle(tmp_path)
         mock_impl = MagicMock()
         mock_impl.get.return_value = np.zeros((106, 2), dtype=np.float32)
@@ -55,6 +59,7 @@ class TestLandmarkEstimator:
 
     def test_build_landmark_estimator_factory(self, tmp_path: Path) -> None:
         from pipeline.landmark_estimator import build_landmark_estimator
+
         cache = self._make_bundle(tmp_path)
         mock_impl = MagicMock()
         with patch("insightface.model_zoo.get_model", return_value=mock_impl):

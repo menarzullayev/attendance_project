@@ -51,4 +51,3 @@ def test_recognition_event_factory() -> None:
     assert 0.5 <= ev.confidence <= 0.99
     assert ev.status == "pending"
     assert ev.id is not None
-

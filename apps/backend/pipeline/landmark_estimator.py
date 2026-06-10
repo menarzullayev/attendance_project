@@ -31,7 +31,6 @@ import numpy as np
 from .model_paths import insightface_models_dir
 from .onnx_config import insightface_ctx_id, onnx_providers
 
-
 # ─── 106 → 5 ArcFace index mapping ───
 #
 # Order: [left_eye, right_eye, nose_tip, mouth_left_corner, mouth_right_corner]
@@ -63,14 +62,14 @@ class _Landmark106To5Adapter:
     """
 
     def __init__(self, models_cache: Path | None = None, bundle: str = "buffalo_l") -> None:
-        from insightface.model_zoo import get_model  # type: ignore[import-untyped]
+        from insightface.model_zoo import get_model
 
         cache = models_cache or insightface_models_dir()
         onnx_path = cache / bundle / "2d106det.onnx"
         if not onnx_path.exists():
             raise FileNotFoundError(
                 f"Landmark ONNX missing: {onnx_path}. "
-                f"Download via: python -c \"import insightface; "
+                f'Download via: python -c "import insightface; '
                 f"insightface.app.FaceAnalysis(name='{bundle}')\""
             )
 
@@ -96,14 +95,13 @@ class _Landmark106To5Adapter:
             (5, 2) float32 array of (x, y) in image coordinates,
             ordered [left_eye, right_eye, nose, mouth_L, mouth_R].
         """
-        from insightface.app.common import Face  # type: ignore[import-untyped]
+        from insightface.app.common import Face
 
         # InsightFace's Landmark.get() needs a Face-like object with .bbox AND
         # supporting item-assignment (it writes the prediction back via face[taskname]).
         face = Face(bbox=np.asarray(bbox, dtype=np.float32))
         lmk_106 = self._impl.get(img, face)  # (106, 2) in image coords
-        lmk_5 = np.stack([lmk_106[i] for i in LMK_106_TO_5]).astype(np.float32)
-        return lmk_5
+        return np.stack([lmk_106[i] for i in LMK_106_TO_5]).astype(np.float32)
 
     def warmup(self) -> None:
         dummy = np.zeros((480, 640, 3), dtype=np.uint8)

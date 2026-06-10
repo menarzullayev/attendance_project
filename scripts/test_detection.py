@@ -198,10 +198,7 @@ def main() -> int:
             n = result["faces_detected"]
             ms = result["elapsed_ms"]
             symbol = "✓" if n > 0 else "⚠"
-            print(
-                f"  {symbol} {person}/{src_path.name:30s}  "
-                f"faces={n}  {ms:6.1f} ms"
-            )
+            print(f"  {symbol} {person}/{src_path.name:30s}  faces={n}  {ms:6.1f} ms")
         else:
             print(f"  ✗ {person}/{src_path.name}  {result['error']}")
 

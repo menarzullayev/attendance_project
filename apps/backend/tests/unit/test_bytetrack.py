@@ -5,6 +5,7 @@ Tests the tracker lifecycle that drives when attendance events are emitted:
   - Confirmed tracks must exceed max_lost before expiry (triggers DB insert)
   - Recognition fields set on a track survive into the expired list
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -59,13 +60,13 @@ class TestBYTETrackerLifecycle:
             tr.update([_box()])
 
         track = tr._confirmed[0]
-        track.user_id       = 42
+        track.user_id = 42
         track.sammu_user_id = 9900
-        track.full_name     = "Ali Vali"
-        track.role          = "student"
-        track.confidence    = 0.87
-        track.recognized    = True
-        track.local_only    = False
+        track.full_name = "Ali Vali"
+        track.role = "student"
+        track.confidence = 0.87
+        track.recognized = True
+        track.local_only = False
 
         expired_all: list[STrack] = []
         for _ in range(3):
@@ -74,12 +75,12 @@ class TestBYTETrackerLifecycle:
 
         assert len(expired_all) == 1
         t = expired_all[0]
-        assert t.user_id       == 42
+        assert t.user_id == 42
         assert t.sammu_user_id == 9900
-        assert t.full_name     == "Ali Vali"
-        assert t.confidence    == pytest.approx(0.87)
-        assert t.recognized    is True
-        assert t.local_only    is False
+        assert t.full_name == "Ali Vali"
+        assert t.confidence == pytest.approx(0.87)
+        assert t.recognized is True
+        assert t.local_only is False
 
     def test_tentative_track_never_confirmed_does_not_appear_in_expired(self) -> None:
         """A track that disappears before reaching min_hits must be silently dropped,
@@ -153,7 +154,7 @@ class TestIoUMatrix:
 
     def test_empty_detections_returns_zero_matrix(self) -> None:
         empty = np.zeros((0, 4), dtype=np.float32)
-        trks  = np.array([[100, 100, 80, 80]], dtype=np.float32)
+        trks = np.array([[100, 100, 80, 80]], dtype=np.float32)
         iou = _iou_matrix(empty, trks)
         assert iou.shape == (0, 1)
 

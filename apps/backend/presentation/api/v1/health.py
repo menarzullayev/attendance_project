@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import time as _time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter
-from pydantic import BaseModel
-
 from config.settings import get_settings
+from fastapi import APIRouter
 from infrastructure.ai_db import (
     count_enrollment_failed,
     count_enrollment_pending,
@@ -17,6 +15,7 @@ from infrastructure.ai_db import (
     is_db_accessible,
     max_event_seen_at,
 )
+from pydantic import BaseModel
 from workers.heartbeat import get_ai_last_beat
 
 router = APIRouter()
@@ -62,7 +61,7 @@ async def health() -> WorkerStatusResponse:
         service=settings.APP_NAME,
         version=settings.APP_VERSION,
         environment=settings.ENVIRONMENT,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         ai_worker=_ai_worker_status(),
         outbox_pending=pending,
         enrollment_pending=count_enrollment_pending(),
@@ -78,5 +77,5 @@ async def ready() -> ReadyResponse:
     return ReadyResponse(
         status="ok" if db_ok else "degraded",
         database=db_ok,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
     )

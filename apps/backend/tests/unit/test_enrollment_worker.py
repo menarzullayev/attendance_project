@@ -21,9 +21,11 @@ def _valid_jpeg(h: int = 100, w: int = 100) -> bytes:
 
 # ── _failure_reason_from_exc ───────────────────────────────────────────────────
 
+
 class TestFailureReasonFromExc:
     def test_http_404_status(self) -> None:
         from workers.enrollment_worker import _failure_reason_from_exc
+
         resp = MagicMock()
         resp.status_code = 404
         exc = httpx.HTTPStatusError("not found", request=MagicMock(), response=resp)
@@ -31,45 +33,54 @@ class TestFailureReasonFromExc:
 
     def test_message_contains_404(self) -> None:
         from workers.enrollment_worker import _failure_reason_from_exc
+
         exc = RuntimeError("Error 404 from server")
         assert _failure_reason_from_exc(exc) == "photo_404"
 
     def test_message_user_not_found(self) -> None:
         from workers.enrollment_worker import _failure_reason_from_exc
+
         exc = ValueError("user-not-found in response")
         assert _failure_reason_from_exc(exc) == "photo_404"
 
     def test_html_instead_of_image(self) -> None:
         from workers.enrollment_worker import _failure_reason_from_exc
+
         exc = ValueError("photo URL returned HTML instead of image")
         assert _failure_reason_from_exc(exc) == "photo_invalid"
 
     def test_generic_error(self) -> None:
         from workers.enrollment_worker import _failure_reason_from_exc
+
         exc = RuntimeError("connection timeout")
         assert _failure_reason_from_exc(exc) == "download_error"
 
 
 # ── _decode_photo ──────────────────────────────────────────────────────────────
 
+
 class TestDecodePhoto:
     def test_valid_jpeg(self) -> None:
         from workers.enrollment_worker import _decode_photo
+
         img = _decode_photo(_valid_jpeg())
         assert img is not None
         assert img.shape[2] == 3
 
     def test_invalid_bytes_returns_none(self) -> None:
         from workers.enrollment_worker import _decode_photo
+
         result = _decode_photo(b"\xde\xad\xbe\xef" * 20)
         assert result is None
 
 
 # ── _upsert_from_user ──────────────────────────────────────────────────────────
 
+
 class TestUpsertFromUser:
     def test_calls_upsert_user(self) -> None:
         from workers.enrollment_worker import _upsert_from_user
+
         user = MagicMock()
         user.id = 1
         user.full_name = "Test User"
@@ -88,6 +99,7 @@ class TestUpsertFromUser:
 
 # ── _enroll_user_photo ─────────────────────────────────────────────────────────
 
+
 class TestEnrollUserPhoto:
     def test_success_path(self) -> None:
         from workers.enrollment_worker import _enroll_user_photo
@@ -95,8 +107,10 @@ class TestEnrollUserPhoto:
         mock_client = AsyncMock()
         mock_client.download_photo.return_value = _valid_jpeg()
 
-        with patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=False), \
-             patch("workers.enrollment_worker.generate_embedding_for_user", return_value=True):
+        with (
+            patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=False),
+            patch("workers.enrollment_worker.generate_embedding_for_user", return_value=True),
+        ):
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
         assert result is True
 
@@ -116,8 +130,10 @@ class TestEnrollUserPhoto:
         mock_client = AsyncMock()
         mock_client.download_photo.return_value = _valid_jpeg()
 
-        with patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=True), \
-             patch("workers.enrollment_worker.mark_enrollment_failed"):
+        with (
+            patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=True),
+            patch("workers.enrollment_worker.mark_enrollment_failed"),
+        ):
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
         assert result is False
 
@@ -137,14 +153,17 @@ class TestEnrollUserPhoto:
         mock_client = AsyncMock()
         mock_client.download_photo.return_value = _valid_jpeg()
 
-        with patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=False), \
-             patch("workers.enrollment_worker.generate_embedding_for_user", return_value=False), \
-             patch("workers.enrollment_worker.mark_enrollment_failed"):
+        with (
+            patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=False),
+            patch("workers.enrollment_worker.generate_embedding_for_user", return_value=False),
+            patch("workers.enrollment_worker.mark_enrollment_failed"),
+        ):
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
         assert result is False
 
 
 # ── _run_batch_enrollment_inner ────────────────────────────────────────────────
+
 
 def _make_user(
     uid: int = 1,
@@ -173,10 +192,12 @@ class TestRunBatchEnrollmentInner:
         mock_client = AsyncMock()
         mock_client.list_all_users.return_value = [user]
 
-        with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-             patch("workers.enrollment_worker.upsert_user"), \
-             patch("workers.enrollment_worker.mark_enrollment_failed") as mock_fail, \
-             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None):
+        with (
+            patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+            patch("workers.enrollment_worker.upsert_user"),
+            patch("workers.enrollment_worker.mark_enrollment_failed") as mock_fail,
+            patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None),
+        ):
             asyncio.run(_run_batch_enrollment_inner())
             mock_fail.assert_called_once_with(user.id, "no_photo_url", log=False)
 
@@ -188,9 +209,11 @@ class TestRunBatchEnrollmentInner:
         mock_client.list_all_users.return_value = [user]
         state = {"enrollment_status": "complete", "has_embedding": True}
 
-        with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-             patch("workers.enrollment_worker.upsert_user"), \
-             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=state):
+        with (
+            patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+            patch("workers.enrollment_worker.upsert_user"),
+            patch("workers.enrollment_worker.get_user_enrollment_state", return_value=state),
+        ):
             asyncio.run(_run_batch_enrollment_inner())
             # No enroll call needed
 
@@ -206,9 +229,11 @@ class TestRunBatchEnrollmentInner:
             "enrollment_failure_reason": "photo_404",
         }
 
-        with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-             patch("workers.enrollment_worker.upsert_user"), \
-             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=state):
+        with (
+            patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+            patch("workers.enrollment_worker.upsert_user"),
+            patch("workers.enrollment_worker.get_user_enrollment_state", return_value=state),
+        ):
             asyncio.run(_run_batch_enrollment_inner())
 
     def test_handles_list_users_exception(self) -> None:
@@ -227,10 +252,12 @@ class TestRunBatchEnrollmentInner:
         mock_client = AsyncMock()
         mock_client.list_all_users.return_value = [user]
 
-        with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-             patch("workers.enrollment_worker.upsert_user"), \
-             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None), \
-             patch("workers.enrollment_worker._enroll_user_photo", return_value=True):
+        with (
+            patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+            patch("workers.enrollment_worker.upsert_user"),
+            patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None),
+            patch("workers.enrollment_worker._enroll_user_photo", return_value=True),
+        ):
             asyncio.run(_run_batch_enrollment_inner())
 
     def test_handles_enroll_exception(self) -> None:
@@ -240,20 +267,24 @@ class TestRunBatchEnrollmentInner:
         mock_client = AsyncMock()
         mock_client.list_all_users.return_value = [user]
 
-        with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-             patch("workers.enrollment_worker.upsert_user"), \
-             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None), \
-             patch("workers.enrollment_worker._enroll_user_photo", side_effect=RuntimeError("oops")), \
-             patch("workers.enrollment_worker.mark_enrollment_failed"):
+        with (
+            patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+            patch("workers.enrollment_worker.upsert_user"),
+            patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None),
+            patch("workers.enrollment_worker._enroll_user_photo", side_effect=RuntimeError("oops")),
+            patch("workers.enrollment_worker.mark_enrollment_failed"),
+        ):
             asyncio.run(_run_batch_enrollment_inner())  # should not raise
 
 
 # ── enrollment_worker_loop ─────────────────────────────────────────────────────
 
+
 class TestEnrollmentWorkerLoop:
     def test_disabled_returns_immediately(self, monkeypatch) -> None:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "false")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.enrollment_worker import enrollment_worker_loop
 
@@ -265,6 +296,7 @@ class TestEnrollmentWorkerLoop:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         monkeypatch.setenv("ENROLLMENT_INTERVAL_SECONDS", "1")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.enrollment_worker import enrollment_worker_loop
 
@@ -284,6 +316,7 @@ class TestEnrollmentWorkerLoop:
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         monkeypatch.setenv("ENROLLMENT_INTERVAL_SECONDS", "0")
         from config.settings import get_settings
+
         get_settings.cache_clear()
         from workers.enrollment_worker import enrollment_worker_loop
 
@@ -299,7 +332,7 @@ class TestEnrollmentWorkerLoop:
             with patch("workers.enrollment_worker._run_batch_enrollment", side_effect=_fake_batch):
                 try:
                     await asyncio.wait_for(enrollment_worker_loop(shutdown), timeout=3.0)
-                except (asyncio.TimeoutError, asyncio.CancelledError):
+                except (TimeoutError, asyncio.CancelledError):
                     pass
 
         asyncio.run(_run())
@@ -311,13 +344,22 @@ class TestRunBatchEnrollmentWrapper:
     def test_wrapper_pauses_and_resumes(self) -> None:
         """_run_batch_enrollment wrapper (lines 106-110): pause/resume gate."""
         from workers.enrollment_worker import _run_batch_enrollment
+
         paused = []
         resumed = []
 
         async def _run() -> None:
-            with patch("workers.enrollment_worker.pause_for_enrollment", side_effect=lambda: paused.append(1)), \
-                 patch("workers.enrollment_worker.resume_after_enrollment", side_effect=lambda: resumed.append(1)), \
-                 patch("workers.enrollment_worker._run_batch_enrollment_inner"):
+            with (
+                patch(
+                    "workers.enrollment_worker.pause_for_enrollment",
+                    side_effect=lambda: paused.append(1),
+                ),
+                patch(
+                    "workers.enrollment_worker.resume_after_enrollment",
+                    side_effect=lambda: resumed.append(1),
+                ),
+                patch("workers.enrollment_worker._run_batch_enrollment_inner"),
+            ):
                 await _run_batch_enrollment()
 
         asyncio.run(_run())
@@ -327,12 +369,21 @@ class TestRunBatchEnrollmentWrapper:
     def test_wrapper_resumes_even_on_error(self) -> None:
         """_run_batch_enrollment wrapper: resume_after_enrollment called in finally."""
         from workers.enrollment_worker import _run_batch_enrollment
+
         resumed = []
 
         async def _run() -> None:
-            with patch("workers.enrollment_worker.pause_for_enrollment"), \
-                 patch("workers.enrollment_worker.resume_after_enrollment", side_effect=lambda: resumed.append(1)), \
-                 patch("workers.enrollment_worker._run_batch_enrollment_inner", side_effect=RuntimeError("oops")):
+            with (
+                patch("workers.enrollment_worker.pause_for_enrollment"),
+                patch(
+                    "workers.enrollment_worker.resume_after_enrollment",
+                    side_effect=lambda: resumed.append(1),
+                ),
+                patch(
+                    "workers.enrollment_worker._run_batch_enrollment_inner",
+                    side_effect=RuntimeError("oops"),
+                ),
+            ):
                 try:
                     await _run_batch_enrollment()
                 except RuntimeError:
@@ -357,10 +408,12 @@ class TestEnrollUserPhotoFailedCounter:
             return False
 
         async def _run() -> None:
-            with patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client), \
-                 patch("workers.enrollment_worker.upsert_user"), \
-                 patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None), \
-                 patch("workers.enrollment_worker._enroll_user_photo", side_effect=_fake_enroll):
+            with (
+                patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
+                patch("workers.enrollment_worker.upsert_user"),
+                patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None),
+                patch("workers.enrollment_worker._enroll_user_photo", side_effect=_fake_enroll),
+            ):
                 await _run_batch_enrollment_inner()
 
         asyncio.run(_run())

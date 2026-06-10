@@ -16,18 +16,17 @@ Configuration is also exposed via API for admin runtime switching.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
 
 import numpy as np
-
 from config.settings import get_settings
 
 from .model_paths import detection_models_dir
 from .onnx_config import insightface_ctx_id, onnx_providers
-
 
 # ─── Detection Model Identifiers ───
 
@@ -120,8 +119,10 @@ class _YOLOAdapter:
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [
             DetectionResult(
-                x1=float(f.x1), y1=float(f.y1),
-                x2=float(f.x2), y2=float(f.y2),
+                x1=float(f.x1),
+                y1=float(f.y1),
+                x2=float(f.x2),
+                y2=float(f.y2),
                 score=float(f.score),
                 landmarks=None,
             )
@@ -150,8 +151,10 @@ class _SCRFDAdapter:
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [
             DetectionResult(
-                x1=float(f.bbox[0]), y1=float(f.bbox[1]),
-                x2=float(f.bbox[2]), y2=float(f.bbox[3]),
+                x1=float(f.bbox[0]),
+                y1=float(f.bbox[1]),
+                x2=float(f.bbox[2]),
+                y2=float(f.bbox[3]),
                 score=float(f.score),
                 landmarks=f.landmarks,
             )
@@ -167,7 +170,7 @@ class _BuffaloAdapter:
     """Wraps InsightFace FaceAnalysis (buffalo_l) to unified interface."""
 
     def __init__(self) -> None:
-        from insightface.app import FaceAnalysis  # type: ignore[import-untyped]
+        from insightface.app import FaceAnalysis
 
         det_size = get_settings().AI_DETECTION_SIZE
         ctx = insightface_ctx_id()
@@ -182,8 +185,10 @@ class _BuffaloAdapter:
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [
             DetectionResult(
-                x1=float(f.bbox[0]), y1=float(f.bbox[1]),
-                x2=float(f.bbox[2]), y2=float(f.bbox[3]),
+                x1=float(f.bbox[0]),
+                y1=float(f.bbox[1]),
+                x2=float(f.bbox[2]),
+                y2=float(f.bbox[3]),
                 score=float(f.det_score),
                 landmarks=f.kps if hasattr(f, "kps") else None,
             )
@@ -212,8 +217,7 @@ def _make_scrfd(cache: Path, thresh: float) -> IFaceDetector:
     path = cache / "scrfd_34g_gnkps.onnx"
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} not found. Download from "
-            "https://huggingface.co/immich-app/scrfd_34g_gnkps"
+            f"{path} not found. Download from https://huggingface.co/immich-app/scrfd_34g_gnkps"
         )
     return _SCRFDAdapter(path, conf_thresh=thresh)
 

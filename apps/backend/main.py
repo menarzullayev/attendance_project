@@ -57,41 +57,41 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     tasks: list[asyncio.Task] = []
 
     # AI worker (GPU/CPU inference, ThreadPoolExecutor)
-    tasks.append(asyncio.create_task(
-        ai_worker_loop(frame_queue, shutdown), name="ai-worker"
-    ))
+    tasks.append(asyncio.create_task(ai_worker_loop(frame_queue, shutdown), name="ai-worker"))
 
     # Camera 1 — kirish (entrance)
-    tasks.append(asyncio.create_task(
-        camera_loop(
-            camera_id=settings.CAMERA_1_ID,
-            source=settings.CAMERA_1_SOURCE,
-            mode=settings.CAMERA_1_MODE,
-            frame_queue=frame_queue,
-            target_fps=settings.TARGET_FPS,
-            shutdown=shutdown,
-        ),
-        name="camera-1",
-    ))
-
-    # Camera 2 — chiqish (exit), optional
-    if settings.CAMERA_2_ENABLED and settings.CAMERA_2_SOURCE:
-        tasks.append(asyncio.create_task(
+    tasks.append(
+        asyncio.create_task(
             camera_loop(
-                camera_id=settings.CAMERA_2_ID,
-                source=settings.CAMERA_2_SOURCE,
-                mode=settings.CAMERA_2_MODE,
+                camera_id=settings.CAMERA_1_ID,
+                source=settings.CAMERA_1_SOURCE,
+                mode=settings.CAMERA_1_MODE,
                 frame_queue=frame_queue,
                 target_fps=settings.TARGET_FPS,
                 shutdown=shutdown,
             ),
-            name="camera-2",
-        ))
+            name="camera-1",
+        )
+    )
+
+    # Camera 2 — chiqish (exit), optional
+    if settings.CAMERA_2_ENABLED and settings.CAMERA_2_SOURCE:
+        tasks.append(
+            asyncio.create_task(
+                camera_loop(
+                    camera_id=settings.CAMERA_2_ID,
+                    source=settings.CAMERA_2_SOURCE,
+                    mode=settings.CAMERA_2_MODE,
+                    frame_queue=frame_queue,
+                    target_fps=settings.TARGET_FPS,
+                    shutdown=shutdown,
+                ),
+                name="camera-2",
+            )
+        )
 
     # Enrollment worker: pull users + generate embeddings from Yii2 (Master → Edge)
-    tasks.append(asyncio.create_task(
-        enrollment_worker_loop(shutdown), name="enrollment-worker"
-    ))
+    tasks.append(asyncio.create_task(enrollment_worker_loop(shutdown), name="enrollment-worker"))
 
     logger.info("all workers started", count=len(tasks))
 
@@ -112,9 +112,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Sammu Attendance System",
-        description=(
-            "Face recognition attendance platform for Samarqand Davlat Universiteti."
-        ),
+        description=("Face recognition attendance platform for Samarqand Davlat Universiteti."),
         version=settings.APP_VERSION,
         docs_url="/docs" if not settings.is_production else None,
         redoc_url="/redoc" if not settings.is_production else None,

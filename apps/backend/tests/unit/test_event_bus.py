@@ -1,4 +1,5 @@
 """Unit tests — in-process asyncio event bus."""
+
 from __future__ import annotations
 
 import asyncio

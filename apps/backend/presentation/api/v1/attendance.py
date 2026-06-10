@@ -7,11 +7,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from infrastructure.db import RecognitionEventModel, get_db
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from infrastructure.db import RecognitionEventModel, get_db
 
 router = APIRouter()
 

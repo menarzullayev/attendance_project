@@ -101,7 +101,9 @@ class RTSPGrabber:
             time.sleep(backoff)
             try:
                 self._open()
-                logger.info(f"✓ RTSP reconnected (total reconnects: {self._reconnect_count})")  # pragma: no cover
+                logger.info(
+                    f"✓ RTSP reconnected (total reconnects: {self._reconnect_count})"
+                )  # pragma: no cover
                 return True  # pragma: no cover
             except RuntimeError as exc:
                 logger.warning(f"reconnect attempt {attempt} failed: {exc}")
@@ -132,17 +134,15 @@ class RTSPGrabber:
             self._consecutive_failures += 1
             if stale:
                 logger.warning(  # pragma: no cover
-                    f"stale RTSP stream — no fresh frame for "
-                    f"{now - self._last_frame_time:.1f}s"
+                    f"stale RTSP stream — no fresh frame for {now - self._last_frame_time:.1f}s"
                 )
             else:
-                logger.warning(
-                    f"RTSP read fail (consecutive={self._consecutive_failures})"
-                )
+                logger.warning(f"RTSP read fail (consecutive={self._consecutive_failures})")
 
-            if stale or self._consecutive_failures >= self.read_fail_threshold:
-                if not self._reconnect_with_backoff():
-                    break  # max retries exhausted
+            if (
+                stale or self._consecutive_failures >= self.read_fail_threshold
+            ) and not self._reconnect_with_backoff():
+                break  # max retries exhausted
 
     def is_connected(self) -> bool:
         if self.cap is None or not self.cap.isOpened():
@@ -155,8 +155,7 @@ class RTSPGrabber:
             "reconnect_count": self._reconnect_count,
             "consecutive_failures": self._consecutive_failures,
             "last_frame_age_s": (
-                time.monotonic() - self._last_frame_time
-                if self._last_frame_time else None
+                time.monotonic() - self._last_frame_time if self._last_frame_time else None
             ),
             "is_connected": self.is_connected(),
         }

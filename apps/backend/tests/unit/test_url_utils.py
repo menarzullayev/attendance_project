@@ -1,4 +1,5 @@
 """Unit tests — URL credential masking."""
+
 from __future__ import annotations
 
 import pytest

@@ -18,9 +18,8 @@ def _backend_dir() -> Path:
 
 def run_migrations() -> None:
     """Apply pending Alembic revisions (idempotent)."""
-    from alembic import command
+    from alembic import command  # type: ignore[attr-defined]
     from alembic.config import Config
-
     from config.settings import get_settings
 
     backend = _backend_dir()

@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 
 # ── users.py — list_users ─────────────────────────────────────────────────────
 
+
 class TestListUsersDirect:
     def test_empty_result(self) -> None:
         """Lines 75-78: order_by, execute, return UserListResponse."""
@@ -87,6 +88,7 @@ class TestListUsersDirect:
 
 
 # ── attendance.py — list_events ───────────────────────────────────────────────
+
 
 class TestListEventsDirect:
     def _make_event(self) -> MagicMock:
