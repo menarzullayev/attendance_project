@@ -20,7 +20,7 @@ services:
       context: .
       args:
         ONNX_PKG: "onnxruntime==1.20.1"
-    image: sammu-attendance:latest
+    image: ghcr.io/menarzullayev/attendance_project:latest
     container_name: sammu-in
     restart: unless-stopped
     env_file: in.env
@@ -38,7 +38,7 @@ services:
 
   # ─── Camera 2 (chiqish) — ixtiyoriy ─────────────────────────────────────────
   attendance-out:
-    image: sammu-attendance:latest
+    image: ghcr.io/menarzullayev/attendance_project:latest
     container_name: sammu-out
     restart: unless-stopped
     env_file: out.env

@@ -11,21 +11,48 @@ on:
         options:
           - staging
           - production
+      gpu:
+        description: "GPU deployment (onnxruntime-gpu image)"
+        required: false
+        default: "false"
+        type: boolean
 
 jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: self-hosted
     environment: ${{ inputs.environment }}
+    permissions:
+      packages: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Pull on server & restart
+      - uses: actions/checkout@v6
+
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Pull & restart (CPU)
+        if: inputs.gpu == 'false'
         run: |
           set -euo pipefail
           cd /opt/attendance
-          sudo -u attendance git pull origin main
-          sudo bash deploy/systemd/install.sh
+          git pull origin main
+          docker compose pull
+          docker compose up -d --remove-orphans
+          docker image prune -f
+
+      - name: Pull & restart (GPU)
+        if: inputs.gpu == 'true'
+        run: |
+          set -euo pipefail
+          cd /opt/attendance
+          git pull origin main
+          docker compose -f docker-compose.yml -f docker-compose.gpu.yml pull
+          docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --remove-orphans
+          docker image prune -f
+
       - name: Smoke test
         run: |
-          sleep 5
+          sleep 10
           curl -sf http://localhost:8000/api/v1/health
