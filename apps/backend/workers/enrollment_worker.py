@@ -13,6 +13,8 @@ from typing import Any
 import cv2
 import httpx
 import numpy as np
+from loguru import logger
+
 from config.settings import get_settings
 from infrastructure.ai_db import (
     get_user_enrollment_state,
@@ -20,9 +22,7 @@ from infrastructure.ai_db import (
     upsert_user,
 )
 from infrastructure.yii2 import Yii2HttpClient
-from loguru import logger
 from pipeline.placeholder_photo import is_sammu_placeholder_photo
-
 from workers.ai_worker import (
     generate_embedding_for_user,
     pause_for_enrollment,

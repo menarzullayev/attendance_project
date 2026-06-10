@@ -13,8 +13,9 @@ from typing import Protocol
 import cv2
 import numpy as np
 import numpy.typing as npt
-from infrastructure.url_utils import mask_rtsp_url
 from loguru import logger
+
+from infrastructure.url_utils import mask_rtsp_url
 
 
 class IFrameGrabber(Protocol):

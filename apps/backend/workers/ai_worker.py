@@ -22,6 +22,8 @@ from uuid import UUID
 
 import cv2
 import numpy as np
+from loguru import logger
+
 from config.settings import get_settings
 from infrastructure.ai_db import (
     exists_recent_event,
@@ -31,10 +33,8 @@ from infrastructure.ai_db import (
     search_face,
     upsert_user_embedding,
 )
-from loguru import logger
 from pipeline import FacePipeline
 from pipeline.bytetrack import BYTETracker, STrack
-
 from workers.event_bus import publish
 from workers.heartbeat import record_ai_heartbeat
 

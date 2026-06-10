@@ -6,8 +6,10 @@ import time as _time
 from datetime import UTC, datetime
 from typing import Any
 
-from config.settings import get_settings
 from fastapi import APIRouter
+from pydantic import BaseModel
+
+from config.settings import get_settings
 from infrastructure.ai_db import (
     count_enrollment_failed,
     count_enrollment_pending,
@@ -15,7 +17,6 @@ from infrastructure.ai_db import (
     is_db_accessible,
     max_event_seen_at,
 )
-from pydantic import BaseModel
 from workers.heartbeat import get_ai_last_beat
 
 router = APIRouter()

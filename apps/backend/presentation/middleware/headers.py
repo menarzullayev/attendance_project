@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
-from config.settings import get_settings
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
+
+from config.settings import get_settings
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):

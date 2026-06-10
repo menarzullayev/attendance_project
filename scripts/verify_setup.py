@@ -8,9 +8,8 @@ from __future__ import annotations
 import os
 import socket
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
-
 
 GREEN = "\033[0;32m"
 YELLOW = "\033[1;33m"

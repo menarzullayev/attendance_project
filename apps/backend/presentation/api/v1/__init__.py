@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from config.settings import get_settings
 from fastapi import APIRouter
+
+from config.settings import get_settings
 
 from .attendance import router as attendance_router
 from .health import router as health_router

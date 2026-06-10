@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+
 from config.settings import get_settings
 
 from .model_paths import detection_models_dir

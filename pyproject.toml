@@ -74,6 +74,12 @@ ignore = [
 "**/scripts/**/*.py" = ["T201", "S108", "S603", "S607", "N806"]
 "**/alembic/**/*.py" = ["I001", "T20"]
 
+[tool.ruff.lint.isort]
+known-first-party = [
+    "config", "domain", "infrastructure", "pipeline",
+    "workers", "api", "presentation",
+]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

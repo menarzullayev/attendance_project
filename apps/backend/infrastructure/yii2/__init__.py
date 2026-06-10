@@ -15,9 +15,10 @@ from datetime import datetime
 from typing import Any, cast
 
 import httpx
+from loguru import logger
+
 from config.settings import get_settings
 from domain.entities import Role, User
-from loguru import logger
 
 
 class Yii2HttpClient:

@@ -12,13 +12,14 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from config.settings import get_settings
-from domain.exceptions import DomainError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from infrastructure.logging import setup_logging
 from loguru import logger
+
+from config.settings import get_settings
+from domain.exceptions import DomainError
+from infrastructure.logging import setup_logging
 from presentation.api.v1 import api_v1
 from presentation.middleware import SecurityHeadersMiddleware
 from workers.ai_worker import ai_worker_loop

@@ -24,8 +24,9 @@ from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
-from config.settings import get_settings
 from loguru import logger
+
+from config.settings import get_settings
 
 from .detector_registry import DetectionModel, IFaceDetector, build_detector
 from .landmark_estimator import ILandmarkEstimator, build_landmark_estimator

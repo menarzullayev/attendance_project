@@ -12,8 +12,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
-from config.settings import get_settings
 from loguru import logger
+
+from config.settings import get_settings
 from pipeline import build_grabber
 
 if TYPE_CHECKING:

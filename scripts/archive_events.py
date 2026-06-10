@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from loguru import logger
@@ -35,11 +35,11 @@ def main() -> None:
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} | {level} | {message}")
 
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=args.retain_days)).isoformat()
+    cutoff = (datetime.now(UTC) - timedelta(days=args.retain_days)).isoformat()
     archive_dir = Path(args.archive_dir)
     archive_dir.mkdir(parents=True, exist_ok=True)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     archive_path = archive_dir / f"attendance_{now:%Y_%m}.db"
 
     src = sqlite3.connect(args.db_path)
