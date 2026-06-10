@@ -173,10 +173,24 @@ class _BuffaloAdapter:
     def __init__(self) -> None:
         from insightface.app import FaceAnalysis
 
+        from .model_paths import insightface_models_dir
+
+        buffalo_dir = insightface_models_dir() / "buffalo_l"
+        if not buffalo_dir.exists():
+            raise FileNotFoundError(
+                f"buffalo_l model files not found at {buffalo_dir}.\n"
+                "Place InsightFace buffalo_l bundle in models/insightface/buffalo_l/ "
+                "or run: python scripts/download_models.py"
+            )
+
         det_size = get_settings().AI_DETECTION_SIZE
         ctx = insightface_ctx_id()
+        # FaceAnalysis expects {root}/models/buffalo_l/ — derive root from our path.
+        # insightface_models_dir() already points to the "models" level, so its
+        # parent is the correct root (e.g. ~/.insightface or /root/.insightface).
         self._app = FaceAnalysis(
             name="buffalo_l",
+            root=str(buffalo_dir.parent.parent),
             providers=onnx_providers(),
         )
         self._app.prepare(ctx_id=ctx, det_size=(det_size, det_size))

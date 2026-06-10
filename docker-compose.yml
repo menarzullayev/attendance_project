@@ -28,10 +28,14 @@ services:
       ATTENDANCE_HOME: /app
       INSTANCE_NAME: in
       MODELS_DETECTION_DIR: /app/models/detection
-      MODELS_INSIGHTFACE_DIR: /app/models/insightface
+      # InsightFace FaceAnalysis looks for {INSIGHTFACE_HOME}/models/<bundle>
+      # We mount ./models/insightface → /root/.insightface/models so the
+      # default root (~/.insightface) resolves correctly without internet.
+      MODELS_INSIGHTFACE_DIR: /root/.insightface/models
     volumes:
       - ./data:/app/data
-      - ./models:/app/models:ro
+      - ./models/detection:/app/models/detection:ro
+      - ./models/insightface:/root/.insightface/models:ro
       - ./logs:/app/logs
     ports:
       - "8000:8000"
@@ -46,10 +50,11 @@ services:
       ATTENDANCE_HOME: /app
       INSTANCE_NAME: out
       MODELS_DETECTION_DIR: /app/models/detection
-      MODELS_INSIGHTFACE_DIR: /app/models/insightface
+      MODELS_INSIGHTFACE_DIR: /root/.insightface/models
     volumes:
       - ./data:/app/data
-      - ./models:/app/models:ro
+      - ./models/detection:/app/models/detection:ro
+      - ./models/insightface:/root/.insightface/models:ro
       - ./logs:/app/logs
     ports:
       - "8001:8000"
