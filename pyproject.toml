@@ -70,6 +70,7 @@ ignore = [
     "UP017",    # datetime.UTC
     "T201",     # print in tests
     "S108",     # /tmp usage is acceptable in test environments
+    "RUF059",   # unused unpacked variable: common in test tuple destructuring
 ]
 "**/scripts/**/*.py" = ["T201", "S108", "S603", "S607", "N806"]
 "**/alembic/**/*.py" = ["I001", "T20"]
