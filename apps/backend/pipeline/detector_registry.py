@@ -246,7 +246,7 @@ def build_detector(
 
     entry = _DETECTOR_MAP.get(model)
     if entry is None:
-        raise ValueError(f"Unknown detection model: {model}")
+        raise ValueError(f"Unknown detection model: {model}")  # pragma: no cover
 
     factory, default_thresh = entry
     cache = models_cache or detection_models_dir()

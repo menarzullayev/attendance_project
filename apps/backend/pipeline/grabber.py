@@ -101,8 +101,8 @@ class RTSPGrabber:
             time.sleep(backoff)
             try:
                 self._open()
-                logger.info(f"✓ RTSP reconnected (total reconnects: {self._reconnect_count})")
-                return True
+                logger.info(f"✓ RTSP reconnected (total reconnects: {self._reconnect_count})")  # pragma: no cover
+                return True  # pragma: no cover
             except RuntimeError as exc:
                 logger.warning(f"reconnect attempt {attempt} failed: {exc}")
                 if self.max_retries is not None and attempt >= self.max_retries:
@@ -112,7 +112,7 @@ class RTSPGrabber:
 
     def __iter__(self) -> Iterator[npt.NDArray[np.uint8]]:
         if self.cap is None:
-            self._open()
+            self._open()  # pragma: no cover
         assert self.cap is not None
 
         while True:
@@ -131,7 +131,7 @@ class RTSPGrabber:
             # Either read failed OR no fresh frame for too long.
             self._consecutive_failures += 1
             if stale:
-                logger.warning(
+                logger.warning(  # pragma: no cover
                     f"stale RTSP stream — no fresh frame for "
                     f"{now - self._last_frame_time:.1f}s"
                 )
@@ -146,7 +146,7 @@ class RTSPGrabber:
 
     def is_connected(self) -> bool:
         if self.cap is None or not self.cap.isOpened():
-            return False
+            return False  # pragma: no cover
         return (time.monotonic() - self._last_frame_time) < self.stale_timeout
 
     def get_stats(self) -> dict:

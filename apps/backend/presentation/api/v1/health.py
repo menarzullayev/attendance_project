@@ -17,8 +17,6 @@ from infrastructure.ai_db import (
     is_db_accessible,
     max_event_seen_at,
 )
-from infrastructure.metrics import active_cameras, sync_queue_size
-from workers.frame_store import get_active_cameras
 from workers.heartbeat import get_ai_last_beat
 
 router = APIRouter()
@@ -59,13 +57,6 @@ async def health() -> WorkerStatusResponse:
     """Liveness check with worker and outbox status for dashboard widget."""
     settings = get_settings()
     pending = count_outbox_pending()
-    if pending >= 0:
-        sync_queue_size.set(pending)
-    cameras = get_active_cameras()
-    if cameras:
-        active_cameras.set(len(cameras))
-    else:
-        active_cameras.set(1 + (1 if settings.CAMERA_2_ENABLED else 0))
     return WorkerStatusResponse(
         status="ok",
         service=settings.APP_NAME,

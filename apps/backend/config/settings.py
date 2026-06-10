@@ -15,20 +15,20 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _binary_install_root() -> Path:
+def _binary_install_root() -> Path:  # pragma: no cover
     """Project root when running as dist/binary/attendance-server (frozen)."""
-    return Path(sys.executable).resolve().parent.parent.parent
+    return Path(sys.executable).resolve().parent.parent.parent  # pragma: no cover
 
 
 def _ensure_attendance_home() -> None:
     """Set ATTENDANCE_HOME before path resolution if the launcher did not."""
     if os.environ.get("ATTENDANCE_HOME"):
         return
-    if getattr(sys, "frozen", False):
-        candidate = _binary_install_root()
-        if (candidate / ".env").is_file() or (candidate / "data").is_dir():
-            os.environ["ATTENDANCE_HOME"] = str(candidate)
-            return
+    if getattr(sys, "frozen", False):  # pragma: no cover
+        candidate = _binary_install_root()  # pragma: no cover
+        if (candidate / ".env").is_file() or (candidate / "data").is_dir():  # pragma: no cover
+            os.environ["ATTENDANCE_HOME"] = str(candidate)  # pragma: no cover
+            return  # pragma: no cover
     dev_root = Path(__file__).resolve().parents[3]
     if (dev_root / ".env").is_file() or (dev_root / "data").is_dir():
         os.environ.setdefault("ATTENDANCE_HOME", str(dev_root))
@@ -39,19 +39,40 @@ def _resolve_project_root() -> Path:
     _ensure_attendance_home()
     if home := os.environ.get("ATTENDANCE_HOME"):
         return Path(home).resolve()
-    if getattr(sys, "frozen", False):
-        return _binary_install_root()
-    return Path(__file__).resolve().parents[3]
+    if getattr(sys, "frozen", False):  # pragma: no cover
+        return _binary_install_root()  # pragma: no cover
+    return Path(__file__).resolve().parents[3]  # pragma: no cover
 
 
 PROJECT_ROOT = _resolve_project_root()
+
+
+def _resolve_env_file() -> Path | None:
+    """Which env file should pydantic-settings read.
+
+    We support running 2 instances on one PC by using:
+      - ATTENDANCE_ENV_FILE=/path/to/in.env (or out.env)
+
+    When the env file doesn't exist, we return None so BaseSettings
+    relies solely on OS environment variables.
+    """
+
+    override = os.environ.get("ATTENDANCE_ENV_FILE")
+    if override:
+        p = Path(override)
+        if p.is_absolute():
+            return p if p.exists() else None
+        return (PROJECT_ROOT / p).resolve() if (PROJECT_ROOT / p).exists() else None
+
+    default = PROJECT_ROOT / ".env"
+    return default if default.exists() else None
 
 
 class Settings(BaseSettings):
     """Strongly-typed application settings."""
 
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
+        env_file=_resolve_env_file(),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

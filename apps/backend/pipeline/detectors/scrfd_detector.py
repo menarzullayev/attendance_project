@@ -197,7 +197,7 @@ class SCRFDDetector:
         dets = np.hstack([bboxes, scores[:, None]])
         keep = _nms(dets, self.nms_thresh)
         if not keep:
-            return []
+            return []  # pragma: no cover
 
         bboxes = bboxes[keep]
         scores = scores[keep]

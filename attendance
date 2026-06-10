@@ -11,6 +11,7 @@
 #
 #  Environment:
 #    ATTENDANCE_HOME  — project root (auto-detected)
+#    ATTENDANCE_ENV_FILE — in.env/out.env (2-instance mode)
 #    BIND_HOST        — default 0.0.0.0
 #    BIND_PORT        — default 8000
 # ═══════════════════════════════════════════════════════════════════════════
@@ -35,63 +36,70 @@ step() { echo -e "\n${BLUE}▶ $1${NC}"; }
 
 PIDFILE="$ROOT/data/attendance.pid"
 
-# ─── .env dan port/host yuklash ─────────────────────────────────────────────
+# ─── env file dan port/host yuklash ─────────────────────────────────────────
+ENV_FILE="${ATTENDANCE_ENV_FILE:-$ROOT/.env}"
 load_env_runtime() {
-    if [ -f "$ROOT/.env" ]; then
+    if [ -f "$ENV_FILE" ]; then
         # shellcheck disable=SC1091
-        set -a; source "$ROOT/.env"; set +a
+        set -a; source "$ENV_FILE"; set +a
         BIND_HOST="${BIND_HOST:-0.0.0.0}"
         BIND_PORT="${BIND_PORT:-8000}"
         HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
     fi
 }
 
-# ─── .env bootstrap ────────────────────────────────────────────────────────
+# ─── env bootstrap ─────────────────────────────────────────────────────────
 ensure_env() {
-    if [ -f "$ROOT/.env" ]; then
-        ok ".env mavjud"
+    if [ -n "${ATTENDANCE_ENV_FILE:-}" ]; then
+        if [ ! -f "$ENV_FILE" ]; then
+            err "ATTENDANCE_ENV_FILE topilmadi: $ENV_FILE"
+        fi
+        ok "Env file mavjud: $(basename "$ENV_FILE")"
         return 0
     fi
 
-    for candidate in \
-        "$ROOT/config/production.env" \
-        "$ROOT/.env.example"; do
-        if [ -f "$candidate" ]; then
-            cp "$candidate" "$ROOT/.env"
-            warn ".env yaratildi: $(basename "$candidate")"
-            warn "CAMERA_1_SOURCE va YII2_API_TOKEN ni tekshiring: nano $ROOT/.env"
-            return 0
-        fi
-    done
+    # Backward compatible fallback.
+    if [ -f "$ROOT/.env" ]; then
+        ok ".env mavjud (legacy)"
+        ENV_FILE="$ROOT/.env"
+        return 0
+    fi
 
-    err ".env topilmadi. Yarating: cp .env.example .env"
+    if [ -f "$ROOT/in.env" ] || [ -f "$ROOT/out.env" ]; then
+        err ".env o'chirilgan — 2-instansiya uchun ishga tushiring:"
+        err "  IN:  ATTENDANCE_ENV_FILE=$ROOT/in.env  BIND_PORT=8080 ./attendance restart"
+        err "  OUT: ATTENDANCE_ENV_FILE=$ROOT/out.env BIND_PORT=8081 ./attendance restart"
+        exit 1
+    fi
+
+    err "Env file topilmadi. Kerak: $ROOT/in.env yoki $ROOT/out.env"
     exit 1
 }
 
 validate_env() {
     # shellcheck disable=SC1091
-    set -a; source "$ROOT/.env"; set +a
+    set -a; source "$ENV_FILE"; set +a
 
     local missing=0
     if [ -z "${CAMERA_1_SOURCE:-}" ] || echo "$CAMERA_1_SOURCE" | grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP|LOGIN:PAROL@KAMERA_IP'; then
-        err "CAMERA_1_SOURCE to'ldirilmagan (.env)"
+        err "CAMERA_1_SOURCE to'ldirilmagan ($ENV_FILE)"
         missing=1
     fi
     if [ "${MASTER_SYNC_ENABLED:-false}" = "true" ]; then
         if [ -z "${YII2_API_TOKEN:-}" ] || [ "$YII2_API_TOKEN" = "__CHANGE_ME__" ]; then
-            err "YII2_API_TOKEN to'ldirilmagan (.env)"
+            err "YII2_API_TOKEN to'ldirilmagan ($ENV_FILE)"
             missing=1
         fi
     fi
     if [ "$missing" -ne 0 ]; then
         echo ""
-        echo "  RTSP va tokenlar dinamik — faqat .env dan o'qiladi:"
-        echo "    nano $ROOT/.env"
+        echo "  RTSP va tokenlar dinamik — faqat env file dan o'qiladi:"
+        echo "    nano $ENV_FILE"
         echo "  Keyin qayta ishga tushiring:"
         echo "    ./attendance restart"
         exit 1
     fi
-    ok ".env tekshirildi (RTSP/token $ROOT/.env dan)"
+    ok "Env tekshirildi (RTSP/token $ENV_FILE dan)"
 }
 
 # ─── Setup: deps + migrate ─────────────────────────────────────────────────

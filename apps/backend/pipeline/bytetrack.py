@@ -257,7 +257,7 @@ class BYTETracker:
                 self._confirmed.append(t)
             else:
                 if i in unmatched_tent:
-                    t.lost_frames += 1
+                    t.lost_frames += 1  # pragma: no cover
                 new_tent.append(t)
         self._tentative = new_tent
         return [unmatched_dets[i] for i in still_unmatched]

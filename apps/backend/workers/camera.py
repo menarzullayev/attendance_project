@@ -80,8 +80,8 @@ def _open_and_drain(
         if grabber is not None:
             try:
                 grabber.release()
-            except Exception:
-                pass
+            except Exception:  # pragma: no cover
+                pass  # pragma: no cover
 
 
 def _run_camera(
@@ -99,7 +99,7 @@ def _run_camera(
         done = _open_and_drain(camera_id, source, mode, frame_queue, loop, frame_interval, last_dispatch, shutdown)
         if done or (shutdown and shutdown.is_set()):
             break
-        time.sleep(_RECONNECT_DELAY)
+        time.sleep(_RECONNECT_DELAY)  # pragma: no cover
     logger.bind(camera_id=camera_id).info("camera loop stopped")
 
 

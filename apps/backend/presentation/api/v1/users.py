@@ -1,8 +1,8 @@
-"""User endpoints — list, get, attendance history."""
+"""User endpoints — list, get."""
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from infrastructure.db import RecognitionEventModel, UserModel, get_db
+from infrastructure.db import UserModel, get_db
 
 router = APIRouter()
 
@@ -35,20 +35,6 @@ class UserListResponse(BaseModel):
     total: int
     limit: int
     offset: int
-
-
-class AttendanceHistoryItem(BaseModel):
-    date: date
-    first_seen: datetime
-    last_seen: datetime
-    event_count: int
-
-
-class AttendanceHistoryResponse(BaseModel):
-    user_id: int
-    full_name: str
-    days_present: int
-    items: list[AttendanceHistoryItem]
 
 
 # ─── Endpoints ───
@@ -106,52 +92,6 @@ async def get_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return _user_dto(user)
-
-
-@router.get("/{user_id}/attendance", response_model=AttendanceHistoryResponse)
-async def get_attendance_history(
-    user_id: int,
-    db: Annotated[AsyncSession, Depends(get_db)],
-    days: int = Query(default=30, ge=1, le=365),
-) -> AttendanceHistoryResponse:
-    """User's attendance history (last N days)."""
-    user = await db.get(UserModel, user_id)
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-    stmt = (
-        select(
-            func.date(RecognitionEventModel.seen_at).label("day"),
-            func.min(RecognitionEventModel.seen_at).label("first_seen"),
-            func.max(RecognitionEventModel.seen_at).label("last_seen"),
-            func.count(RecognitionEventModel.id).label("event_count"),
-        )
-        .where(
-            RecognitionEventModel.user_id == user_id,
-            RecognitionEventModel.seen_at >= since,
-        )
-        .group_by(func.date(RecognitionEventModel.seen_at))
-        .order_by(func.date(RecognitionEventModel.seen_at).desc())
-    )
-    rows = (await db.execute(stmt)).all()
-
-    items = [
-        AttendanceHistoryItem(
-            date=r.day,
-            first_seen=r.first_seen,
-            last_seen=r.last_seen,
-            event_count=r.event_count,
-        )
-        for r in rows
-    ]
-
-    return AttendanceHistoryResponse(
-        user_id=user.id,
-        full_name=user.full_name,
-        days_present=len(items),
-        items=items,
-    )
 
 
 def _user_dto(u: UserModel) -> UserOut:

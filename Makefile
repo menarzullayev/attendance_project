@@ -31,8 +31,8 @@ services-down: ## No-op (no external services to stop)
 migrate: ## Run database migrations
 	@cd apps/backend && uv run alembic upgrade head
 
-seed: ## Seed development data
-	@uv run python scripts/seed_dev.py
+seed: ## Seed development data (disabled)
+	@echo "Seed disabled: scripts/seed_dev.py removed. Use real enrollment pipeline / manual user creation instead."
 
 # ─────────────────── DEVELOPMENT ───────────────────
 
@@ -44,8 +44,8 @@ dev: ## Run backend (camera + AI + sync, GPU CUDA, port 8080)
 	  $(VENV)/bin/python -m uvicorn apps.backend.main:app \
 	  --host 0.0.0.0 --port 8080 --log-level info
 
-mock-yii2: ## Run mock Yii2 API server (port 9999)
-	@uv run --project apps/backend python tools/mock_yii2_server.py --port 9999
+mock-yii2: ## (disabled) Run mock Yii2 API server (port 9999)
+	@echo "mock-yii2 disabled: tools/mock_yii2_server.py o'chirildi."
 
 # ─────────────────── QUALITY ───────────────────
 
@@ -58,8 +58,8 @@ test-detection: ## Face detection smoke-test (CPU)
 test-detection-gpu: ## Face detection smoke-test (GPU)
 	@bash scripts/run_with_gpu.sh apps/backend/.venv/bin/python scripts/test_detection.py
 
-benchmark-models: ## Benchmark detection models on test_data/
-	@bash scripts/run_with_gpu.sh apps/backend/.venv/bin/python scripts/benchmark_models.py
+benchmark-models: ## (disabled) Benchmark detection models on test_data/
+	@echo "benchmark-models disabled: dev/benchmark scripts removed."
 
 lint: ## Lint Python (ruff check)
 	@uv run --project apps/backend ruff check apps/backend

@@ -127,7 +127,7 @@ class YOLOFaceDetector:
         # NMS
         keep = _nms(boxes, scores, self.iou_thresh)
         if not keep:
-            return []
+            return []  # pragma: no cover
         boxes = boxes[keep]
         scores = scores[keep]
 

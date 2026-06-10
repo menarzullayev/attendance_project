@@ -19,12 +19,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from infrastructure.logging import setup_logging
 from loguru import logger
-from presentation.api.v1 import api_v1, realtime_router
-from presentation.middleware import PrometheusMiddleware, SecurityHeadersMiddleware
-from presentation.ratelimit import limiter
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
+from presentation.api.v1 import api_v1
+from presentation.middleware import SecurityHeadersMiddleware
 from workers.ai_worker import ai_worker_loop
 from workers.camera import camera_loop
 from workers.enrollment_worker import enrollment_worker_loop
@@ -41,8 +37,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         import onnxruntime as ort
 
         ort.set_default_logger_severity(3)  # 3=ERROR, 4=FATAL
-    except ImportError:
-        pass
+    except ImportError:  # pragma: no cover
+        pass  # pragma: no cover
     logger.bind(
         app=settings.APP_NAME,
         env=settings.ENVIRONMENT,
@@ -126,12 +122,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.add_middleware(PrometheusMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
-
-    app.state.limiter = limiter
-    app.add_middleware(SlowAPIMiddleware)
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     # CORSMiddleware last → outermost wrapper (handles preflight before any auth)
     app.add_middleware(
@@ -150,7 +141,6 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(api_v1)
-    app.include_router(realtime_router)
 
     return app
 

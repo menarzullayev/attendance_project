@@ -33,3 +33,18 @@ def test_build_visit_form_from_payload() -> None:
     assert form["user_id"] == "99"
     assert form["camera_id"] == "3"
     assert form["threshold"] == "0.7500"
+
+
+def test_seen_at_to_timestamp_invalid_iso_returns_zero() -> None:
+    assert seen_at_to_timestamp("not-a-valid-date") == 0
+
+
+def test_seen_at_to_timestamp_none_returns_now() -> None:
+    import time
+    ts = seen_at_to_timestamp(None)
+    assert abs(ts - int(time.time())) < 5
+
+
+def test_seen_at_to_timestamp_numeric() -> None:
+    assert seen_at_to_timestamp(1700000000) == 1700000000
+    assert seen_at_to_timestamp(1700000000.5) == 1700000000

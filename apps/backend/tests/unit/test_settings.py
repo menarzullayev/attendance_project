@@ -84,6 +84,32 @@ def test_relative_paths_resolve_against_attendance_home(
     assert settings.STORAGE_LOCAL_PATH == (home / "data" / "snapshots").resolve()
 
 
+def test_attendance_env_file_absolute_existing(monkeypatch, tmp_path) -> None:
+    env_file = tmp_path / "custom.env"
+    env_file.write_text("APP_NAME=custom\n")
+    monkeypatch.setenv("ATTENDANCE_ENV_FILE", str(env_file))
+    from config.settings import _resolve_env_file
+    result = _resolve_env_file()
+    assert result == env_file
+
+
+def test_attendance_env_file_absolute_missing(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("ATTENDANCE_ENV_FILE", str(tmp_path / "nonexistent.env"))
+    from config.settings import _resolve_env_file
+    result = _resolve_env_file()
+    assert result is None
+
+
+def test_attendance_env_file_relative(monkeypatch, tmp_path) -> None:
+    rel = "custom.env"
+    (tmp_path / rel).write_text("APP_NAME=rel\n")
+    monkeypatch.setenv("ATTENDANCE_ENV_FILE", rel)
+    import config.settings as settings_mod
+    monkeypatch.setattr(settings_mod, "PROJECT_ROOT", tmp_path)
+    result = settings_mod._resolve_env_file()
+    assert result is not None
+
+
 def test_production_rejects_insecure_default_secrets(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """HIGH.8: production must refuse to start with known dev/mock secrets."""
     from config.settings import get_settings

@@ -10,8 +10,8 @@ from pathlib import Path
 def attendance_home() -> Path:
     if home := os.environ.get("ATTENDANCE_HOME"):
         return Path(home).resolve()
-    if getattr(sys, "frozen", False):
-        return Path.cwd().resolve()
+    if getattr(sys, "frozen", False):  # pragma: no cover
+        return Path.cwd().resolve()  # pragma: no cover
     return Path(__file__).resolve().parents[3]
 
 

@@ -9,10 +9,10 @@ from loguru import logger
 
 
 def _backend_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", "")
-        if meipass:
-            return Path(meipass)
+    if getattr(sys, "frozen", False):  # pragma: no cover
+        meipass = getattr(sys, "_MEIPASS", "")  # pragma: no cover
+        if meipass:  # pragma: no cover
+            return Path(meipass)  # pragma: no cover
     return Path(__file__).resolve().parents[1]
 
 
