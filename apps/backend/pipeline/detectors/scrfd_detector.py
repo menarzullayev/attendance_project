@@ -14,7 +14,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import onnxruntime as ort
 
 
 @dataclass(frozen=True)
@@ -95,6 +94,8 @@ class SCRFDDetector:
         self.conf_thresh = conf_thresh
         self.nms_thresh = nms_thresh
         self.input_size = input_size
+
+        import onnxruntime as ort
 
         providers = providers or ["CUDAExecutionProvider", "CPUExecutionProvider"]
         self.session = ort.InferenceSession(self.model_path, providers=providers)

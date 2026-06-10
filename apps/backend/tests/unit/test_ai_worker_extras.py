@@ -177,7 +177,7 @@ class TestSnapshotManager:
         from workers.ai_worker import SnapshotManager
 
         snap = SnapshotManager()
-        snap._last_purge = 0.0  # force purge
+        snap._last_purge = float("-inf")  # force purge regardless of system uptime
         old = tmp_path / "old.jpg"
         old.write_bytes(b"x")
         old_mtime = time.time() - 60 * 86400  # 60 days ago

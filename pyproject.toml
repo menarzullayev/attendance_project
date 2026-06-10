@@ -60,7 +60,6 @@ ignore = [
     "N806",     # non-lowercase var: cv2 = pytest.importorskip(...)
     "N802",     # function name case
     "N803",     # argument name case
-    "RUF059",   # unneeded noqa: ruff version differs between local and CI
     "S311",     # random: fine in test factories
     "F841",     # unused variables: common in test setup
     "RET504",   # unnecessary assignment before return

@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
+pytest.importorskip("insightface")
+
 
 class TestLandmarkEstimator:
     def _make_bundle(self, tmp_path: Path) -> Path:
