@@ -47,7 +47,7 @@ def _file_exists(path: str) -> bool:
 
 
 def _command_works(cmd: str) -> bool:
-    return os.system(f"{cmd} > /dev/null 2>&1") == 0
+    return os.system(f"{cmd} > /dev/null 2>&1") == 0  # noqa: S605
 
 
 def main() -> int:
@@ -83,7 +83,7 @@ def main() -> int:
     ]:
         exists = _file_exists(path)
         if path == "data/attendance.db":
-            check(path, lambda: exists, critical=False)
+            check(path, lambda e=exists: e, critical=False)
         else:
             all_ok &= check(path, lambda e=exists: e)
 

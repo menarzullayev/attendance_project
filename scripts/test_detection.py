@@ -184,7 +184,7 @@ def main() -> int:
         print(f"✗ No images found in {WORKERS_DIR}")
         return 1
 
-    print(f"\n▶ Found {len(images)} images across {len(set(p for p, _ in images))} persons")
+    print(f"\n▶ Found {len(images)} images across {len({p for p, _ in images})} persons")
     print(f"▶ Output: {RESULT_DIR}/\n")
 
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
