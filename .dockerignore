@@ -38,7 +38,15 @@ docs/
 .env
 .env.*
 !.env.example
+in.env
+out.env
 config/secrets/*.secrets.env
+
+# Runtime data — volume orqali mount qilinadi, image ga kiritilmaydi
+data/
+models/
+logs/
+dist/
 
 # Build artifacts
 **/dist/

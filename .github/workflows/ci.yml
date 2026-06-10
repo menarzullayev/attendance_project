@@ -119,6 +119,31 @@ jobs:
           severity: "CRITICAL,HIGH"
           exit-code: "1"
 
+  # ─── Docker build + smoke test ────────────────────────────────
+  docker-build:
+    name: Docker build (CPU)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: sammu-attendance:ci
+          build-args: ONNX_PKG=onnxruntime==1.20.1
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run --rm sammu-attendance:ci python -c "
+          import insightface, onnxruntime, fastapi, sqlalchemy, cv2
+          print('insightface:', insightface.__version__)
+          print('onnxruntime:', onnxruntime.__version__)
+          print('All OK')
+          "
+
   ci-passed:
     name: CI Status
     if: always()
@@ -128,6 +153,7 @@ jobs:
       - security-python
       - test-backend
       - security-trivy
+      - docker-build
     runs-on: ubuntu-24.04
     steps:
       - run: |

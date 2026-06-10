@@ -1,0 +1,35 @@
+# GPU overlay — asosiy compose ustiga qo'shib ishlatiladi:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+#
+# Talab: NVIDIA Container Toolkit o'rnatilgan bo'lishi kerak.
+#   https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html
+
+services:
+  attendance-in:
+    build:
+      args:
+        ONNX_PKG: "onnxruntime-gpu==1.20.1"
+    environment:
+      AI_DEVICE: cuda
+      AI_PROVIDERS: CUDAExecutionProvider,CPUExecutionProvider
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  attendance-out:
+    environment:
+      AI_DEVICE: cuda
+      AI_PROVIDERS: CUDAExecutionProvider,CPUExecutionProvider
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - two-camera
