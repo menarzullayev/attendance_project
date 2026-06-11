@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +16,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  # ─── Python static checks ─────────────────────────────────
+  # ─── Python static checks ─────────────────────────────────────────────────
   lint-python:
     name: Lint Python (ruff)
     runs-on: ubuntu-24.04
@@ -36,7 +37,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - name: Restore venv cache
+        id: venv-cache
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-mypy-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('.github/workflows/ci.yml') }}
       - name: Create venv & install
+        if: steps.venv-cache.outputs.cache-hit != 'true'
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
@@ -82,7 +90,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - name: Restore venv cache
+        id: venv-cache
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-test-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('uv.lock') }}
+          restore-keys: venv-test-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-
       - name: Install backend deps in venv
+        if: steps.venv-cache.outputs.cache-hit != 'true'
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip wheel
@@ -127,56 +143,11 @@ jobs:
           severity: "CRITICAL,HIGH"
           exit-code: "1"
 
-  # ─── Docker build + smoke test ────────────────────────────────
+  # ─── Docker: build + smoke test (always) + push to GHCR (main only) ────────
+  # publish-cpu is folded here: after smoke test passes we just `docker push`
+  # — no second build, no wasted 4-5 minutes rebuilding the same image.
   docker-build:
-    name: Docker build (CPU)
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-      - name: Cache AI models
-        id: cache-models
-        uses: actions/cache@v4
-        with:
-          path: models/
-          key: ai-models-v1
-      - name: Download AI models from release
-        if: steps.cache-models.outputs.cache-hit != 'true'
-        run: |
-          gh release download v1-models --pattern "models.tar.gz" --repo "$GITHUB_REPOSITORY"
-          tar -xzf models.tar.gz
-          rm models.tar.gz
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
-      - name: Build image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: sammu-attendance:ci
-          build-args: ONNX_PKG=onnxruntime==1.20.1
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Smoke test
-        run: |
-          docker run --rm sammu-attendance:ci python -c "
-          import insightface, onnxruntime, fastapi, sqlalchemy, cv2
-          from pathlib import Path
-          assert Path('/app/models/detection/yolov11n-face.onnx').exists(), 'detection model missing'
-          assert Path('/root/.insightface/models/buffalo_l/w600k_r50.onnx').exists(), 'recognition model missing'
-          print('insightface:', insightface.__version__)
-          print('onnxruntime:', onnxruntime.__version__)
-          print('Models: OK')
-          print('All OK')
-          "
-
-  # ─── Publish to GHCR (main branch only) ──────────────────────
-  publish-cpu:
-    name: Publish CPU image → GHCR
-    needs: [lint-python, typecheck-python, security-python, test-backend, docker-build]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    name: Docker build + push (CPU)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -198,26 +169,49 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - name: Log in to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: Build image
+        uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
+          load: true
+          push: false
+          tags: sammu-attendance:ci
           build-args: ONNX_PKG=onnxruntime==1.20.1
           cache-from: type=gha,scope=cpu
           cache-to: type=gha,scope=cpu,mode=max
+      - name: Smoke test
+        run: |
+          docker run --rm sammu-attendance:ci python -c "
+          import insightface, onnxruntime, fastapi, sqlalchemy, cv2
+          from pathlib import Path
+          assert Path('/app/models/detection/yolov11n-face.onnx').exists(), 'detection model missing'
+          assert Path('/root/.insightface/models/buffalo_l/w600k_r50.onnx').exists(), 'recognition model missing'
+          print('insightface:', insightface.__version__)
+          print('onnxruntime:', onnxruntime.__version__)
+          print('All OK')
+          "
+      - name: Push to GHCR (main only)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          docker tag sammu-attendance:ci ghcr.io/${{ github.repository }}:latest
+          docker tag sammu-attendance:ci ghcr.io/${{ github.repository }}:${{ github.sha }}
+          docker push ghcr.io/${{ github.repository }}:latest
+          docker push ghcr.io/${{ github.repository }}:${{ github.sha }}
 
+  # ─── GPU image — only on version tags (v*) ────────────────────────────────
+  # Building GPU on every main push wastes 7+ minutes for an image rarely used.
+  # Tag a release (git tag v1.2.3 && git push --tags) to publish the GPU image.
   publish-gpu:
     name: Publish GPU image → GHCR
     needs: [lint-python, typecheck-python, security-python, test-backend, docker-build]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -250,7 +244,7 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:gpu
-            ghcr.io/${{ github.repository }}:gpu-${{ github.sha }}
+            ghcr.io/${{ github.repository }}:gpu-${{ github.ref_name }}
           build-args: ONNX_PKG=onnxruntime-gpu==1.20.1
           cache-from: type=gha,scope=gpu
           cache-to: type=gha,scope=gpu,mode=max
