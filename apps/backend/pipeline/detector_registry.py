@@ -94,6 +94,7 @@ class IFaceDetector(Protocol):
 
     model: DetectionModel
     has_landmarks: bool
+    active_provider: str  # ONNX provider actually loaded (e.g. CUDAExecutionProvider)
 
     def detect(self, frame: np.ndarray) -> list[DetectionResult]: ...
 
@@ -116,6 +117,7 @@ class _YOLOAdapter:
         )
         self.model = DetectionModel.YOLO_V11N
         self.has_landmarks = False
+        self.active_provider = self._impl.active_provider
 
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [
@@ -148,6 +150,7 @@ class _SCRFDAdapter:
         )
         self.model = DetectionModel.SCRFD_34G
         self.has_landmarks = True
+        self.active_provider = self._impl.active_provider
 
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [
@@ -196,6 +199,12 @@ class _BuffaloAdapter:
         self._app.prepare(ctx_id=ctx, det_size=(det_size, det_size))
         self.model = DetectionModel.BUFFALO_L
         self.has_landmarks = True
+        # buffalo_l runs several onnx models; report the first session's provider.
+        try:
+            first_model = next(iter(self._app.models.values()))
+            self.active_provider = first_model.session.get_providers()[0]
+        except Exception:
+            self.active_provider = (onnx_providers() or ["CPUExecutionProvider"])[0]
 
     def detect(self, frame: np.ndarray) -> list[DetectionResult]:
         return [

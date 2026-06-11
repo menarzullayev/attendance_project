@@ -358,8 +358,7 @@ class TestInsertRecognitionEventsBatch:
         }
 
     def test_visit_type_1_for_in_instance(self, temp_db, monkeypatch) -> None:
-        """Entrance instance (SYNC_DEFAULT_VISIT_TYPE=1) → outbox payload visit_type=1."""
-        monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "1")
+        """Entrance event (camera_id=1) → outbox payload visit_type=1."""
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
 
@@ -367,7 +366,7 @@ class TestInsertRecognitionEventsBatch:
 
         from infrastructure.ai_db import insert_recognition_events_batch
 
-        insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
+        insert_recognition_events_batch([self._ev(camera_id=1)], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
         row = conn.execute("SELECT payload FROM sync_outbox LIMIT 1").fetchone()
@@ -377,13 +376,12 @@ class TestInsertRecognitionEventsBatch:
         assert json.loads(row[0])["visit_type"] == 1
 
     def test_visit_type_2_for_out_instance(self, temp_db, monkeypatch) -> None:
-        """Exit instance (SYNC_DEFAULT_VISIT_TYPE=2) → outbox payload visit_type=2.
+        """Exit event (camera_id=2) → outbox payload visit_type=2.
 
-        This directly tests the critical fix: before the fix ai_worker.py was
-        hardcoded to visit_type=1, so the OUT instance would write wrong data
-        to sammu.uz tb_user_visit.type column (1=kirdi/2=chiqdi).
+        Guards against a regression where the OUT instance would write the wrong
+        visit_type to sammu.uz tb_user_visit.type column (1=kirdi / 2=chiqdi).
+        visit_type is now derived from camera_id (single source of truth).
         """
-        monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "2")
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
         from config.settings import get_settings
 
@@ -391,7 +389,7 @@ class TestInsertRecognitionEventsBatch:
 
         from infrastructure.ai_db import insert_recognition_events_batch
 
-        insert_recognition_events_batch([self._ev()], "2026-06-08T10:00:00Z")
+        insert_recognition_events_batch([self._ev(camera_id=2)], "2026-06-08T10:00:00Z")
 
         conn = sqlite3.connect(str(temp_db))
         row = conn.execute("SELECT payload FROM sync_outbox LIMIT 1").fetchone()
@@ -551,7 +549,8 @@ class TestProcessFrameEndToEnd:
 
         KNOWN_EMB = _rand_emb()
         USER_ID = 101
-        CAMERA_ID = 7
+        # EXIT instance: camera_id=2 → outbox visit_type=2 (1=kirish, 2=chiqish).
+        CAMERA_ID = 2
         MIN_HITS = 2
         MAX_LOST = 2
 
@@ -564,7 +563,6 @@ class TestProcessFrameEndToEnd:
         monkeypatch.setenv("AI_MIN_FRAME_BRIGHTNESS", "0")  # allow pure-black test frame
         monkeypatch.setenv("AI_DEDUPE_WINDOW_SECONDS", "10")
         monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
-        monkeypatch.setenv("SYNC_DEFAULT_VISIT_TYPE", "2")  # EXIT instance
         monkeypatch.setenv("SAVE_SNAPSHOTS", "false")
         from config.settings import get_settings
 

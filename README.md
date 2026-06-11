@@ -114,10 +114,10 @@ CAMERA_ID=1                    # 1=kirish, 2=chiqish
 # ─── sammu.uz integratsiya ───────────────────────────
 YII2_API_BASE_URL=https://www.sammu.uz/uz/api
 YII2_API_TOKEN=***REMOVED***
-
-# ─── Visit turi ──────────────────────────────────────
-SYNC_DEFAULT_VISIT_TYPE=1      # 1=kirish, 2=chiqish
 ```
+
+> `CAMERA_ID` ham sammu.uz API'ga `visit_type` (1=kirish, 2=chiqish) sifatida
+> yuboriladi — alohida sozlash shart emas.
 
 ---
 

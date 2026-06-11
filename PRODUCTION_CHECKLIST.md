@@ -27,12 +27,12 @@
 ```bash
 unzip attendance-university-2026-06-06.zip
 cd attendance-university-2026-06-06
-cp config/university.env.example .env
-nano .env
-./attendance
+nano in.env          # CAMERA_SOURCE, YII2_API_TOKEN
+./attendance in      # kirish (port 8080)
+# Ikki kamera: nano out.env && ./attendance out   (port 8081)
 ```
 
-Required `.env` fields:
+Required `in.env` / `out.env` fields:
 
 ```bash
 CAMERA_SOURCE=rtsp://LOGIN:PAROL@IP:554/...
@@ -42,15 +42,14 @@ YII2_API_TOKEN=<university-token>
 Paths stay relative (do not edit):
 
 ```bash
-DB_PATH=data/attendance.db
-LOG_DIR=logs
-STORAGE_LOCAL_PATH=data/snapshots
+DB_PATH=data/attendance-in.db
+LOG_DIR=logs/attendance-in
 ```
 
 ## Post-install verification
 
 ```bash
-curl http://localhost:8000/api/v1/health
+curl http://localhost:8080/api/v1/health   # kirish (out: 8081)
 ./attendance status
 python scripts/verify_enrollment_db.py   # after enrollment batch completes
 ```

@@ -412,7 +412,7 @@ def insert_recognition_events_batch(
                         "camera_id": ev["camera_id"],
                         "confidence": ev["confidence"],
                         "snapshot_url": ev["snapshot_url"],
-                        "visit_type": settings.SYNC_DEFAULT_VISIT_TYPE,
+                        "visit_type": ev["camera_id"],  # 1=kirish, 2=chiqish
                     }
                 )
                 conn.execute(sql_outbox, (str(outbox_id), str(event_id), payload))

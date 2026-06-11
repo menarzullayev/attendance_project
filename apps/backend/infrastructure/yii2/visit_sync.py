@@ -8,8 +8,6 @@ from typing import Any
 
 import httpx
 
-from config.settings import get_settings
-
 
 def visit_api_params(token: str) -> dict[str, str]:
     return {"type": "visit-api", "token": token}
@@ -35,9 +33,9 @@ def build_visit_form(
     visit_type: int | None = None,
     confidence: float | None = None,
 ) -> dict[str, str]:
-    settings = get_settings()
     ts = seen_at_to_timestamp(seen_at)
-    vtype = visit_type if visit_type is not None else settings.SYNC_DEFAULT_VISIT_TYPE
+    # visit_type defaults to camera_id (1=kirish, 2=chiqish — same convention).
+    vtype = visit_type if visit_type is not None else int(camera_id)
     threshold = float(confidence or 0.0)
     return {
         "user_id": str(sammu_user_id),
@@ -116,7 +114,7 @@ async def push_photo_async(
     params = {"type": "visit-photo", "token": token}
     try:
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
-            with open(photo_path, "rb") as fh:
+            with open(photo_path, "rb") as fh:  # noqa: ASYNC230  (small file, brief read)
                 files = {"photo": (photo_path.name, fh, "image/jpeg")}
                 data = {"visit_id": str(visit_id), "camera_id": str(camera_id)}
                 response = await client.post(url, params=params, data=data, files=files)

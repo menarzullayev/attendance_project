@@ -134,7 +134,7 @@ class Settings(BaseSettings):
     STREAM_ENABLED: bool = False
     STREAM_FPS: int = 30
     STREAM_BITRATE: int = 3000  # kbps — 720p30 uchun yetarli
-    STREAM_HLS_DIR: str = "/tmp/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
+    STREAM_HLS_DIR: str = "data/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
     STREAM_SCALE_WIDTH: int = 1280   # videoscale target (4K → 720p)
     STREAM_SCALE_HEIGHT: int = 720
 
@@ -146,7 +146,6 @@ class Settings(BaseSettings):
     MASTER_SYNC_ENABLED: bool = True
     SYNC_INTERVAL_SECONDS: int = 60
     ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
-    SYNC_DEFAULT_VISIT_TYPE: int = 1
 
     # ─── Storage ───
     STORAGE_LOCAL_PATH: Path = Path("data/snapshots")

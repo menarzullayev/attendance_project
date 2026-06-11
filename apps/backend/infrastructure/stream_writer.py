@@ -42,7 +42,7 @@ class RTSPStreamWriter:
         self._hls_dir.mkdir(parents=True, exist_ok=True)
         seg_pattern = str(self._hls_dir / "seg%05d.ts")
         playlist = str(self._hls_dir / "live.m3u8")
-        self._proc = subprocess.Popen(  # noqa: S603, S607
+        self._proc = subprocess.Popen(
             [
                 "gst-launch-1.0", "-q",
                 "fdsrc", "fd=0",

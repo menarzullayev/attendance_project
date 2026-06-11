@@ -13,8 +13,8 @@ Environment="PYTHONPATH=/opt/attendance"
 Environment="LOG_DIR=/var/log/attendance"
 Environment="LD_LIBRARY_PATH=/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib"
 ExecStart=/opt/attendance/apps/backend/.venv/bin/python -m uvicorn apps.backend.main:app \
-    --host 127.0.0.1 \
-    --port 8080 \
+    --host 0.0.0.0 \
+    --port 8000 \
     --workers 1 \
     --proxy-headers \
     --forwarded-allow-ips '*'

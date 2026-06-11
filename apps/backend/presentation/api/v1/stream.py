@@ -101,7 +101,7 @@ async def hls_file(filename: str) -> Response:
     if not settings.STREAM_ENABLED:
         raise HTTPException(status_code=503, detail="Stream not enabled")
 
-    hls_root = Path(settings.STREAM_HLS_DIR).resolve()
+    hls_root = Path(settings.STREAM_HLS_DIR).resolve()  # noqa: ASYNC240  (fast local fs)
     target = (hls_root / filename).resolve()
 
     # Path traversal guard

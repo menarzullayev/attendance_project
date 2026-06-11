@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app=settings.APP_NAME,
         env=settings.ENVIRONMENT,
         instance=settings.INSTANCE_NAME,
-        visit_type=settings.SYNC_DEFAULT_VISIT_TYPE,
+        camera_id=settings.CAMERA_ID,
     ).info("application starting")
 
     from infrastructure.migrate import run_migrations

@@ -92,12 +92,26 @@ class FacePipeline:
                 bundle=landmark_bundle,
             )
 
+        active_provider = getattr(self.detector, "active_provider", "unknown")
+        on_gpu = "CUDA" in active_provider or "Tensorrt" in active_provider
+
         logger.bind(
             detection=det_model.value,
             recognition=rec_model.value,
             det_thresh=settings.AI_DETECTION_THRESHOLD,
             needs_lmk_est=self.landmark_estimator is not None,
+            onnx_provider=active_provider,
         ).info("face pipeline ready")
+
+        # Explicit, operator-facing device line (otherwise a silent CPU fallback
+        # is indistinguishable from a real GPU run).
+        if on_gpu:
+            logger.info(f"AI inference device: {active_provider} (GPU) ✓")
+        else:
+            logger.warning(
+                f"AI inference device: {active_provider} (CPU) — GPU ishlatilmayapti! "
+                "NVIDIA driver / CUDA / AI_DEVICE ni tekshiring (nvidia-smi)."
+            )
 
     def analyze(self, frame: npt.NDArray[np.uint8]) -> list[FaceDetection]:
         """Run the full pipeline on a BGR frame.

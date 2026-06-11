@@ -350,7 +350,7 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
             )
             continue
         snapshot_url = None
-        if t.best_frame is not None:
+        if t.best_frame is not None and t.user_id is not None:
             snapshot_url = _snap.save(
                 t.best_frame, t.user_id, camera_id,
                 bbox=t.best_bbox,
@@ -437,11 +437,12 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
         visit_api_params,
     )
 
+    raw_vt = event.get("visit_type")
     form = build_visit_form(
         sammu_user_id=event["sammu_user_id"],
         camera_id=event["camera_id"],
         seen_at=event.get("seen_at"),
-        visit_type=int(event.get("visit_type") or settings.SYNC_DEFAULT_VISIT_TYPE),
+        visit_type=int(raw_vt) if raw_vt is not None else None,
         confidence=event.get("confidence"),
     )
     ok, msg, _status, visit_id = await push_visit_async(

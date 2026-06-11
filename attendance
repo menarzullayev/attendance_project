@@ -3,7 +3,9 @@
 #  Sammu Attendance System — One-click launcher
 #
 #  Usage:
-#    ./attendance          # setup (first run) + start server
+#    ./attendance          # setup (first run) + start server (.env, port 8000)
+#    ./attendance in       # kirish instance  (in.env,  port 8080)
+#    ./attendance out      # chiqish instance (out.env, port 8081)
 #    ./attendance restart  # stop + start (.env o'zgarishlarini qo'llash)
 #    ./attendance setup    # migrate + deps only
 #    ./attendance status   # health check
@@ -66,9 +68,9 @@ ensure_env() {
     fi
 
     if [ -f "$ROOT/in.env" ] || [ -f "$ROOT/out.env" ]; then
-        err ".env o'chirilgan — 2-instansiya uchun ishga tushiring:"
-        err "  IN:  ATTENDANCE_ENV_FILE=$ROOT/in.env  BIND_PORT=8080 ./attendance restart"
-        err "  OUT: ATTENDANCE_ENV_FILE=$ROOT/out.env BIND_PORT=8081 ./attendance restart"
+        err "Instansiya bo'yicha ishga tushiring:"
+        err "  ./attendance in     # kirish  (in.env,  port 8080)"
+        err "  ./attendance out    # chiqish (out.env, port 8081)"
         exit 1
     fi
 
@@ -326,10 +328,30 @@ case "$CMD" in
         load_env_runtime
         do_restart
         ;;
+    in|in.env)
+        export ATTENDANCE_ENV_FILE="$ROOT/in.env"
+        ENV_FILE="$ATTENDANCE_ENV_FILE"
+        BIND_PORT="${BIND_PORT:-8080}"
+        HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
+        ensure_env
+        load_env_runtime
+        do_restart
+        ;;
+    out|out.env)
+        export ATTENDANCE_ENV_FILE="$ROOT/out.env"
+        ENV_FILE="$ATTENDANCE_ENV_FILE"
+        BIND_PORT="${BIND_PORT:-8081}"
+        HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
+        ensure_env
+        load_env_runtime
+        do_restart
+        ;;
     help|-h|--help)
-        echo "Usage: ./attendance [start|restart|setup|status|stop|help]"
+        echo "Usage: ./attendance [start|in|out|restart|setup|status|stop|help]"
         echo ""
-        echo "  start    — server ishga tushirish (default)"
+        echo "  start    — server ishga tushirish (.env, port 8000)"
+        echo "  in       — kirish instance (in.env, port 8080)"
+        echo "  out      — chiqish instance (out.env, port 8081)"
         echo "  restart  — to'xtatish + qayta ishga tushirish (.env o'zgarishlari)"
         echo "  setup    — deps + migrate (dev)"
         echo "  status   — health tekshiruvi"
@@ -337,7 +359,7 @@ case "$CMD" in
         ;;
     *)
         err "Noma'lum buyruq: $CMD"
-        echo "Usage: ./attendance [start|restart|setup|status|stop|help]"
+        echo "Usage: ./attendance [start|in|out|restart|setup|status|stop|help]"
         exit 1
         ;;
 esac

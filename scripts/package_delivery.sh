@@ -31,8 +31,8 @@ link_or_copy() {
     cp -a "$src" "$dst"
 }
 
-if [ ! -f "$ROOT/.env" ]; then
-    echo -e "${RED}✗ .env topilmadi — avval to'ldiring: cp .env.example .env${NC}"
+if [ ! -f "$ROOT/in.env" ] && [ ! -f "$ROOT/out.env" ] && [ ! -f "$ROOT/.env" ]; then
+    echo -e "${RED}✗ Konfiguratsiya topilmadi — in.env / out.env yarating (yoki legacy .env: cp .env.example .env)${NC}"
     exit 1
 fi
 
@@ -77,7 +77,7 @@ else
     echo -e "${YELLOW}⚠ in.env/out.env topilmadi — legacy fallback: .env ni bundlega kiritamiz.${NC}"
     [ -f "$ROOT/.env" ] && cp "$ROOT/.env" "$OUT/.env" || true
 fi
-cp .env.example "$OUT/.env.example"
+[ -f .env.example ] && cp .env.example "$OUT/.env.example" || true
 cp README-DELIVERY.md "$OUT/README.md"
 cp PRODUCTION_CHECKLIST.md "$OUT/PRODUCTION_CHECKLIST.md" 2>/dev/null || true
 
