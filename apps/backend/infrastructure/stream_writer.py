@@ -22,19 +22,10 @@ from loguru import logger
 class RTSPStreamWriter:
     """Push annotated frames → GStreamer hlssink2 → HLS files in hls_dir."""
 
-    def __init__(
-        self,
-        fps: int,
-        bitrate_kbps: int,
-        hls_dir: str,
-        scale_width: int = 1280,
-        scale_height: int = 720,
-    ) -> None:
+    def __init__(self, fps: int, bitrate_kbps: int, hls_dir: str) -> None:
         self._fps = fps
         self._bitrate = bitrate_kbps
         self._hls_dir = Path(hls_dir)
-        self._scale_w = scale_width
-        self._scale_h = scale_height
         self._min_interval = 1.0 / fps
 
         self._proc: subprocess.Popen | None = None
@@ -59,8 +50,6 @@ class RTSPStreamWriter:
                 f"width={width}", f"height={height}",
                 "format=bgr", f"framerate={self._fps}/1",
                 "!", "videoconvert",
-                "!", "videoscale",
-                "!", f"video/x-raw,width={self._scale_w},height={self._scale_h}",
                 "!", "x264enc",
                 "tune=zerolatency",
                 f"bitrate={self._bitrate}",

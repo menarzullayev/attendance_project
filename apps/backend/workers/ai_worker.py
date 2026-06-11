@@ -41,21 +41,6 @@ from pipeline.bytetrack import BYTETracker, STrack
 from workers.event_bus import publish
 from workers.heartbeat import record_ai_heartbeat
 
-# ── Enrollment pause gate ──────────────────────────────────────────────────────
-# Set by enrollment API before bulk import; cleared after. ai_worker skips
-# frame processing while enrollment is running to give GPU to embedding gen.
-_enrollment_gate = threading.Event()
-_enrollment_gate.set()  # default: NOT paused
-
-
-def pause_for_enrollment() -> None:
-    _enrollment_gate.clear()
-
-
-def resume_after_enrollment() -> None:
-    _enrollment_gate.set()
-
-
 # ── Per-camera BYTETracker registry ───────────────────────────────────────────
 _trackers: dict[int, BYTETracker] = {}
 _tracker_last_active: dict[int, float] = {}
@@ -185,10 +170,19 @@ def _annotate_frame(
     frame: np.ndarray,
     active_tracks: list[STrack],
     fps: float,
+    scale_w: int = 1280,
+    scale_h: int = 720,
 ) -> np.ndarray:
-    out = frame.copy()
+    orig_h, orig_w = frame.shape[:2]
+    # Scale down first — 0.4ms vs 26ms for 4K frame.copy()
+    out = cv2.resize(frame, (scale_w, scale_h), interpolation=cv2.INTER_LINEAR)
+    sx = scale_w / orig_w
+    sy = scale_h / orig_h
     for track in active_tracks:
-        x, y, w, h = int(track.bbox[0]), int(track.bbox[1]), int(track.bbox[2]), int(track.bbox[3])
+        x = int(track.bbox[0] * sx)
+        y = int(track.bbox[1] * sy)
+        w = int(track.bbox[2] * sx)
+        h = int(track.bbox[3] * sy)
         color: tuple[int, int, int] = (0, 255, 0) if track.recognized else (0, 165, 255)
         cv2.rectangle(out, (x, y), (x + w, y + h), color, 2)
         label = f"{track.full_name} {track.confidence:.0%}" if track.recognized else "Unknown"
@@ -235,12 +229,10 @@ def _process_frame(
     camera_id: int, frame: np.ndarray
 ) -> tuple[list[dict[str, Any]], np.ndarray | None]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
-    if not _enrollment_gate.wait(timeout=0):
-        return [], None
-
     _cleanup_stale_trackers()
     settings = get_settings()
-    if float(frame.mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
+    # Sample every 16th pixel — ~0.1ms on 4K vs 12.5ms for full frame.mean()
+    if float(frame[::16, ::16].mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
         return [], None
 
     detections = _get_pipeline().analyze(frame)
@@ -262,7 +254,11 @@ def _process_frame(
 
     annotated: np.ndarray | None = None
     if settings.STREAM_ENABLED:
-        annotated = _annotate_frame(frame, active_tracks, _tick_fps())
+        annotated = _annotate_frame(
+            frame, active_tracks, _tick_fps(),
+            scale_w=settings.STREAM_SCALE_WIDTH,
+            scale_h=settings.STREAM_SCALE_HEIGHT,
+        )
 
     return _events_from_expired(expired_tracks, camera_id), annotated
 

@@ -17,18 +17,16 @@ from loguru import logger
 
 from config.settings import get_settings
 from infrastructure.ai_db import (
+    get_app_state,
     get_user_enrollment_state,
     mark_enrollment_failed,
     mark_enrollment_no_photo,
+    set_app_state,
     upsert_user,
 )
 from infrastructure.yii2 import Yii2HttpClient
 from pipeline.placeholder_photo import is_sammu_placeholder_photo
-from workers.ai_worker import (
-    generate_embedding_for_user,
-    pause_for_enrollment,
-    resume_after_enrollment,
-)
+from workers.ai_worker import generate_embedding_for_user
 
 _MAX_ERROR_SAMPLES = 3
 
@@ -117,11 +115,8 @@ async def _enroll_user_photo(
 
 async def _run_batch_enrollment() -> None:
     """Pull all users from Yii2 and upsert with embeddings. Skips users without photos."""
-    pause_for_enrollment()
-    try:
-        await _run_batch_enrollment_inner()
-    finally:
-        resume_after_enrollment()
+    await _run_batch_enrollment_inner()
+    set_app_state("last_enrollment_completed_at", str(time.time()))
 
 
 async def _run_batch_enrollment_inner() -> None:
@@ -218,7 +213,16 @@ async def enrollment_worker_loop(shutdown: asyncio.Event) -> None:
         logger.info("enrollment worker disabled (MASTER_SYNC_ENABLED=false)")
         return
 
-    await _run_batch_enrollment()
+    last_run_str = get_app_state("last_enrollment_completed_at")
+    if last_run_str and (time.time() - float(last_run_str)) < settings.ENROLLMENT_INTERVAL_SECONDS:
+        elapsed = int(time.time() - float(last_run_str))
+        logger.info(
+            "enrollment startup skip — batch completed recently",
+            elapsed_s=elapsed,
+            next_in_s=int(settings.ENROLLMENT_INTERVAL_SECONDS - elapsed),
+        )
+    else:
+        await _run_batch_enrollment()
 
     interval = settings.ENROLLMENT_INTERVAL_SECONDS
     while not shutdown.is_set():

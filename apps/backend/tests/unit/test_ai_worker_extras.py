@@ -25,36 +25,6 @@ def _fake_jpeg(h: int = 100, w: int = 100) -> bytes:
     return bytes(enc)
 
 
-# ── Enrollment gate ────────────────────────────────────────────────────────────
-
-
-class TestEnrollmentGate:
-    def test_pause_clears_gate(self) -> None:
-        from workers.ai_worker import (
-            _enrollment_gate,
-            pause_for_enrollment,
-            resume_after_enrollment,
-        )
-
-        resume_after_enrollment()  # ensure known state
-        assert _enrollment_gate.is_set()
-        pause_for_enrollment()
-        assert not _enrollment_gate.is_set()
-        resume_after_enrollment()  # restore
-
-    def test_resume_sets_gate(self) -> None:
-        from workers.ai_worker import (
-            _enrollment_gate,
-            pause_for_enrollment,
-            resume_after_enrollment,
-        )
-
-        pause_for_enrollment()
-        assert not _enrollment_gate.is_set()
-        resume_after_enrollment()
-        assert _enrollment_gate.is_set()
-
-
 # ── Tracker helpers ────────────────────────────────────────────────────────────
 
 
@@ -258,22 +228,6 @@ class TestUpdateRecognition:
         with patch("workers.ai_worker.search_face", return_value=[]):
             _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
         assert not track.recognized
-
-
-# ── _process_frame with gate blocked ──────────────────────────────────────────
-
-
-class TestProcessFrame:
-    def test_returns_empty_when_gate_blocked(self) -> None:
-        from workers.ai_worker import _process_frame, pause_for_enrollment, resume_after_enrollment
-
-        pause_for_enrollment()
-        try:
-            events, annotated = _process_frame(1, _fake_frame())
-            assert events == []
-            assert annotated is None
-        finally:
-            resume_after_enrollment()
 
 
 # ── _push_to_sammu_now ─────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -317,7 +318,10 @@ class TestEnrollmentWorkerLoop:
 
         async def _run() -> None:
             shutdown = asyncio.Event()
-            with patch("workers.enrollment_worker._run_batch_enrollment"):
+            with (
+                patch("workers.enrollment_worker.get_app_state", return_value=None),
+                patch("workers.enrollment_worker._run_batch_enrollment"),
+            ):
                 task = asyncio.create_task(enrollment_worker_loop(shutdown))
                 await asyncio.sleep(0.05)
                 shutdown.set()
@@ -344,7 +348,10 @@ class TestEnrollmentWorkerLoop:
 
         async def _run() -> None:
             shutdown = asyncio.Event()
-            with patch("workers.enrollment_worker._run_batch_enrollment", side_effect=_fake_batch):
+            with (
+                patch("workers.enrollment_worker.get_app_state", return_value=None),
+                patch("workers.enrollment_worker._run_batch_enrollment", side_effect=_fake_batch),
+            ):
                 try:
                     await asyncio.wait_for(enrollment_worker_loop(shutdown), timeout=3.0)
                 except (TimeoutError, asyncio.CancelledError):
@@ -354,49 +361,98 @@ class TestEnrollmentWorkerLoop:
         get_settings.cache_clear()
         assert len(call_count) >= 2
 
+    def test_startup_batch_skipped_when_recent(self, monkeypatch) -> None:
+        """Startup batch is NOT called when last enrollment ran within the interval."""
+        monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
+        monkeypatch.setenv("ENROLLMENT_INTERVAL_SECONDS", "3600")
+        from config.settings import get_settings
+
+        get_settings.cache_clear()
+        from workers.enrollment_worker import enrollment_worker_loop
+
+        called = []
+
+        async def _run() -> None:
+            shutdown = asyncio.Event()
+            shutdown.set()
+            recent_ts = str(time.time() - 60)
+            with (
+                patch("workers.enrollment_worker.get_app_state", return_value=recent_ts),
+                patch(
+                    "workers.enrollment_worker._run_batch_enrollment",
+                    side_effect=lambda: called.append(1),
+                ),
+            ):
+                await enrollment_worker_loop(shutdown)
+
+        asyncio.run(_run())
+        get_settings.cache_clear()
+        assert not called
+
+    def test_startup_batch_runs_when_stale(self, monkeypatch) -> None:
+        """Startup batch IS called when last enrollment is older than the interval."""
+        monkeypatch.setenv("MASTER_SYNC_ENABLED", "true")
+        monkeypatch.setenv("ENROLLMENT_INTERVAL_SECONDS", "60")
+        from config.settings import get_settings
+
+        get_settings.cache_clear()
+        from workers.enrollment_worker import enrollment_worker_loop
+
+        called = []
+
+        async def _fake_batch() -> None:
+            called.append(1)
+
+        async def _run() -> None:
+            shutdown = asyncio.Event()
+            stale_ts = str(time.time() - 7200)
+            with (
+                patch("workers.enrollment_worker.get_app_state", return_value=stale_ts),
+                patch("workers.enrollment_worker._run_batch_enrollment", side_effect=_fake_batch),
+            ):
+                shutdown.set()
+                await enrollment_worker_loop(shutdown)
+
+        asyncio.run(_run())
+        get_settings.cache_clear()
+        assert len(called) == 1
+
 
 class TestRunBatchEnrollmentWrapper:
-    def test_wrapper_pauses_and_resumes(self) -> None:
-        """_run_batch_enrollment wrapper (lines 106-110): pause/resume gate."""
+    def test_wrapper_saves_timestamp_on_success(self) -> None:
+        """_run_batch_enrollment records last_enrollment_completed_at after success."""
         from workers.enrollment_worker import _run_batch_enrollment
 
-        paused = []
-        resumed = []
+        saved: list[tuple[str, str]] = []
 
         async def _run() -> None:
             with (
-                patch(
-                    "workers.enrollment_worker.pause_for_enrollment",
-                    side_effect=lambda: paused.append(1),
-                ),
-                patch(
-                    "workers.enrollment_worker.resume_after_enrollment",
-                    side_effect=lambda: resumed.append(1),
-                ),
                 patch("workers.enrollment_worker._run_batch_enrollment_inner"),
+                patch(
+                    "workers.enrollment_worker.set_app_state",
+                    side_effect=lambda k, v: saved.append((k, v)),
+                ),
             ):
                 await _run_batch_enrollment()
 
         asyncio.run(_run())
-        assert len(paused) == 1
-        assert len(resumed) == 1
+        assert any(k == "last_enrollment_completed_at" for k, _ in saved)
 
-    def test_wrapper_resumes_even_on_error(self) -> None:
-        """_run_batch_enrollment wrapper: resume_after_enrollment called in finally."""
+    def test_wrapper_skips_timestamp_on_error(self) -> None:
+        """_run_batch_enrollment does NOT record timestamp when inner raises."""
         from workers.enrollment_worker import _run_batch_enrollment
 
-        resumed = []
+        saved: list[tuple[str, str]] = []
 
         async def _run() -> None:
             with (
-                patch("workers.enrollment_worker.pause_for_enrollment"),
-                patch(
-                    "workers.enrollment_worker.resume_after_enrollment",
-                    side_effect=lambda: resumed.append(1),
-                ),
                 patch(
                     "workers.enrollment_worker._run_batch_enrollment_inner",
                     side_effect=RuntimeError("oops"),
+                ),
+                patch(
+                    "workers.enrollment_worker.set_app_state",
+                    side_effect=lambda k, v: saved.append((k, v)),
                 ),
             ):
                 try:
@@ -405,7 +461,7 @@ class TestRunBatchEnrollmentWrapper:
                     pass
 
         asyncio.run(_run())
-        assert len(resumed) == 1
+        assert not saved
 
 
 class TestEnrollUserPhotoFailedCounter:
