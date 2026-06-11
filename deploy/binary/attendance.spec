@@ -35,6 +35,10 @@ _hiddenimports: list = [
     "skimage.transform",
     "skimage.transform._geometric",
     "onnxruntime",
+    # stdlib modules used by alembic/env.py via dynamic load — PyInstaller
+    # cannot see them through alembic's importlib path.
+    "logging.config",
+    "logging.handlers",
 ]
 
 # Exclude test/dev/heavy optional subtrees from submodule collection.
@@ -90,17 +94,26 @@ _onnxrt_dyn = collect_dynamic_libs("onnxruntime")
 _binaries += [b for b in _onnxrt_dyn if "tensorrt" not in b[0].lower()]
 _datas += [d for d in collect_data_files("onnxruntime") if "tensorrt" not in d[0].lower()]
 
-# NVIDIA CUDA wheels (onnxruntime-gpu runtime)
-_nvidia_root = VENV_SITE / "nvidia"
-if _nvidia_root.is_dir():
-    for _libdir in _nvidia_root.glob("*/lib"):
-        for _so in _libdir.glob("*.so*"):
-            _dest = f"nvidia/{_libdir.parent.name}/lib"
-            _binaries.append((str(_so), _dest))
+# NVIDIA CUDA wheels (onnxruntime-gpu runtime).
+# Use pyinstaller-hooks-contrib's per-package hooks — they handle versioned
+# symbol layout correctly. Manual glob (old approach) mixed libs from
+# different cuDNN versions and broke runtime symbol lookups.
+for _nvpkg in (
+    "nvidia.cudnn",
+    "nvidia.cublas",
+    "nvidia.cuda_runtime",
+    "nvidia.cuda_nvrtc",
+    "nvidia.cufft",
+    "nvidia.curand",
+    "nvidia.cusparse",
+    "nvidia.nvjitlink",
+):
+    _binaries += collect_dynamic_libs(_nvpkg)
 
 _excludes = [
-    # GUI / notebooks
-    "tkinter", "IPython", "jupyter", "matplotlib", "PyQt5", "PyQt6", "wx", "gtk",
+    # GUI / notebooks (matplotlib NOT excluded — insightface/skimage need it at
+    # import time; the actual rendering pipeline never calls it.)
+    "tkinter", "IPython", "jupyter", "PyQt5", "PyQt6", "wx", "gtk",
     # Removed in Phase 1 dead-code cleanup
     "jose", "jwt", "cryptography", "bcrypt", "casbin", "passlib", "weasyprint",
     "gi", "cairo", "pango", "pangocairo", "cairocffi", "cssselect2", "tinycss2",
@@ -111,6 +124,19 @@ _excludes = [
     "alembic.testing",
     "aiosqlite.tests",
     "skimage.tests",
+    # skimage submodules that pull matplotlib transitively (we only need
+    # skimage.transform for face alignment + skimage.io because insightface's
+    # face3d.mesh.io imports it during package init).
+    "skimage.filters",
+    "skimage.viewer",
+    "skimage.future",
+    # InsightFace 3D mesh visualization — only the `vis` submodule imports
+    # matplotlib. Keep the rest of face3d because insightface.__init__ chain
+    # imports `face3d.mesh.cython.mesh_core_cython` at startup.
+    "insightface.thirdparty.face3d.mesh.vis",
+    "insightface.thirdparty.face3d.mesh_numpy.vis",
+    # scipy optional backend that PyInstaller can't satisfy without `dask`
+    "scipy._lib.array_api_compat.dask",
     # ONNX optional heavy modules
     "onnxruntime.tools",
     "onnxruntime.transformers",
@@ -138,6 +164,13 @@ a = Analysis(
     excludes=_excludes,
     noarchive=False,
 )
+
+# Strip system libs that PyInstaller bundles by default. Bundled libstdc++ /
+# libgcc_s / libgomp from PyInstaller's Python build are typically OLDER than
+# what cuDNN needs and cause CUDNN_STATUS_SUBLIBRARY_LOADING_FAILED at runtime.
+# Let the OS loader resolve these from system /lib/x86_64-linux-gnu/.
+_SYSTEM_LIBS = {"libstdc++.so.6", "libgcc_s.so.1", "libgomp.so.1"}
+a.binaries = [b for b in a.binaries if Path(b[0]).name not in _SYSTEM_LIBS]
 
 pyz = PYZ(a.pure)
 

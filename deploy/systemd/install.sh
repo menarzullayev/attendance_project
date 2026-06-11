@@ -94,7 +94,7 @@ sudo -u "$APP_USER" bash -c "
         nvidia-cuda-nvrtc-cu12 \
         nvidia-cufft-cu12 \
         nvidia-curand-cu12 \
-        nvidia-cudnn-cu12 \
+        nvidia-cudnn-cu12==9.5.1.17 \
         2>&1 | tail -3
 " && GPU_OK=true
 

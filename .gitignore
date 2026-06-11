@@ -125,3 +125,6 @@ docker-compose.override.yml
 
 # Claude Code — local agent tooling (never commit)
 .claude/
+
+# Local symlink to dist/binary/attendance-server (binary build artifact)
+/attendance-server

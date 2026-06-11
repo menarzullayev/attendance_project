@@ -133,22 +133,20 @@ binary: ## Build standalone binary: dist/binary/attendance-server (PyInstaller o
 	else \
 	  uv sync --all-packages --group dev --quiet && touch "$$UV_SYNC_MARKER"; \
 	fi
-	@GPU_DEPS_MARKER=".venv/.gpu_runtime_deps_ok_onnxrt1.20.1_numpy1.26"; \
+	@GPU_DEPS_MARKER=".venv/.gpu_runtime_deps_ok_onnxrt1.22_cudnn9.5_numpy2.4"; \
 	if [ -f "$$GPU_DEPS_MARKER" ] && \
-	   .venv/bin/python -c "import onnxruntime as ort; import numpy; assert numpy.__version__.startswith('1.26'), numpy.__version__; print('onnxruntime', ort.__version__)" >/dev/null 2>&1; then \
+	   .venv/bin/python -c "import onnxruntime as ort; import numpy; assert numpy.__version__.startswith('2.'), numpy.__version__; print('onnxruntime', ort.__version__)" >/dev/null 2>&1; then \
 	  echo "GPU runtime deps already installed; skipping re-install"; \
 	else \
 	  echo "Installing GPU runtime for binary bundle (one-time)..."; \
 	  uv pip install --python .venv/bin/python --quiet \
-	      onnxruntime-gpu==1.20.1 \
+	      onnxruntime-gpu==1.22.0 \
 	      nvidia-cuda-runtime-cu12==12.4.127 \
 	      nvidia-cublas-cu12==12.4.5.8 \
-	      nvidia-cudnn-cu12==9.1.0.70 \
+	      nvidia-cudnn-cu12==9.5.1.17 \
 	      nvidia-curand-cu12 nvidia-cufft-cu12 \
 	      nvidia-cuda-nvrtc-cu12 nvidia-cusparse-cu12 nvidia-nvjitlink-cu12 && \
-	  uv pip install --python .venv/bin/python --quiet --reinstall onnxruntime-gpu==1.20.1 && \
-	  uv pip install --python .venv/bin/python --quiet "numpy==1.26.4" && \
-	  .venv/bin/python -c "import numpy; assert numpy.__version__.startswith('1.26'), numpy.__version__" && \
+	  uv pip install --python .venv/bin/python --quiet --reinstall onnxruntime-gpu==1.22.0 && \
 	  touch "$$GPU_DEPS_MARKER"; \
 	fi
 	@echo "Building binary (this takes ~5-10 min)..."

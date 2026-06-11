@@ -149,7 +149,7 @@ sudo -u "$APP_USER" bash -c "
         onnxruntime-gpu==1.20.1 \
         nvidia-cuda-runtime-cu12==12.4.127 \
         nvidia-cublas-cu12==12.4.5.8 \
-        nvidia-cudnn-cu12==9.1.0.70
+        nvidia-cudnn-cu12==9.5.1.17
 " 2>/dev/null && ok "GPU (CUDA) paketlari o'rnatildi" \
              || warn "GPU paketlari o'rnatilmadi — CPU rejimida ishlaydi"
 

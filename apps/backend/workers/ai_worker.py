@@ -55,11 +55,31 @@ def _get_tracker(camera_id: int) -> BYTETracker:
     if camera_id not in _trackers:
         fps = get_settings().TARGET_FPS
         _trackers[camera_id] = BYTETracker(
-            max_lost=max(5, round(2.0 * fps)),
+            # max_lost ~ 6s of absence before a track expires (was 2s — too eager
+            # when a face is briefly occluded or turned away).
+            max_lost=max(5, round(6.0 * fps)),
             min_hits=max(1, round(0.5 * fps)),
         )
     _tracker_last_active[camera_id] = _time.monotonic()
     return _trackers[camera_id]
+
+
+# ── In-memory recent-event dedup (cross-batch, no DB roundtrip) ────────────────
+# Maps (user_id, camera_id) -> monotonic timestamp of last emitted event.
+# Used together with exists_recent_event() so a burst of expired tracks in the
+# same batch doesn't generate duplicate visits for the same user.
+_last_event_ts: dict[tuple[int, int], float] = {}
+
+
+def _seen_recently(user_id: int, camera_id: int, window_s: float) -> bool:
+    last = _last_event_ts.get((user_id, camera_id))
+    if last is None:
+        return False
+    return (_time.monotonic() - last) < window_s
+
+
+def _mark_seen(user_id: int, camera_id: int) -> None:
+    _last_event_ts[(user_id, camera_id)] = _time.monotonic()
 
 
 # ── Pipeline singleton (thread-safe — ai_worker + enrollment share one GPU load) ─
@@ -311,12 +331,30 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
     # Batch insert all events in one DB transaction (SAS-09)
     batch: list[dict[str, Any]] = []
     inserted_tracks: list[STrack] = []
+    seen_in_batch: set[int] = set()  # batch-level user dedup (prevents intra-batch race)
     for t in recognized:
-        if t.user_id and exists_recent_event(t.user_id, camera_id, dedupe_s):
+        if t.user_id is None:
+            continue
+        # A. Batch-level: same user already queued in this batch — skip.
+        if t.user_id in seen_in_batch:
             logger.bind(user_id=t.user_id, camera_id=camera_id).debug(
-                "visit deduped — recent event exists", window_s=dedupe_s
+                "visit deduped — already in this batch"
             )
             continue
+        # B. In-memory cross-batch cache — no DB roundtrip, no commit race.
+        if _seen_recently(t.user_id, camera_id, dedupe_s):
+            logger.bind(user_id=t.user_id, camera_id=camera_id).debug(
+                "visit deduped — recent in-memory event", window_s=dedupe_s
+            )
+            continue
+        # Fallback: DB check (covers process restarts where memory was cleared).
+        if exists_recent_event(t.user_id, camera_id, dedupe_s):
+            logger.bind(user_id=t.user_id, camera_id=camera_id).debug(
+                "visit deduped — recent DB event exists", window_s=dedupe_s
+            )
+            continue
+        seen_in_batch.add(t.user_id)
+        _mark_seen(t.user_id, camera_id)
         snapshot_url = None
         if t.best_frame is not None and t.user_id is not None:
             snapshot_url = _snap.save(

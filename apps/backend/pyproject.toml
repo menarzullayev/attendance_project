@@ -11,10 +11,10 @@ dependencies = [
     "aiosqlite==0.20.0",
     "loguru==0.7.3",
     "httpx[http2]==0.28.1",
-    "numpy==1.26.4",
+    "numpy==2.4.6",
     "opencv-python-headless==4.10.0.84",
     "insightface==0.7.3",
-    "onnxruntime-gpu==1.20.1",
+    "onnxruntime-gpu==1.22.0",
     "python-multipart==0.0.20",
 ]
 
@@ -26,6 +26,7 @@ dev = [
     "ruff==0.15.16",
     "mypy==1.13.0",
     "bandit==1.8.0",
+    "pyinstaller==6.20.0",
 ]
 
 [build-system]
