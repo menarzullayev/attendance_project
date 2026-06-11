@@ -4,10 +4,10 @@
 #   1. cp .env.example in.env    # faqat CAMERA_1_SOURCE ni o'zgartiring
 #   2. docker compose up -d      # papkalar, modellar, GPU/CPU — hammasi avtomatik
 #
-# RTSP stream ko'rish (ixtiyoriy):
-#   in.env ga qo'shing: STREAM_ENABLED=true
-#   yoki: command: ["/app/start.sh", "--stream"]
-#   Keyin: vlc rtsp://SERVER_IP:8554/live
+# Live stream ko'rish (ixtiyoriy):
+#   command: ["/app/start.sh", "--stream"]  qatorini izohdan chiqaring
+#   Brauzerda: http://SERVER_IP:8000/api/v1/stream  (kirish)
+#              http://SERVER_IP:8001/api/v1/stream  (chiqish)
 #
 # Ikki kamera (in + out):
 #   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
@@ -38,7 +38,8 @@ services:
       - ./logs:/app/logs
     ports:
       - "8000:8000"
-      - "8554:8554"   # RTSP stream — STREAM_ENABLED=true bo'lsa aktiv
+    # Stream yoqish uchun quyidagi qatorni izohdan chiqaring:
+    # command: ["/app/start.sh", "--stream"]
 
   # ─── Camera 2 (chiqish) — ixtiyoriy ─────────────────────────────────────────
   attendance-out:
@@ -59,3 +60,5 @@ services:
       - "8001:8000"
     profiles:
       - two-camera
+    # Stream yoqish uchun quyidagi qatorni izohdan chiqaring:
+    # command: ["/app/start.sh", "--stream"]

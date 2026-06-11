@@ -3,5 +3,9 @@ logLevel: warn
 rtsp:
   address: :8554
 
+hls:
+  address: :8888
+  allowOrigin: '*'
+
 paths:
   live: {}
