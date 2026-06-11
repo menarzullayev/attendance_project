@@ -122,3 +122,6 @@ test_data/
 # Env secrets
 .env
 docker-compose.override.yml
+
+# Claude Code — local agent tooling (never commit)
+.claude/
