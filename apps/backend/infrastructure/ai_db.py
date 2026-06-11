@@ -648,12 +648,15 @@ def get_app_state(key: str) -> str | None:
 
 
 def set_app_state(key: str, value: str) -> None:
-    with _sync_db() as c:
-        c.execute(
-            "INSERT INTO app_state (key, value, saved_at) VALUES (?, ?, ?)"
-            " ON CONFLICT(key) DO UPDATE SET value = excluded.value, saved_at = excluded.saved_at",
-            (key, value, _time.time()),
-        )
+    try:
+        with _sync_db() as c:
+            c.execute(
+                "INSERT INTO app_state (key, value, saved_at) VALUES (?, ?, ?)"
+                " ON CONFLICT(key) DO UPDATE SET value = excluded.value, saved_at = excluded.saved_at",
+                (key, value, _time.time()),
+            )
+    except Exception:
+        pass
 
 
 def upsert_user(data: dict) -> None:
