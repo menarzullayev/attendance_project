@@ -72,7 +72,7 @@ ignore = [
     "S108",     # /tmp usage is acceptable in test environments
     "RUF059",   # unused unpacked variable: common in test tuple destructuring
 ]
-"**/scripts/**/*.py" = ["T201", "S108", "S603", "S607", "N806"]
+"**/scripts/**/*.py" = ["T201", "S108", "S603", "S607", "N806", "S310"]
 "**/alembic/**/*.py" = ["I001", "T20"]
 
 [tool.ruff.lint.isort]
