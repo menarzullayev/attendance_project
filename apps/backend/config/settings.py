@@ -136,8 +136,7 @@ class Settings(BaseSettings):
     STREAM_ENABLED: bool = False
     STREAM_FPS: int = 15
     STREAM_BITRATE: int = 2000  # kbps
-    STREAM_RTSP_PORT: int = 8554
-    STREAM_HLS_PORT: int = 8888  # mediamtx HLS — proxied through /api/v1/hls/
+    STREAM_HLS_DIR: str = "/tmp/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
 
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"

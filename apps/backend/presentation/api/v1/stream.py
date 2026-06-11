@@ -1,13 +1,14 @@
-"""Live stream viewer — HLS proxy through FastAPI.
+"""Live stream viewer — serves GStreamer hlssink2 HLS files via FastAPI.
 
 Browser hits /stream → HTML page with HLS.js.
-HLS.js fetches /hls/live/index.m3u8 and /hls/live/*.ts — proxied to mediamtx.
+HLS.js fetches /hls/live.m3u8 and /hls/seg*.ts — served from STREAM_HLS_DIR.
 No extra ports needed; everything goes through the app port (8000/8001).
 """
 
 from __future__ import annotations
 
-import httpx
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, Response
 
@@ -54,7 +55,7 @@ _PAGE = """<!DOCTYPE html>
     var v = document.getElementById('v');
     var msg = document.getElementById('msg');
     var dot = document.getElementById('dot');
-    var src = '/api/v1/hls/live/index.m3u8';
+    var src = '/api/v1/hls/live.m3u8';
 
     function connect() {
       if (!Hls.isSupported() && v.canPlayType('application/vnd.apple.mpegurl')) {
@@ -94,19 +95,26 @@ async def stream_page() -> HTMLResponse:
     return HTMLResponse(html)
 
 
-@router.get("/hls/{path:path}", include_in_schema=False)
-async def hls_proxy(path: str) -> Response:
+@router.get("/hls/{filename}", include_in_schema=False)
+async def hls_file(filename: str) -> Response:
     settings = get_settings()
     if not settings.STREAM_ENABLED:
         raise HTTPException(status_code=503, detail="Stream not enabled")
-    url = f"http://localhost:{settings.STREAM_HLS_PORT}/{path}"
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get(url)
-    except httpx.ConnectError as exc:
-        raise HTTPException(status_code=503, detail="Stream not ready yet") from exc
+
+    hls_root = Path(settings.STREAM_HLS_DIR).resolve()
+    target = (hls_root / filename).resolve()
+
+    # Path traversal guard
+    if not target.is_relative_to(hls_root):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Segment not ready")
+
+    media_type = (
+        "application/vnd.apple.mpegurl" if filename.endswith(".m3u8") else "video/mp2t"
+    )
     return Response(
-        content=resp.content,
-        media_type=resp.headers.get("content-type", "application/octet-stream"),
-        headers={"Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"},
+        content=target.read_bytes(),
+        media_type=media_type,
+        headers={"Cache-Control": "no-cache"},
     )

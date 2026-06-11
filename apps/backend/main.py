@@ -64,9 +64,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         stream_writer = RTSPStreamWriter(
             fps=settings.STREAM_FPS,
             bitrate_kbps=settings.STREAM_BITRATE,
-            rtsp_port=settings.STREAM_RTSP_PORT,
+            hls_dir=settings.STREAM_HLS_DIR,
         )
-        logger.info("RTSP streaming enabled", port=settings.STREAM_RTSP_PORT)
+        logger.info("HLS streaming enabled", hls_dir=settings.STREAM_HLS_DIR)
 
     tasks: list[asyncio.Task] = []
 

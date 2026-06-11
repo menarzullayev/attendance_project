@@ -118,3 +118,4 @@ test_data/
 
 # Env secrets
 .env
+docker-compose.override.yml

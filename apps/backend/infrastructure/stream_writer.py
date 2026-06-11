@@ -1,6 +1,8 @@
-"""RTSP stream output via GStreamer subprocess.
+"""HLS stream output via GStreamer hlssink2.
 
-Writes annotated BGR frames to mediamtx via gst-launch-1.0 fdsrc pipeline.
+Writes annotated BGR frames to gst-launch-1.0 fdsrc pipeline.
+hlssink2 produces .ts segments + live.m3u8 playlist in hls_dir.
+FastAPI serves those files directly — no mediamtx needed.
 A dedicated writer thread drains the queue so AI inference is never blocked.
 """
 
@@ -11,18 +13,19 @@ import shutil
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 from loguru import logger
 
 
 class RTSPStreamWriter:
-    """Push annotated frames → GStreamer → mediamtx → RTSP://host:PORT/live."""
+    """Push annotated frames → GStreamer hlssink2 → HLS files in hls_dir."""
 
-    def __init__(self, fps: int, bitrate_kbps: int, rtsp_port: int) -> None:
+    def __init__(self, fps: int, bitrate_kbps: int, hls_dir: str) -> None:
         self._fps = fps
         self._bitrate = bitrate_kbps
-        self._port = rtsp_port
+        self._hls_dir = Path(hls_dir)
         self._min_interval = 1.0 / fps
 
         self._proc: subprocess.Popen | None = None
@@ -36,42 +39,37 @@ class RTSPStreamWriter:
     def start(self, width: int, height: int) -> None:
         if shutil.which("gst-launch-1.0") is None:
             raise RuntimeError("gst-launch-1.0 not found — install gstreamer1.0-tools")
-        self._proc = subprocess.Popen(
+        self._hls_dir.mkdir(parents=True, exist_ok=True)
+        seg_pattern = str(self._hls_dir / "seg%05d.ts")
+        playlist = str(self._hls_dir / "live.m3u8")
+        self._proc = subprocess.Popen(  # noqa: S603, S607
             [
-                "gst-launch-1.0",
-                "-q",
-                "fdsrc",
-                "fd=0",
-                "!",
-                "rawvideoparse",
-                f"width={width}",
-                f"height={height}",
-                "format=bgr",
-                f"framerate={self._fps}/1",
-                "!",
-                "videoconvert",
-                "!",
-                "x264enc",
+                "gst-launch-1.0", "-q",
+                "fdsrc", "fd=0",
+                "!", "rawvideoparse",
+                f"width={width}", f"height={height}",
+                "format=bgr", f"framerate={self._fps}/1",
+                "!", "videoconvert",
+                "!", "x264enc",
                 "tune=zerolatency",
                 f"bitrate={self._bitrate}",
                 "speed-preset=ultrafast",
                 f"key-int-max={self._fps * 2}",
-                "!",
-                "h264parse",
-                "!",
-                "rtspclientsink",
-                f"location=rtsp://127.0.0.1:{self._port}/live",
-                "protocols=tcp",
-                "latency=0",
+                "!", "h264parse",
+                "!", "hlssink2",
+                f"location={seg_pattern}",
+                f"playlist-location={playlist}",
+                "target-duration=2",
+                "max-files=5",
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        self._thread = threading.Thread(target=self._writer_loop, name="rtsp-writer", daemon=True)
+        self._thread = threading.Thread(target=self._writer_loop, name="hls-writer", daemon=True)
         self._thread.start()
         self._started = True
-        logger.info("RTSP stream started", url=f"rtsp://<HOST>:{self._port}/live")
+        logger.info("HLS stream started", hls_dir=str(self._hls_dir))
 
     def push_frame(self, frame: np.ndarray) -> None:
         """Throttle to target FPS; drop frames when writer can't keep up."""
@@ -101,7 +99,7 @@ class RTSPStreamWriter:
             self._proc.terminate()
             self._proc.wait(timeout=3)
         self._started = False
-        logger.info("RTSP stream stopped")
+        logger.info("HLS stream stopped")
 
     # ── internal ──────────────────────────────────────────────────────────────
 
