@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup: warm connections + launch background workers. Shutdown: clean up."""
     settings = get_settings()
     setup_logging()
+    settings.STORAGE_LOCAL_PATH.mkdir(parents=True, exist_ok=True)
 
     # Suppress ONNX Runtime provider/Memcpy chatter in production logs.
     try:
