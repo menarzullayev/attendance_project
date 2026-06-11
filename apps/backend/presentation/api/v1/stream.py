@@ -110,9 +110,7 @@ async def hls_file(filename: str) -> Response:
     if not target.exists():
         raise HTTPException(status_code=404, detail="Segment not ready")
 
-    media_type = (
-        "application/vnd.apple.mpegurl" if filename.endswith(".m3u8") else "video/mp2t"
-    )
+    media_type = "application/vnd.apple.mpegurl" if filename.endswith(".m3u8") else "video/mp2t"
     return Response(
         content=target.read_bytes(),
         media_type=media_type,

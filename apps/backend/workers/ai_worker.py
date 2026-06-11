@@ -158,22 +158,51 @@ class SnapshotManager:
                 # Center label over face, clamp to frame edges
                 lx = max(0, min(x + w // 2 - (tw + pad * 2) // 2, fw - tw - pad * 2))
                 ly = max(y - pad, th + pad)
-                cv2.rectangle(out, (lx, ly - th - pad), (lx + tw + pad * 2, ly + pad // 2), (0, 200, 0), -1)
-                cv2.putText(out, label, (lx + pad, ly), cv2.FONT_HERSHEY_SIMPLEX, lbl_scale, (0, 0, 0), txt_thick, cv2.LINE_AA)
+                cv2.rectangle(
+                    out, (lx, ly - th - pad), (lx + tw + pad * 2, ly + pad // 2), (0, 200, 0), -1
+                )
+                cv2.putText(
+                    out,
+                    label,
+                    (lx + pad, ly),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    lbl_scale,
+                    (0, 0, 0),
+                    txt_thick,
+                    cv2.LINE_AA,
+                )
 
         # timestamp — bottom right
         ts = f"{now:%Y-%m-%d %H:%M:%S}"
         pad = int(scale * 8)
         (tw, th), _ = cv2.getTextSize(ts, cv2.FONT_HERSHEY_SIMPLEX, ts_scale, txt_thick)
         cv2.rectangle(out, (fw - tw - pad * 2, fh - th - pad * 2), (fw, fh), (0, 0, 0), -1)
-        cv2.putText(out, ts, (fw - tw - pad, fh - pad), cv2.FONT_HERSHEY_SIMPLEX, ts_scale, (255, 255, 255), txt_thick, cv2.LINE_AA)
+        cv2.putText(
+            out,
+            ts,
+            (fw - tw - pad, fh - pad),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            ts_scale,
+            (255, 255, 255),
+            txt_thick,
+            cv2.LINE_AA,
+        )
 
         # camera id — top left
         cam_label = f"CAM-{camera_id}"
         pad2 = int(scale * 6)
         (cw, ch), _ = cv2.getTextSize(cam_label, cv2.FONT_HERSHEY_SIMPLEX, cam_scale, txt_thick)
         cv2.rectangle(out, (0, 0), (cw + pad2 * 2, ch + pad2 * 2), (0, 0, 0), -1)
-        cv2.putText(out, cam_label, (pad2, ch + pad2), cv2.FONT_HERSHEY_SIMPLEX, cam_scale, (0, 220, 220), txt_thick, cv2.LINE_AA)
+        cv2.putText(
+            out,
+            cam_label,
+            (pad2, ch + pad2),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            cam_scale,
+            (0, 220, 220),
+            txt_thick,
+            cv2.LINE_AA,
+        )
 
         return out
 
@@ -322,7 +351,9 @@ def _process_frame(
     annotated: np.ndarray | None = None
     if settings.STREAM_ENABLED:
         annotated = _annotate_frame(
-            frame, active_tracks, _tick_fps(),
+            frame,
+            active_tracks,
+            _tick_fps(),
             scale_w=settings.STREAM_SCALE_WIDTH,
             scale_h=settings.STREAM_SCALE_HEIGHT,
         )
@@ -352,7 +383,9 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
         snapshot_url = None
         if t.best_frame is not None and t.user_id is not None:
             snapshot_url = _snap.save(
-                t.best_frame, t.user_id, camera_id,
+                t.best_frame,
+                t.user_id,
+                camera_id,
                 bbox=t.best_bbox,
                 full_name=t.full_name,
                 confidence=t.best_sim,
@@ -418,8 +451,8 @@ def _resolve_snapshot_path(snapshot_url: str | None) -> Path | None:
     prefix = "/storage/snapshots/"
     if not snapshot_url.startswith(prefix):
         return None
-    relative = snapshot_url[len(prefix):]
-    return (Path(get_settings().STORAGE_LOCAL_PATH).resolve() / relative)
+    relative = snapshot_url[len(prefix) :]
+    return Path(get_settings().STORAGE_LOCAL_PATH).resolve() / relative
 
 
 async def _push_to_sammu_now(event: dict[str, Any]) -> None:
@@ -467,7 +500,9 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
                 )
                 if photo_ok:
                     photo_path.unlink(missing_ok=True)
-                    logger.bind(visit_id=visit_id, photo_url=result).info("photo uploaded to sammu.uz")
+                    logger.bind(visit_id=visit_id, photo_url=result).info(
+                        "photo uploaded to sammu.uz"
+                    )
                 else:
                     logger.warning("photo upload failed, keeping local copy", error=result[:120])
     else:

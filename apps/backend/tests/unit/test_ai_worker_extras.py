@@ -188,6 +188,7 @@ class TestSnapshotManager:
 def _make_strack(**kwargs):
     """Create an uninitialized STrack with all recognition fields set to defaults."""
     from pipeline.bytetrack import STrack
+
     t = STrack.__new__(STrack)
     t.recognized = False
     t.confidence = 0.0
@@ -209,8 +210,14 @@ class TestUpdateRecognition:
     def test_updates_confidence_when_sim_higher(self) -> None:
         from workers.ai_worker import _update_recognition
 
-        track = _make_strack(recognized=True, confidence=0.5, user_id=1,
-                              sammu_user_id=1, full_name="Test", role="staff")
+        track = _make_strack(
+            recognized=True,
+            confidence=0.5,
+            user_id=1,
+            sammu_user_id=1,
+            full_name="Test",
+            role="staff",
+        )
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
@@ -281,8 +288,14 @@ class TestUpdateRecognition:
         frame2 = _fake_frame()
         frame2[:] = 42  # distinct value
 
-        match = {"user_id": 1, "sammu_user_id": 1, "has_sammu_mapping": True,
-                 "full_name": "T", "role": "staff", "similarity": 0.7}
+        match = {
+            "user_id": 1,
+            "sammu_user_id": 1,
+            "has_sammu_mapping": True,
+            "full_name": "T",
+            "role": "staff",
+            "similarity": 0.7,
+        }
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
@@ -300,8 +313,14 @@ class TestUpdateRecognition:
         from workers.ai_worker import _update_recognition
 
         track = _make_strack(best_sim=0.8)
-        match = {"user_id": 1, "sammu_user_id": 1, "has_sammu_mapping": True,
-                 "full_name": "T", "role": "staff", "similarity": 0.6}
+        match = {
+            "user_id": 1,
+            "sammu_user_id": 1,
+            "has_sammu_mapping": True,
+            "full_name": "T",
+            "role": "staff",
+            "similarity": 0.6,
+        }
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
@@ -571,10 +590,12 @@ class TestResolveSnapshotPath:
 
     def test_none_returns_none(self) -> None:
         from workers.ai_worker import _resolve_snapshot_path
+
         assert _resolve_snapshot_path(None) is None
 
     def test_wrong_prefix_returns_none(self) -> None:
         from workers.ai_worker import _resolve_snapshot_path
+
         assert _resolve_snapshot_path("/other/path/file.jpg") is None
 
 
@@ -600,13 +621,15 @@ class TestPushPhotoAsync:
             mock_client.post = AsyncMock(return_value=mock_resp)
             mock_client_cls.return_value = mock_client
 
-            ok, result = asyncio.run(push_photo_async(
-                url="https://example.com/api",
-                token="tok",
-                visit_id=42,
-                camera_id=1,
-                photo_path=photo,
-            ))
+            ok, result = asyncio.run(
+                push_photo_async(
+                    url="https://example.com/api",
+                    token="tok",
+                    visit_id=42,
+                    camera_id=1,
+                    photo_path=photo,
+                )
+            )
         assert ok is True
         assert result == "/cam-1/2026-06-11/42.jpg"
 
@@ -624,12 +647,14 @@ class TestPushPhotoAsync:
             mock_client.post = AsyncMock(side_effect=httpx.RequestError("timeout"))
             mock_client_cls.return_value = mock_client
 
-            ok, result = asyncio.run(push_photo_async(
-                url="https://example.com/api",
-                token="tok",
-                visit_id=42,
-                camera_id=1,
-                photo_path=photo,
-            ))
+            ok, result = asyncio.run(
+                push_photo_async(
+                    url="https://example.com/api",
+                    token="tok",
+                    visit_id=42,
+                    camera_id=1,
+                    photo_path=photo,
+                )
+            )
         assert ok is False
         assert "network" in result

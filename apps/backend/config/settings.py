@@ -135,7 +135,7 @@ class Settings(BaseSettings):
     STREAM_FPS: int = 30
     STREAM_BITRATE: int = 3000  # kbps — 720p30 uchun yetarli
     STREAM_HLS_DIR: str = "data/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
-    STREAM_SCALE_WIDTH: int = 1280   # videoscale target (4K → 720p)
+    STREAM_SCALE_WIDTH: int = 1280  # videoscale target (4K → 720p)
     STREAM_SCALE_HEIGHT: int = 720
 
     # ─── Yii2 Integration ───
