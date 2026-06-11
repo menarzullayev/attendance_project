@@ -99,7 +99,7 @@ class Settings(BaseSettings):
     # ─── AI: Detection (dynamic — production tested) ───
     # Available: yolov11n-face | scrfd_34g_gnkps | buffalo_l
     DETECTION_MODEL: Literal["yolov11n-face", "scrfd_34g_gnkps", "buffalo_l"] = "yolov11n-face"
-    AI_DEVICE: Literal["cpu", "cuda"] = "cpu"
+    AI_DEVICE: Literal["cpu", "cuda", "auto"] = "auto"
     AI_PROVIDERS: str = "CPUExecutionProvider"
     AI_DETECTION_SIZE: int = 640
     # SAS-12: face detection threshold (lower → more detections, more false positives)

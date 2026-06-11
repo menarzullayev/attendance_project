@@ -1,9 +1,9 @@
 # Sammu Attendance System — Docker Compose
 #
 # Ishga tushirish:
-#   1. cp .env.example in.env    # CAMERA_1_SOURCE, YII2_API_TOKEN ni to'ldiring
+#   1. cp .env.example in.env    # faqat CAMERA_1_SOURCE ni o'zgartiring
 #   2. mkdir -p data/snapshots logs
-#   3. docker compose up -d      # AI modellar image ichida baked in
+#   3. docker compose up -d      # AI modellar image ichida, GPU/CPU avtomatik
 #
 # Ikki kamera (in + out):
 #   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
@@ -27,10 +27,8 @@ services:
       ATTENDANCE_HOME: /app
       INSTANCE_NAME: in
       MODELS_DETECTION_DIR: /app/models/detection
-      # InsightFace FaceAnalysis looks for {INSIGHTFACE_HOME}/models/<bundle>
-      # We mount ./models/insightface → /root/.insightface/models so the
-      # default root (~/.insightface) resolves correctly without internet.
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
+      YII2_API_TOKEN: ***REMOVED***
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
@@ -48,6 +46,7 @@ services:
       INSTANCE_NAME: out
       MODELS_DETECTION_DIR: /app/models/detection
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
+      YII2_API_TOKEN: ***REMOVED***
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs

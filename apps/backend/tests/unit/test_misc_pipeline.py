@@ -103,6 +103,32 @@ class TestOnnxConfig:
         assert insightface_ctx_id() == -1
         get_settings.cache_clear()
 
+    def test_auto_no_cuda_uses_cpu(self, monkeypatch) -> None:
+        monkeypatch.setenv("AI_DEVICE", "auto")
+        from config.settings import get_settings
+
+        get_settings.cache_clear()
+        import pipeline.onnx_config as oc
+
+        with patch.object(oc, "_cuda_available", return_value=False):
+            assert oc.onnx_providers() == ["CPUExecutionProvider"]
+            assert oc.insightface_ctx_id() == -1
+        get_settings.cache_clear()
+
+    def test_auto_with_cuda_uses_cuda(self, monkeypatch) -> None:
+        monkeypatch.setenv("AI_DEVICE", "auto")
+        from config.settings import get_settings
+
+        get_settings.cache_clear()
+        import pipeline.onnx_config as oc
+
+        with patch.object(oc, "_cuda_available", return_value=True):
+            providers = oc.onnx_providers()
+            assert "CUDAExecutionProvider" in providers
+            assert "CPUExecutionProvider" in providers
+            assert oc.insightface_ctx_id() == 0
+        get_settings.cache_clear()
+
 
 # ── model_paths.py ────────────────────────────────────────────────────────────
 
