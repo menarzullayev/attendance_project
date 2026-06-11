@@ -60,8 +60,7 @@ API:
 | `dist/binary/attendance-server` | GPU binary (~2.2 GB, CUDA ichida) |
 | `models/detection/` | YOLO face detector |
 | `models/insightface/` | ArcFace + landmark modellar |
-| `in.env` / `out.env` | Kirish / chiqish konfiguratsiya |
-| `.env.example` | Annotatsiyalangan shablon (barcha sozlamalar izohi) |
+| `in.env` / `out.env` | Kirish / chiqish konfiguratsiya (tayyor — faqat tahrir kerak) |
 
 AI modellar paketda — internetdan yuklab olish **shart emas**.
 

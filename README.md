@@ -69,9 +69,8 @@ make package
 # Universitetda
 tar -xzf attendance-university-YYYY-MM-DD.tar.gz
 cd attendance-university-YYYY-MM-DD
-cp .env.example .env
-nano .env          # RTSP URL + Yii2 token
-./attendance
+nano in.env        # RTSP URL + Yii2 token
+./attendance in    # kirish (out: ./attendance out)
 ```
 
 API: `http://SERVER_IP:8000/docs`
@@ -134,7 +133,7 @@ sudo systemctl restart attendance-api
 ### `install.sh` (source + uv)
 
 ```bash
-cp .env.example .env && nano .env
+nano in.env            # repo'da tayyor — RTSP URL + Yii2 token
 sudo bash install.sh
 ```
 
@@ -143,10 +142,10 @@ sudo bash install.sh
 ## Lokal ishlab chiqish
 
 ```bash
-cp .env.example .env
+nano in.env            # repo'da tayyor — sozlamalarni o'zgartiring
 ./attendance setup     # deps + migrate
 make dev               # yoki ./attendance
-make test              # 107 ta test
+make test              # pytest
 ```
 
 **Asosiy `make` buyruqlari:**
@@ -166,9 +165,8 @@ make test              # 107 ta test
 ```
 attendance_project/
 ├── attendance                 # ← One-click launcher (asosiy kirish nuqtasi)
-├── .env.example               # Dinamik konfiguratsiya shabloni
+├── in.env / out.env           # Kirish/chiqish instance konfiguratsiyasi (tayyor)
 ├── apps/backend/              FastAPI + AI + workers
-├── config/                    university.env.example
 ├── dist/
 │   ├── binary/attendance-server   PyInstaller binary
 │   └── attendance-university-*.tar.gz

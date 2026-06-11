@@ -50,8 +50,8 @@ cd attendance_project
 # Backend deps
 cd apps/backend && uv sync && cd ../..
 
-# .env tayyorlash
-cp .env.example .env
+# Konfiguratsiya — repo'da tayyor in.env / out.env bor, faqat tahrir kerak
+nano in.env
 # CAMERA_SOURCE, YII2_API_TOKEN ni to'ldiring
 
 # Database — SQLite (fayl: data/attendance.db, Docker shart emas)

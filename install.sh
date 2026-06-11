@@ -42,34 +42,35 @@ echo -e "${GREEN}  Sammu Attendance System — O'rnatish${NC}"
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# ─── 1. .env tekshiruvi ────────────────────────────────────────────────────
-step "1/7  .env konfiguratsiya fayli"
+# ─── 1. Konfiguratsiya fayli tekshiruvi ───────────────────────────────────
+step "1/7  Konfiguratsiya fayli"
 
-ENV_SRC="$SCRIPT_DIR/.env"
-if [ ! -f "$ENV_SRC" ]; then
-    if [ -f "$SCRIPT_DIR/.env.example" ]; then
-        cp "$SCRIPT_DIR/.env.example" "$ENV_SRC"
-        warn ".env topilmadi — .env.example dan yaratildi"
-        warn "CAMERA_SOURCE ni real RTSP URL bilan to'ldiring:"
-        warn "  nano $ENV_SRC"
-        warn "Keyin qayta ishga tushiring: sudo bash install.sh"
-        exit 1
-    else
-        err ".env va .env.example ham yo'q"
-        exit 1
+# Yangi sxema (in.env/out.env, 2-instance) yoki legacy .env'ni qabul qiladi.
+ENV_SRC=""
+for candidate in "$SCRIPT_DIR/in.env" "$SCRIPT_DIR/.env" "$SCRIPT_DIR/out.env"; do
+    if [ -f "$candidate" ]; then
+        ENV_SRC="$candidate"
+        break
     fi
+done
+
+if [ -z "$ENV_SRC" ]; then
+    err "Konfiguratsiya fayli topilmadi (in.env, .env yoki out.env)"
+    err "Repo ichida in.env / out.env tayyor — qaytadan clone qiling yoki paketdan oling."
+    exit 1
 fi
 
-if grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP' "$ENV_SRC"; then
-    err ".env hali to'ldirilmagan. Quyidagilarni o'zgartiring:"
+if grep -qE '__CHANGE_ME__|USER:PASSWORD@KAMERA_IP|LOGIN:PAROL@KAMERA_IP|LOGIN:PAROL@OUT_CAMERA_IP' "$ENV_SRC"; then
+    err "$(basename "$ENV_SRC") hali to'ldirilmagan. Quyidagilarni o'zgartiring:"
     err "  CAMERA_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/..."
+    err "  YII2_API_TOKEN=..."
     err "Keyin: sudo bash install.sh"
     exit 1
 fi
 
-# .env dan o'zgaruvchilarni o'qish
+# Env fayldan o'zgaruvchilarni o'qish
 set -a; source "$ENV_SRC"; set +a
-ok ".env tekshirildi"
+ok "$(basename "$ENV_SRC") tekshirildi"
 
 # ─── 2. Tizim paketlari ────────────────────────────────────────────────────
 step "2/7  Tizim paketlari (apt)"
