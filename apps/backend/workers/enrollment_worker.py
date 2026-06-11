@@ -19,6 +19,7 @@ from config.settings import get_settings
 from infrastructure.ai_db import (
     get_user_enrollment_state,
     mark_enrollment_failed,
+    mark_enrollment_no_photo,
     upsert_user,
 )
 from infrastructure.yii2 import Yii2HttpClient
@@ -52,15 +53,8 @@ def _upsert_from_user(user: Any) -> None:
 # Batch loop progress logni shovqinsiz chiqarish uchun throttle.
 # (Bir xil "enrollment batch progress" loglari juda ko'p bo'lib ketadi.)
 _PROGRESS_LOG_THROTTLE_S = 60.0
-# Permanent until sammu.uz photo URL changes or batch re-sync runs.
-_SKIP_FAILED_REASONS = frozenset(
-    {
-        "photo_404",
-        "photo_invalid",
-        "no_photo_url",
-        "photo_placeholder",
-    }
-)
+# Genuine failures that should be retried next cycle (photo might be fixed).
+_RETRY_FAILED_REASONS = frozenset({"download_error"})
 
 
 def _failure_reason_from_exc(exc: Exception) -> str:
@@ -83,25 +77,37 @@ async def _enroll_user_photo(
     client: Yii2HttpClient,
     user_id: int,
     photo_url: str,
-) -> bool:
-    """Download photo and generate embedding. Returns True on success."""
+) -> bool | None:
+    """Download photo and generate embedding.
+
+    Returns:
+        True  — embedding created (enrolled)
+        None  — no usable photo (expected data gap, not a failure)
+        False — photo exists but face could not be extracted
+    Raises:
+        Exception — unexpected download or processing error
+    """
     try:
         photo_bytes = await client.download_photo(photo_url)
     except Exception as exc:
-        mark_enrollment_failed(user_id, _failure_reason_from_exc(exc), log=False)
+        reason = _failure_reason_from_exc(exc)
+        if reason == "photo_404":
+            mark_enrollment_no_photo(user_id, reason)
+            return None
+        mark_enrollment_failed(user_id, reason, log=False)
         raise
 
     img = _decode_photo(photo_bytes)
     if img is None:
-        mark_enrollment_failed(user_id, "photo_invalid", log=False)
-        return False
+        mark_enrollment_no_photo(user_id, "photo_invalid")
+        return None
 
     if is_sammu_placeholder_photo(img, raw_bytes=photo_bytes):
-        mark_enrollment_failed(user_id, "photo_placeholder", log=False)
+        mark_enrollment_no_photo(user_id, "photo_placeholder")
         logger.bind(user_id=user_id).debug(
             "enrollment skipped — sammu.uz default avatar (not a real photo)"
         )
-        return False
+        return None
 
     ok = await generate_embedding_for_user(user_id, photo_bytes)
     if not ok:
@@ -122,7 +128,6 @@ async def _run_batch_enrollment_inner() -> None:
     client = Yii2HttpClient()
     enrolled = 0
     skipped_complete = 0
-    skipped_failed = 0
     no_photo = 0
     failed = 0
     error_samples: list[dict[str, object]] = []
@@ -147,14 +152,15 @@ async def _run_batch_enrollment_inner() -> None:
                 processed=idx,
                 total=total,
                 enrolled=enrolled,
+                no_photo=no_photo,
                 failed=failed,
-                pending=total - (enrolled + failed),
+                pending=total - (enrolled + no_photo + failed),
             ).info("enrollment progress")
 
         _upsert_from_user(user)
 
         if not user.photo_url:
-            mark_enrollment_failed(user.id, "no_photo_url", log=False)
+            mark_enrollment_no_photo(user.id, "no_photo_url")
             no_photo += 1
             continue
 
@@ -163,24 +169,28 @@ async def _run_batch_enrollment_inner() -> None:
             skipped_complete += 1
             enrolled += 1
             continue
+        if state and state["enrollment_status"] == "no_photo":
+            # Already confirmed to have no usable photo — skip until next re-sync.
+            no_photo += 1
+            continue
         if (
             state
             and state["enrollment_status"] == "failed"
-            and state.get("enrollment_failure_reason") in _SKIP_FAILED_REASONS
+            and state.get("enrollment_failure_reason") not in _RETRY_FAILED_REASONS
         ):
-            skipped_failed += 1
             failed += 1
             continue
 
         try:
-            ok = await _enroll_user_photo(client, user.id, user.photo_url)
-            if ok:
+            result = await _enroll_user_photo(client, user.id, user.photo_url)
+            if result is True:
                 enrolled += 1
+            elif result is None:
+                no_photo += 1
             else:
                 failed += 1
         except Exception as exc:
-            # Outer handler guarantees "pending" never sticks forever.
-            # If _enroll_user_photo throws, we still mark the user as failed.
+            # Outer handler: only truly unexpected errors reach here.
             mark_enrollment_failed(user.id, _failure_reason_from_exc(exc), log=False)
             failed += 1
             if len(error_samples) < _MAX_ERROR_SAMPLES:
@@ -195,6 +205,7 @@ async def _run_batch_enrollment_inner() -> None:
     logger.bind(
         total=total,
         enrolled=enrolled,
+        no_photo=no_photo,
         failed=failed,
     ).info("enrollment batch complete")
 

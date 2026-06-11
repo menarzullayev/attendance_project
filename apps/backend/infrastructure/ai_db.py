@@ -510,6 +510,18 @@ def mark_enrollment_failed(
         logger.bind(user_id=user_id, reason=reason).info("enrollment marked failed")
 
 
+def mark_enrollment_no_photo(user_id: int, reason: str) -> None:
+    """User has no usable photo — expected data-quality gap, not a system error."""
+    sql = """
+        UPDATE users
+        SET enrollment_status = 'no_photo', enrollment_failure_reason = ?
+        WHERE id = ?
+    """
+    with _ai_db() as conn:
+        conn.execute(sql, (reason[:64], user_id))
+        conn.commit()
+
+
 def count_outbox_pending() -> int:
     try:
         with _sync_db() as c:
@@ -535,6 +547,17 @@ def count_enrollment_failed() -> int:
         with _sync_db() as c:
             row = c.execute(
                 "SELECT COUNT(*) FROM users WHERE enrollment_status = 'failed' AND is_active = 1"
+            ).fetchone()
+        return int(row[0]) if row else 0
+    except Exception:
+        return -1
+
+
+def count_enrollment_no_photo() -> int:
+    try:
+        with _sync_db() as c:
+            row = c.execute(
+                "SELECT COUNT(*) FROM users WHERE enrollment_status = 'no_photo' AND is_active = 1"
             ).fetchone()
         return int(row[0]) if row else 0
     except Exception:
@@ -633,15 +656,16 @@ def upsert_user(data: dict) -> None:
             synced_at = excluded.synced_at,
             enrollment_status = CASE
                 WHEN users.enrollment_status = 'complete' THEN 'complete'
-                WHEN users.enrollment_status = 'failed'
-                     AND excluded.photo_url IS users.photo_url THEN 'failed'
-                WHEN users.enrollment_status = 'failed'
+                WHEN users.enrollment_status IN ('failed', 'no_photo')
+                     AND excluded.photo_url IS users.photo_url
+                     THEN users.enrollment_status
+                WHEN users.enrollment_status IN ('failed', 'no_photo')
                      AND excluded.photo_url != users.photo_url THEN 'pending'
                 ELSE users.enrollment_status
             END,
             enrollment_failure_reason = CASE
                 WHEN users.enrollment_status = 'complete' THEN NULL
-                WHEN users.enrollment_status = 'failed'
+                WHEN users.enrollment_status IN ('failed', 'no_photo')
                      AND excluded.photo_url IS users.photo_url
                      THEN users.enrollment_failure_reason
                 ELSE NULL

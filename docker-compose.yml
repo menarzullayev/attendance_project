@@ -2,9 +2,8 @@
 #
 # Ishga tushirish:
 #   1. cp .env.example in.env    # CAMERA_1_SOURCE, YII2_API_TOKEN ni to'ldiring
-#   2. mkdir -p models/detection models/insightface data/snapshots logs
-#   3. AI modellarni  models/detection/  va  models/insightface/  ga nusxalang
-#   4. docker compose up -d
+#   2. mkdir -p data/snapshots logs
+#   3. docker compose up -d      # AI modellar image ichida baked in
 #
 # Ikki kamera (in + out):
 #   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
@@ -34,8 +33,6 @@ services:
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
     volumes:
       - ./data:/app/data
-      - ./models/detection:/app/models/detection:ro
-      - ./models/insightface:/root/.insightface/models:ro
       - ./logs:/app/logs
     ports:
       - "8000:8000"
@@ -53,8 +50,6 @@ services:
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
     volumes:
       - ./data:/app/data
-      - ./models/detection:/app/models/detection:ro
-      - ./models/insightface:/root/.insightface/models:ro
       - ./logs:/app/logs
     ports:
       - "8001:8000"

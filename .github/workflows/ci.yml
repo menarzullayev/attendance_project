@@ -131,8 +131,24 @@ jobs:
   docker-build:
     name: Docker build (CPU)
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v6
+      - name: Cache AI models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: ai-models-v1
+      - name: Download AI models from release
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: |
+          gh release download v1-models --pattern "models.tar.gz" --repo "$GITHUB_REPOSITORY"
+          tar -xzf models.tar.gz
+          rm models.tar.gz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
       - name: Build image
         uses: docker/build-push-action@v6
@@ -147,8 +163,12 @@ jobs:
         run: |
           docker run --rm sammu-attendance:ci python -c "
           import insightface, onnxruntime, fastapi, sqlalchemy, cv2
+          from pathlib import Path
+          assert Path('/app/models/detection/yolov11n-face.onnx').exists(), 'detection model missing'
+          assert Path('/root/.insightface/models/buffalo_l/w600k_r50.onnx').exists(), 'recognition model missing'
           print('insightface:', insightface.__version__)
           print('onnxruntime:', onnxruntime.__version__)
+          print('Models: OK')
           print('All OK')
           "
 
@@ -163,6 +183,20 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v6
+      - name: Cache AI models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: ai-models-v1
+      - name: Download AI models from release
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: |
+          gh release download v1-models --pattern "models.tar.gz" --repo "$GITHUB_REPOSITORY"
+          tar -xzf models.tar.gz
+          rm models.tar.gz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -190,6 +224,20 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v6
+      - name: Cache AI models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: ai-models-v1
+      - name: Download AI models from release
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: |
+          gh release download v1-models --pattern "models.tar.gz" --repo "$GITHUB_REPOSITORY"
+          tar -xzf models.tar.gz
+          rm models.tar.gz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:

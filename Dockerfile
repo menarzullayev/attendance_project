@@ -39,6 +39,12 @@ COPY --from=builder /root/.local /root/.local
 WORKDIR /app
 COPY apps/backend/ .
 
+# AI models baked into the image — downloaded from GitHub Release in CI.
+# Detection model at /app/models/detection/, InsightFace bundle at /root/.insightface/models/.
+# Both paths match MODELS_DETECTION_DIR and MODELS_INSIGHTFACE_DIR env vars.
+COPY models/detection/ /app/models/detection/
+COPY models/insightface/ /root/.insightface/models/
+
 ENV ATTENDANCE_HOME=/app \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

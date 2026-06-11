@@ -114,17 +114,17 @@ class TestEnrollUserPhoto:
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
         assert result is True
 
-    def test_invalid_image_returns_false(self) -> None:
+    def test_invalid_image_returns_none(self) -> None:
         from workers.enrollment_worker import _enroll_user_photo
 
         mock_client = AsyncMock()
         mock_client.download_photo.return_value = b"\xde\xad\xbe\xef" * 20
 
-        with patch("workers.enrollment_worker.mark_enrollment_failed"):
+        with patch("workers.enrollment_worker.mark_enrollment_no_photo"):
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
-        assert result is False
+        assert result is None
 
-    def test_placeholder_photo_returns_false(self) -> None:
+    def test_placeholder_photo_returns_none(self) -> None:
         from workers.enrollment_worker import _enroll_user_photo
 
         mock_client = AsyncMock()
@@ -132,10 +132,25 @@ class TestEnrollUserPhoto:
 
         with (
             patch("workers.enrollment_worker.is_sammu_placeholder_photo", return_value=True),
-            patch("workers.enrollment_worker.mark_enrollment_failed"),
+            patch("workers.enrollment_worker.mark_enrollment_no_photo"),
         ):
             result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
-        assert result is False
+        assert result is None
+
+    def test_photo_404_returns_none_without_raising(self) -> None:
+        from workers.enrollment_worker import _enroll_user_photo
+
+        mock_client = AsyncMock()
+        resp = MagicMock()
+        resp.status_code = 404
+        mock_client.download_photo.side_effect = httpx.HTTPStatusError(
+            "not found", request=MagicMock(), response=resp
+        )
+
+        with patch("workers.enrollment_worker.mark_enrollment_no_photo") as mock_no_photo:
+            result = asyncio.run(_enroll_user_photo(mock_client, 42, "http://x.com/p.jpg"))
+        assert result is None
+        mock_no_photo.assert_called_once_with(42, "photo_404")
 
     def test_download_error_raises(self) -> None:
         from workers.enrollment_worker import _enroll_user_photo
@@ -195,11 +210,11 @@ class TestRunBatchEnrollmentInner:
         with (
             patch("workers.enrollment_worker.Yii2HttpClient", return_value=mock_client),
             patch("workers.enrollment_worker.upsert_user"),
-            patch("workers.enrollment_worker.mark_enrollment_failed") as mock_fail,
+            patch("workers.enrollment_worker.mark_enrollment_no_photo") as mock_no_photo,
             patch("workers.enrollment_worker.get_user_enrollment_state", return_value=None),
         ):
             asyncio.run(_run_batch_enrollment_inner())
-            mock_fail.assert_called_once_with(user.id, "no_photo_url", log=False)
+            mock_no_photo.assert_called_once_with(user.id, "no_photo_url")
 
     def test_skips_already_complete_user(self) -> None:
         from workers.enrollment_worker import _run_batch_enrollment_inner
@@ -217,14 +232,14 @@ class TestRunBatchEnrollmentInner:
             asyncio.run(_run_batch_enrollment_inner())
             # No enroll call needed
 
-    def test_skips_permanently_failed_user(self) -> None:
+    def test_skips_no_photo_user(self) -> None:
         from workers.enrollment_worker import _run_batch_enrollment_inner
 
         user = _make_user()
         mock_client = AsyncMock()
         mock_client.list_all_users.return_value = [user]
         state = {
-            "enrollment_status": "failed",
+            "enrollment_status": "no_photo",
             "has_embedding": False,
             "enrollment_failure_reason": "photo_404",
         }

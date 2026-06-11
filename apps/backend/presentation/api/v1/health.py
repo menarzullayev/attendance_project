@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from config.settings import get_settings
 from infrastructure.ai_db import (
     count_enrollment_failed,
+    count_enrollment_no_photo,
     count_enrollment_pending,
     count_outbox_pending,
     is_db_accessible,
@@ -42,6 +43,7 @@ class WorkerStatusResponse(BaseModel):
     ai_worker: dict
     outbox_pending: int
     enrollment_pending: int
+    enrollment_no_photo: int
     enrollment_failed: int
     last_event_at: str | None
 
@@ -66,6 +68,7 @@ async def health() -> WorkerStatusResponse:
         ai_worker=_ai_worker_status(),
         outbox_pending=pending,
         enrollment_pending=count_enrollment_pending(),
+        enrollment_no_photo=count_enrollment_no_photo(),
         enrollment_failed=count_enrollment_failed(),
         last_event_at=max_event_seen_at(),
     )

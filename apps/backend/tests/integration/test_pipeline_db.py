@@ -790,14 +790,59 @@ class TestUpsertUser:
         assert u["enrollment_status"] == "complete"  # not reset
         assert u["full_name"] == "New Name"  # metadata updated
 
+    def test_no_photo_same_url_stays_no_photo(self, temp_db) -> None:
+        """A no_photo user must not be retried if the photo URL hasn't changed
+        — the next sync would hit the same 404 or placeholder."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, "
+            "enrollment_status, enrollment_failure_reason) "
+            "VALUES (1, 'X', 'staff', 1, 'http://same.jpg', 'no_photo', 'photo_404')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+
+        upsert_user({"id": 1, "full_name": "X", "role": "staff", "photo_url": "http://same.jpg"})
+
+        u = self._read_user(temp_db, 1)
+        assert u["enrollment_status"] == "no_photo"
+        assert u["enrollment_failure_reason"] == "photo_404"  # preserved
+
+    def test_no_photo_new_url_resets_to_pending(self, temp_db) -> None:
+        """CRITICAL: When a no_photo user uploads a real photo (URL changes),
+        enrollment_status must reset to 'pending' so the next sync retries.
+        Without this fix a user who finally adds a photo would never get enrolled."""
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active, photo_url, "
+            "enrollment_status, enrollment_failure_reason) "
+            "VALUES (1, 'X', 'staff', 1, 'http://old.jpg', 'no_photo', 'photo_404')"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import upsert_user
+
+        upsert_user(
+            {"id": 1, "full_name": "X", "role": "staff", "photo_url": "http://new.jpg"}
+        )  # URL changed — user uploaded a real photo
+
+        u = self._read_user(temp_db, 1)
+        assert u["enrollment_status"] == "pending", "New photo URL must trigger re-enrollment"
+        assert u["enrollment_failure_reason"] is None, (
+            "Failure reason must be cleared when retrying"
+        )
+
     def test_failed_same_photo_stays_failed(self, temp_db) -> None:
-        """A permanent failure (e.g. photo_404) must not be retried if the
+        """A genuine failure (e.g. face_not_detected) must not be retried if the
         photo URL hasn't changed — the next sync would fail for the same reason."""
         conn = sqlite3.connect(str(temp_db))
         conn.execute(
             "INSERT INTO users (id, full_name, role, is_active, photo_url, "
             "enrollment_status, enrollment_failure_reason) "
-            "VALUES (1, 'X', 'staff', 1, 'http://same.jpg', 'failed', 'photo_404')"
+            "VALUES (1, 'X', 'staff', 1, 'http://same.jpg', 'failed', 'face_not_detected')"
         )
         conn.commit()
         conn.close()
@@ -808,7 +853,7 @@ class TestUpsertUser:
 
         u = self._read_user(temp_db, 1)
         assert u["enrollment_status"] == "failed"
-        assert u["enrollment_failure_reason"] == "photo_404"  # preserved
+        assert u["enrollment_failure_reason"] == "face_not_detected"  # preserved
 
     def test_failed_new_photo_resets_to_pending(self, temp_db) -> None:
         """CRITICAL: When a failed user gets a new photo URL, enrollment_status
@@ -818,7 +863,7 @@ class TestUpsertUser:
         conn.execute(
             "INSERT INTO users (id, full_name, role, is_active, photo_url, "
             "enrollment_status, enrollment_failure_reason) "
-            "VALUES (1, 'X', 'staff', 1, 'http://old.jpg', 'failed', 'photo_404')"
+            "VALUES (1, 'X', 'staff', 1, 'http://old.jpg', 'failed', 'face_not_detected')"
         )
         conn.commit()
         conn.close()
@@ -926,7 +971,7 @@ class TestEnrollmentHelpers:
 
         from infrastructure.ai_db import mark_enrollment_failed
 
-        mark_enrollment_failed(1, "photo_404", log=False)
+        mark_enrollment_failed(1, "face_not_detected", log=False)
 
         conn = sqlite3.connect(str(temp_db))
         row = conn.execute(
@@ -935,6 +980,27 @@ class TestEnrollmentHelpers:
         conn.close()
 
         assert row[0] == "failed"
+        assert row[1] == "face_not_detected"
+
+    def test_mark_enrollment_no_photo_sets_status(self, temp_db) -> None:
+        conn = sqlite3.connect(str(temp_db))
+        conn.execute(
+            "INSERT INTO users (id, full_name, role, is_active) VALUES (1, 'X', 'staff', 1)"
+        )
+        conn.commit()
+        conn.close()
+
+        from infrastructure.ai_db import mark_enrollment_no_photo
+
+        mark_enrollment_no_photo(1, "photo_404")
+
+        conn = sqlite3.connect(str(temp_db))
+        row = conn.execute(
+            "SELECT enrollment_status, enrollment_failure_reason FROM users WHERE id=1"
+        ).fetchone()
+        conn.close()
+
+        assert row[0] == "no_photo"
         assert row[1] == "photo_404"
 
     def test_get_user_enrollment_state_returns_correct_fields(self, temp_db) -> None:
