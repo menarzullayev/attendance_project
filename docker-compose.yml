@@ -2,8 +2,7 @@
 #
 # Ishga tushirish:
 #   1. cp .env.example in.env    # faqat CAMERA_1_SOURCE ni o'zgartiring
-#   2. mkdir -p data/snapshots logs
-#   3. docker compose up -d      # AI modellar image ichida, GPU/CPU avtomatik
+#   2. docker compose up -d      # papkalar, modellar, GPU/CPU — hammasi avtomatik
 #
 # Ikki kamera (in + out):
 #   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
