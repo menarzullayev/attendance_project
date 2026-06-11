@@ -33,8 +33,7 @@ DETECTION_MODELS = {
     # Agar yo'q bo'lsa: ultralytics eksporti yoki loyiha administratoridan oling.
     "yolov11n-face": None,
     "scrfd_34g_gnkps": (
-        "https://huggingface.co/immich-app/scrfd_34g_gnkps"
-        "/resolve/main/scrfd_34g_gnkps.onnx"
+        "https://huggingface.co/immich-app/scrfd_34g_gnkps/resolve/main/scrfd_34g_gnkps.onnx"
     ),
 }
 
@@ -70,14 +69,19 @@ def download_detection(name: str) -> None:
 
     url = DETECTION_MODELS[name]
     if url is None:
-        print(f"  ERROR: {name}.onnx not found in local cache and no public URL available.", file=sys.stderr)
+        print(
+            f"  ERROR: {name}.onnx not found in local cache and no public URL available.",
+            file=sys.stderr,
+        )
         print(f"  Lokal kesh joylari: {[str(c) for c in DETECTION_LOCAL_CACHES]}", file=sys.stderr)
         print("  Loyiha administratoridan yolov11n-face.onnx faylini oling.", file=sys.stderr)
         return
 
     print(f"  downloading {name}.onnx ...")
     urllib.request.urlretrieve(url, dest, reporthook=_progress)
-    print(f"\r  saved → {dest.relative_to(PROJECT_ROOT)} ({dest.stat().st_size // 1024 // 1024} MB)")
+    print(
+        f"\r  saved → {dest.relative_to(PROJECT_ROOT)} ({dest.stat().st_size // 1024 // 1024} MB)"
+    )
 
 
 def download_insightface_bundle(bundle: str) -> None:
@@ -97,11 +101,13 @@ def download_insightface_bundle(bundle: str) -> None:
     else:
         # Download via InsightFace into a temp root, then copy to our directory.
         import tempfile
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)
             print(f"  downloading {bundle} via InsightFace ...")
             try:
                 from insightface.app import FaceAnalysis
+
                 fa = FaceAnalysis(name=bundle, root=str(tmp_root))
                 fa.prepare(ctx_id=-1)
             except Exception as exc:
@@ -120,7 +126,9 @@ def download_insightface_bundle(bundle: str) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument(
         "--bundle",
         choices=INSIGHTFACE_BUNDLES,
@@ -138,7 +146,9 @@ def main() -> None:
     args = ap.parse_args()
 
     det_models = list(DETECTION_MODELS) if args.all else (args.detection or ["yolov11n-face"])
-    bundles = INSIGHTFACE_BUNDLES if args.all else list({b for b in ["buffalo_l", args.bundle] if b})
+    bundles = (
+        INSIGHTFACE_BUNDLES if args.all else list({b for b in ["buffalo_l", args.bundle] if b})
+    )
 
     print(f"Target directory: {PROJECT_ROOT}/models/\n")
 
