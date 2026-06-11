@@ -134,9 +134,11 @@ class Settings(BaseSettings):
 
     # ─── RTSP Streaming (optional — requires --stream flag or STREAM_ENABLED=true) ───
     STREAM_ENABLED: bool = False
-    STREAM_FPS: int = 15
-    STREAM_BITRATE: int = 2000  # kbps
+    STREAM_FPS: int = 30
+    STREAM_BITRATE: int = 3000  # kbps — 720p30 uchun yetarli
     STREAM_HLS_DIR: str = "/tmp/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
+    STREAM_SCALE_WIDTH: int = 1280   # videoscale target (4K → 720p)
+    STREAM_SCALE_HEIGHT: int = 720
 
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"

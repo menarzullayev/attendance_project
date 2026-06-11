@@ -1,5 +1,5 @@
 # ─── Stage 1: wheels ────────────────────────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim-bookworm AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
@@ -26,10 +26,15 @@ RUN pip install --no-cache-dir --user \
         "${ONNX_PKG}"
 
 # ─── Stage 2: runtime ───────────────────────────────────────────────────────────
-FROM python:3.12-slim
+# bookworm (Debian 12) is pinned explicitly:
+#   - trixie (Debian 13) rejects NVIDIA repo's SHA1-signed keyring
+#   - bookworm has the looser GnuPG policy needed for the cuda-keyring package
+FROM python:3.12-slim-bookworm
+
+ARG ONNX_PKG="onnxruntime==1.20.1"
 
 # libglib2.0-0: OpenCV; libgomp1: ONNXRuntime multi-threading
-# gstreamer stack: used only when --stream is passed (RTSP output)
+# gstreamer stack: used only when --stream is passed
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libglib2.0-0 \
         libgomp1 \
@@ -39,6 +44,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         gstreamer1.0-plugins-bad \
         gstreamer1.0-plugins-ugly \
     && rm -rf /var/lib/apt/lists/*
+
+# cuDNN 9 + CUDA compute libs for onnxruntime-gpu (skipped on CPU build).
+# Requires nvidia-container-toolkit on the host and --gpus flag at runtime.
+RUN if echo "${ONNX_PKG}" | grep -q "gpu"; then \
+        apt-get update && apt-get install -y --no-install-recommends curl \
+        && curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/debian12/x86_64/cuda-keyring_1.1-1_all.deb \
+               -o /tmp/cuda-keyring.deb \
+        && dpkg -i /tmp/cuda-keyring.deb && rm /tmp/cuda-keyring.deb \
+        && apt-get update && apt-get install -y --no-install-recommends \
+               cuda-libraries-12-4 \
+               cuda-nvrtc-12-4 \
+               libcudnn9-cuda-12 \
+        && apt-get purge -y --auto-remove curl \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # mediamtx — lightweight RTSP server (only active when STREAM_ENABLED=true)
 ARG MEDIAMTX_VERSION=1.9.1

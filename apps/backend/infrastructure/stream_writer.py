@@ -22,10 +22,19 @@ from loguru import logger
 class RTSPStreamWriter:
     """Push annotated frames → GStreamer hlssink2 → HLS files in hls_dir."""
 
-    def __init__(self, fps: int, bitrate_kbps: int, hls_dir: str) -> None:
+    def __init__(
+        self,
+        fps: int,
+        bitrate_kbps: int,
+        hls_dir: str,
+        scale_width: int = 1280,
+        scale_height: int = 720,
+    ) -> None:
         self._fps = fps
         self._bitrate = bitrate_kbps
         self._hls_dir = Path(hls_dir)
+        self._scale_w = scale_width
+        self._scale_h = scale_height
         self._min_interval = 1.0 / fps
 
         self._proc: subprocess.Popen | None = None
@@ -50,6 +59,8 @@ class RTSPStreamWriter:
                 f"width={width}", f"height={height}",
                 "format=bgr", f"framerate={self._fps}/1",
                 "!", "videoconvert",
+                "!", "videoscale",
+                "!", f"video/x-raw,width={self._scale_w},height={self._scale_h}",
                 "!", "x264enc",
                 "tune=zerolatency",
                 f"bitrate={self._bitrate}",
@@ -104,17 +115,38 @@ class RTSPStreamWriter:
     # ── internal ──────────────────────────────────────────────────────────────
 
     def _writer_loop(self) -> None:
+        """Write frames at target FPS, repeating the last frame when AI is slower.
+
+        AI inference runs at ~12 fps on CPU; GStreamer expects a steady 30 fps.
+        Without repetition hlssink2 produces irregular segment durations → freeze.
+        """
+        frame_interval = 1.0 / self._fps
+        last_frame: np.ndarray | None = None
+        next_write = time.monotonic()
+
         while True:
-            item = self._frame_queue.get()
-            if item is None:
-                break
+            now = time.monotonic()
+            wait = max(0.001, next_write - now)
+            try:
+                item = self._frame_queue.get(timeout=wait)
+                if item is None:  # stop sentinel
+                    break
+                last_frame = item
+            except queue.Empty:
+                pass  # no new AI frame — will repeat last_frame below
+
+            if last_frame is None:
+                next_write += frame_interval
+                continue
+
             if self._proc is None or self._proc.poll() is not None:
                 logger.warning("GStreamer pipeline died — stream stopped")
                 break
             try:
                 assert self._proc.stdin is not None
-                self._proc.stdin.write(item.tobytes())
+                self._proc.stdin.write(last_frame.tobytes())
                 self._proc.stdin.flush()
             except OSError:
                 logger.warning("GStreamer pipe broken — stream stopped")
                 break
+            next_write += frame_interval

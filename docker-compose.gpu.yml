@@ -22,6 +22,9 @@ services:
               capabilities: [gpu]
 
   attendance-out:
+    build:
+      args:
+        ONNX_PKG: "onnxruntime-gpu==1.20.1"
     image: ghcr.io/menarzullayev/attendance_project:gpu
     environment:
       AI_DEVICE: cuda
