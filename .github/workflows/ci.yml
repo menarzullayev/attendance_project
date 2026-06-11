@@ -202,8 +202,13 @@ jobs:
         run: |
           docker tag sammu-attendance:ci ghcr.io/${{ github.repository }}:latest
           docker tag sammu-attendance:ci ghcr.io/${{ github.repository }}:${{ github.sha }}
-          docker push ghcr.io/${{ github.repository }}:latest
-          docker push ghcr.io/${{ github.repository }}:${{ github.sha }}
+          for tag in latest ${{ github.sha }}; do
+            for attempt in 1 2 3; do
+              docker push ghcr.io/${{ github.repository }}:$tag && break
+              echo "Push attempt $attempt failed, retrying in 15s..."
+              sleep 15
+            done
+          done
 
   # ─── GPU image — only on version tags (v*) ────────────────────────────────
   # Building GPU on every main push wastes 7+ minutes for an image rarely used.
@@ -241,13 +246,23 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:gpu
-            ghcr.io/${{ github.repository }}:gpu-${{ github.ref_name }}
+          load: true
+          push: false
+          tags: sammu-attendance:gpu-ci
           build-args: ONNX_PKG=onnxruntime-gpu==1.20.1
           cache-from: type=gha,scope=gpu
           cache-to: type=gha,scope=gpu,mode=max
+      - name: Push GPU image to GHCR
+        run: |
+          docker tag sammu-attendance:gpu-ci ghcr.io/${{ github.repository }}:gpu
+          docker tag sammu-attendance:gpu-ci ghcr.io/${{ github.repository }}:gpu-${{ github.ref_name }}
+          for tag in gpu gpu-${{ github.ref_name }}; do
+            for attempt in 1 2 3; do
+              docker push ghcr.io/${{ github.repository }}:$tag && break
+              echo "Push attempt $attempt failed, retrying in 15s..."
+              sleep 15
+            done
+          done
 
   ci-passed:
     name: CI Status
