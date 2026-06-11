@@ -216,8 +216,8 @@ def _update_recognition(
         track.full_name = str(m["full_name"])
         track.role = str(m["role"])
         track.recognized = True
-        # local_only: sammu_user_id fell back to user_id (no real sammu mapping)
-        track.local_only = track.sammu_user_id == track.user_id
+        # local_only: no real sammu_user_id in DB (NULL, fell back to user_id via COALESCE)
+        track.local_only = not m.get("has_sammu_mapping", True)
         track.snapshot_url = _snap.save(frame, track.user_id, camera_id)
     track.confidence = max(track.confidence, sim)
 

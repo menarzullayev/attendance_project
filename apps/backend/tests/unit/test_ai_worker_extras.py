@@ -207,6 +207,7 @@ class TestUpdateRecognition:
                 {
                     "user_id": 1,
                     "sammu_user_id": 1,
+                    "has_sammu_mapping": True,
                     "full_name": "Test",
                     "role": "staff",
                     "similarity": 0.95,
@@ -215,6 +216,56 @@ class TestUpdateRecognition:
         ):
             _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
         assert track.confidence == pytest.approx(0.95)
+
+    def test_local_only_false_when_has_sammu_mapping(self) -> None:
+        from workers.ai_worker import _update_recognition
+        from pipeline.bytetrack import STrack
+
+        track = STrack.__new__(STrack)
+        track.recognized = False
+        track.confidence = 0.0
+
+        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
+        with patch(
+            "workers.ai_worker.search_face",
+            return_value=[
+                {
+                    "user_id": 1,
+                    "sammu_user_id": 1,
+                    "has_sammu_mapping": True,
+                    "full_name": "Test",
+                    "role": "staff",
+                    "similarity": 0.8,
+                }
+            ],
+        ):
+            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+        assert track.local_only is False
+
+    def test_local_only_true_when_no_sammu_mapping(self) -> None:
+        from workers.ai_worker import _update_recognition
+        from pipeline.bytetrack import STrack
+
+        track = STrack.__new__(STrack)
+        track.recognized = False
+        track.confidence = 0.0
+
+        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
+        with patch(
+            "workers.ai_worker.search_face",
+            return_value=[
+                {
+                    "user_id": 5,
+                    "sammu_user_id": 5,
+                    "has_sammu_mapping": False,
+                    "full_name": "Local User",
+                    "role": "staff",
+                    "similarity": 0.8,
+                }
+            ],
+        ):
+            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+        assert track.local_only is True
 
     def test_no_op_when_no_matches(self) -> None:
         from workers.ai_worker import _update_recognition

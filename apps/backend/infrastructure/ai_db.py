@@ -188,6 +188,7 @@ class FAISSStore:
         sql = """
             SELECT id AS user_id,
                    COALESCE(sammu_user_id, id) AS sammu_user_id,
+                   (sammu_user_id IS NOT NULL) AS has_sammu_mapping,
                    full_name, role, group_id, embedding
             FROM users
             WHERE embedding IS NOT NULL AND is_active = 1
@@ -210,6 +211,7 @@ class FAISSStore:
                 {
                     "user_id": row["user_id"],
                     "sammu_user_id": row["sammu_user_id"],
+                    "has_sammu_mapping": bool(row["has_sammu_mapping"]),
                     "full_name": row["full_name"],
                     "role": row["role"],
                     "group_id": row["group_id"],
