@@ -269,8 +269,9 @@ class TestProcessFrame:
 
         pause_for_enrollment()
         try:
-            result = _process_frame(1, _fake_frame())
-            assert result == []
+            events, annotated = _process_frame(1, _fake_frame())
+            assert events == []
+            assert annotated is None
         finally:
             resume_after_enrollment()
 
@@ -369,7 +370,7 @@ class TestAiWorkerLoop:
             frame = _fake_frame()
             await frame_queue.put((1, frame))
 
-            with patch("workers.ai_worker._process_frame", return_value=[]):
+            with patch("workers.ai_worker._process_frame", return_value=([], None)):
                 task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
                 await asyncio.sleep(0.1)
                 shutdown.set()
@@ -396,7 +397,7 @@ class TestAiWorkerLoop:
             await frame_queue.put((1, frame))
 
             with (
-                patch("workers.ai_worker._process_frame", return_value=events),
+                patch("workers.ai_worker._process_frame", return_value=(events, None)),
                 patch("workers.ai_worker._push_to_sammu_now", new_callable=AsyncMock) as mock_push,
             ):
                 task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
@@ -480,7 +481,7 @@ class TestAiWorkerLoopFinally:
             await frame_queue.put((1, _fake_frame()))
 
             with (
-                patch("workers.ai_worker._process_frame", return_value=events),
+                patch("workers.ai_worker._process_frame", return_value=(events, None)),
                 patch("workers.ai_worker._push_to_sammu_now", side_effect=_slow_push),
                 patch("workers.ai_worker.publish", new_callable=AsyncMock),
             ):

@@ -4,6 +4,11 @@
 #   1. cp .env.example in.env    # faqat CAMERA_1_SOURCE ni o'zgartiring
 #   2. docker compose up -d      # papkalar, modellar, GPU/CPU — hammasi avtomatik
 #
+# RTSP stream ko'rish (ixtiyoriy):
+#   in.env ga qo'shing: STREAM_ENABLED=true
+#   yoki: command: ["/app/start.sh", "--stream"]
+#   Keyin: vlc rtsp://SERVER_IP:8554/live
+#
 # Ikki kamera (in + out):
 #   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
 #   docker compose --profile two-camera up -d
@@ -33,6 +38,7 @@ services:
       - ./logs:/app/logs
     ports:
       - "8000:8000"
+      - "8554:8554"   # RTSP stream — STREAM_ENABLED=true bo'lsa aktiv
 
   # ─── Camera 2 (chiqish) — ixtiyoriy ─────────────────────────────────────────
   attendance-out:

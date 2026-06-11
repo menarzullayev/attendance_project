@@ -73,6 +73,7 @@ ignore = [
     "RUF059",   # unused unpacked variable: common in test tuple destructuring
 ]
 "**/scripts/**/*.py" = ["T201", "S108", "S603", "S607", "N806", "S310"]
+"**/infrastructure/stream_writer.py" = ["S603", "S607"]
 "**/alembic/**/*.py" = ["I001", "T20"]
 
 [tool.ruff.lint.isort]

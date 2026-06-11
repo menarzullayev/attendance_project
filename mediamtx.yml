@@ -1,0 +1,7 @@
+logLevel: warn
+
+rtsp:
+  address: :8554
+
+paths:
+  live: {}

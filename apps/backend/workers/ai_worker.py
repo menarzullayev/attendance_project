@@ -17,8 +17,11 @@ import time as _time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
+
+if TYPE_CHECKING:
+    from infrastructure.stream_writer import RTSPStreamWriter
 
 import cv2
 import numpy as np
@@ -159,6 +162,45 @@ class SnapshotManager:
 _snap = SnapshotManager()
 
 
+# ── Streaming FPS counter ──────────────────────────────────────────────────────
+
+_fps_last_t: float = 0.0
+_fps_frames: int = 0
+_fps_current: float = 0.0
+
+
+def _tick_fps() -> float:
+    global _fps_last_t, _fps_frames, _fps_current  # noqa: PLW0603
+    now = _time.monotonic()
+    _fps_frames += 1
+    elapsed = now - _fps_last_t
+    if elapsed >= 1.0:
+        _fps_current = _fps_frames / max(elapsed, 1e-9)
+        _fps_frames = 0
+        _fps_last_t = now
+    return _fps_current
+
+
+def _annotate_frame(
+    frame: np.ndarray,
+    active_tracks: list[STrack],
+    fps: float,
+) -> np.ndarray:
+    out = frame.copy()
+    for track in active_tracks:
+        x, y, w, h = int(track.bbox[0]), int(track.bbox[1]), int(track.bbox[2]), int(track.bbox[3])
+        color: tuple[int, int, int] = (0, 255, 0) if track.recognized else (0, 165, 255)
+        cv2.rectangle(out, (x, y), (x + w, y + h), color, 2)
+        label = f"{track.full_name} {track.confidence:.0%}" if track.recognized else "Unknown"
+        cv2.putText(
+            out, label, (x, max(y - 6, 14)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA
+        )
+    cv2.putText(
+        out, f"FPS {fps:.0f}", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2, cv2.LINE_AA
+    )
+    return out
+
+
 # ── Recognition helper ─────────────────────────────────────────────────────────
 
 
@@ -189,15 +231,17 @@ def _update_recognition(
 # ── Core frame processing ──────────────────────────────────────────────────────
 
 
-def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
+def _process_frame(
+    camera_id: int, frame: np.ndarray
+) -> tuple[list[dict[str, Any]], np.ndarray | None]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
     if not _enrollment_gate.wait(timeout=0):
-        return []
+        return [], None
 
     _cleanup_stale_trackers()
     settings = get_settings()
     if float(frame.mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
-        return []
+        return [], None
 
     detections = _get_pipeline().analyze(frame)
     tracker = _get_tracker(camera_id)
@@ -216,7 +260,11 @@ def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
                 settings.AI_CONFIDENCE_THRESHOLD,
             )
 
-    return _events_from_expired(expired_tracks, camera_id)
+    annotated: np.ndarray | None = None
+    if settings.STREAM_ENABLED:
+        annotated = _annotate_frame(frame, active_tracks, _tick_fps())
+
+    return _events_from_expired(expired_tracks, camera_id), annotated
 
 
 def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[dict[str, Any]]:
@@ -331,11 +379,13 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 async def ai_worker_loop(
     frame_queue: asyncio.Queue[tuple[int, object]],
     shutdown: asyncio.Event,
+    stream_writer: RTSPStreamWriter | None = None,
 ) -> None:
     """Dequeue frames, process in thread, publish events."""
     loop = asyncio.get_running_loop()
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai-gpu")
     _push_tasks: set[asyncio.Task[None]] = set()
+    _stream_started = False
 
     logger.info("AI worker started")
     try:
@@ -346,8 +396,17 @@ async def ai_worker_loop(
                 continue
 
             try:
-                events = await loop.run_in_executor(executor, _process_frame, camera_id, frame)
+                events, annotated = await loop.run_in_executor(
+                    executor, _process_frame, camera_id, frame
+                )
                 record_ai_heartbeat()
+
+                if stream_writer is not None and annotated is not None:
+                    if not _stream_started:
+                        h, w = annotated.shape[:2]
+                        stream_writer.start(w, h)
+                        _stream_started = True
+                    stream_writer.push_frame(annotated)
 
                 for event in events:
                     await publish(event)

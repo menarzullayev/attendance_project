@@ -56,10 +56,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     shutdown = asyncio.Event()
     frame_queue: asyncio.Queue = asyncio.Queue(maxsize=50)
 
+    # RTSP stream writer (enabled via STREAM_ENABLED=true or --stream flag in start.sh)
+    stream_writer = None
+    if settings.STREAM_ENABLED:
+        from infrastructure.stream_writer import RTSPStreamWriter
+
+        stream_writer = RTSPStreamWriter(
+            fps=settings.STREAM_FPS,
+            bitrate_kbps=settings.STREAM_BITRATE,
+            rtsp_port=settings.STREAM_RTSP_PORT,
+        )
+        logger.info("RTSP streaming enabled", port=settings.STREAM_RTSP_PORT)
+
     tasks: list[asyncio.Task] = []
 
     # AI worker (GPU/CPU inference, ThreadPoolExecutor)
-    tasks.append(asyncio.create_task(ai_worker_loop(frame_queue, shutdown), name="ai-worker"))
+    tasks.append(
+        asyncio.create_task(ai_worker_loop(frame_queue, shutdown, stream_writer), name="ai-worker")
+    )
 
     # Camera 1 — kirish (entrance)
     tasks.append(
@@ -101,6 +115,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # ─── Shutdown ───
     logger.info("shutting down workers")
+    if stream_writer is not None:
+        stream_writer.stop()
     shutdown.set()
     for task in tasks:
         task.cancel()

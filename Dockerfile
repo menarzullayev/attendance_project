@@ -29,15 +29,34 @@ RUN pip install --no-cache-dir --user \
 FROM python:3.12-slim
 
 # libglib2.0-0: OpenCV; libgomp1: ONNXRuntime multi-threading
+# gstreamer stack: used only when --stream is passed (RTSP output)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libglib2.0-0 \
         libgomp1 \
+        gstreamer1.0-tools \
+        gstreamer1.0-plugins-base \
+        gstreamer1.0-plugins-good \
+        gstreamer1.0-plugins-bad \
+        gstreamer1.0-plugins-ugly \
+    && rm -rf /var/lib/apt/lists/*
+
+# mediamtx — lightweight RTSP server (only active when STREAM_ENABLED=true)
+ARG MEDIAMTX_VERSION=1.9.1
+RUN apt-get update && apt-get install -y --no-install-recommends wget \
+    && wget -qO /tmp/mediamtx.tar.gz \
+       "https://github.com/bluenviron/mediamtx/releases/download/v${MEDIAMTX_VERSION}/mediamtx_v${MEDIAMTX_VERSION}_linux_amd64.tar.gz" \
+    && tar -xzf /tmp/mediamtx.tar.gz -C /usr/local/bin mediamtx \
+    && rm /tmp/mediamtx.tar.gz \
+    && apt-get purge -y --auto-remove wget \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /root/.local /root/.local
 
 WORKDIR /app
 COPY apps/backend/ .
+COPY start.sh /app/start.sh
+COPY mediamtx.yml /app/mediamtx.yml
+RUN chmod +x /app/start.sh
 
 # AI models baked into the image — downloaded from GitHub Release in CI.
 # Detection model at /app/models/detection/, InsightFace bundle at /root/.insightface/models/.
@@ -50,9 +69,9 @@ ENV ATTENDANCE_HOME=/app \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH=/root/.local/bin:$PATH
 
-EXPOSE 8000
+EXPOSE 8000 8554
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["/app/start.sh"]

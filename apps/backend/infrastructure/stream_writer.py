@@ -1,0 +1,122 @@
+"""RTSP stream output via GStreamer subprocess.
+
+Writes annotated BGR frames to mediamtx via gst-launch-1.0 fdsrc pipeline.
+A dedicated writer thread drains the queue so AI inference is never blocked.
+"""
+
+from __future__ import annotations
+
+import queue
+import shutil
+import subprocess
+import threading
+import time
+
+import numpy as np
+from loguru import logger
+
+
+class RTSPStreamWriter:
+    """Push annotated frames → GStreamer → mediamtx → RTSP://host:PORT/live."""
+
+    def __init__(self, fps: int, bitrate_kbps: int, rtsp_port: int) -> None:
+        self._fps = fps
+        self._bitrate = bitrate_kbps
+        self._port = rtsp_port
+        self._min_interval = 1.0 / fps
+
+        self._proc: subprocess.Popen | None = None
+        self._thread: threading.Thread | None = None
+        self._frame_queue: queue.Queue[np.ndarray | None] = queue.Queue(maxsize=2)
+        self._last_push = 0.0
+        self._started = False
+
+    # ── public API ────────────────────────────────────────────────────────────
+
+    def start(self, width: int, height: int) -> None:
+        if shutil.which("gst-launch-1.0") is None:
+            raise RuntimeError("gst-launch-1.0 not found — install gstreamer1.0-tools")
+        self._proc = subprocess.Popen(
+            [
+                "gst-launch-1.0",
+                "-q",
+                "fdsrc",
+                "fd=0",
+                "!",
+                "rawvideoparse",
+                f"width={width}",
+                f"height={height}",
+                "format=bgr",
+                f"framerate={self._fps}/1",
+                "!",
+                "videoconvert",
+                "!",
+                "x264enc",
+                "tune=zerolatency",
+                f"bitrate={self._bitrate}",
+                "speed-preset=ultrafast",
+                f"key-int-max={self._fps * 2}",
+                "!",
+                "h264parse",
+                "!",
+                "rtspclientsink",
+                f"location=rtsp://127.0.0.1:{self._port}/live",
+                "protocols=tcp",
+                "latency=0",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self._thread = threading.Thread(target=self._writer_loop, name="rtsp-writer", daemon=True)
+        self._thread.start()
+        self._started = True
+        logger.info("RTSP stream started", url=f"rtsp://<HOST>:{self._port}/live")
+
+    def push_frame(self, frame: np.ndarray) -> None:
+        """Throttle to target FPS; drop frames when writer can't keep up."""
+        if not self._started:
+            return
+        now = time.monotonic()
+        if now - self._last_push < self._min_interval:
+            return
+        self._last_push = now
+        try:
+            self._frame_queue.put_nowait(frame)
+        except queue.Full:
+            pass  # drop — writer is behind, stream skips a frame
+
+    def stop(self) -> None:
+        if not self._started:
+            return
+        self._frame_queue.put(None)  # sentinel → writer thread exits
+        if self._thread:
+            self._thread.join(timeout=3)
+        if self._proc:
+            try:
+                if self._proc.stdin:
+                    self._proc.stdin.close()
+            except OSError:
+                pass
+            self._proc.terminate()
+            self._proc.wait(timeout=3)
+        self._started = False
+        logger.info("RTSP stream stopped")
+
+    # ── internal ──────────────────────────────────────────────────────────────
+
+    def _writer_loop(self) -> None:
+        while True:
+            item = self._frame_queue.get()
+            if item is None:
+                break
+            if self._proc is None or self._proc.poll() is not None:
+                logger.warning("GStreamer pipeline died — stream stopped")
+                break
+            try:
+                assert self._proc.stdin is not None
+                self._proc.stdin.write(item.tobytes())
+                self._proc.stdin.flush()
+            except OSError:
+                logger.warning("GStreamer pipe broken — stream stopped")
+                break

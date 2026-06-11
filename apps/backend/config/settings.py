@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     TARGET_FPS: float = 15.0
     CAMERA_RTSP_TIMEOUT: int = 10
 
+    # ─── RTSP Streaming (optional — requires --stream flag or STREAM_ENABLED=true) ───
+    STREAM_ENABLED: bool = False
+    STREAM_FPS: int = 15
+    STREAM_BITRATE: int = 2000  # kbps
+    STREAM_RTSP_PORT: int = 8554
+
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"
     YII2_API_TOKEN: SecretStr = SecretStr("mock_token_dev")
