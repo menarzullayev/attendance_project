@@ -8,6 +8,7 @@ RTSP streams reconnect automatically every 5 s on failure.
 from __future__ import annotations
 
 import asyncio
+import queue
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
@@ -26,21 +27,21 @@ _RECONNECT_DELAY = 5.0  # seconds between RTSP reconnect attempts
 def _drain(
     grabber: IFrameGrabber,
     camera_id: int,
-    frame_queue: asyncio.Queue[tuple[int, object]],
-    loop: asyncio.AbstractEventLoop,
-    frame_interval: float,
-    last_dispatch: list[float],
+    frame_queue: queue.Queue,
     shutdown: asyncio.Event | None,
 ) -> bool:
-    """Drain grabber frames into queue. Returns True if shutdown was requested."""
+    """Drain grabber frames into queue. Returns True if shutdown was requested.
+
+    No throttling here — queue maxsize acts as the flow-control valve.
+    Excess frames are dropped by put_nowait when AI can't keep up.
+    """
     for frame in grabber:
         if shutdown and shutdown.is_set():
             return True
-        now = time.monotonic()
-        if now - last_dispatch[0] < frame_interval:
-            continue
-        last_dispatch[0] = now
-        asyncio.run_coroutine_threadsafe(frame_queue.put((camera_id, frame.copy())), loop)
+        try:
+            frame_queue.put_nowait((camera_id, frame.copy()))
+        except queue.Full:
+            pass
     return False
 
 
@@ -48,10 +49,7 @@ def _open_and_drain(
     camera_id: int,
     source: str,
     mode: str,
-    frame_queue: asyncio.Queue[tuple[int, object]],
-    loop: asyncio.AbstractEventLoop,
-    frame_interval: float,
-    last_dispatch: list[float],
+    frame_queue: queue.Queue,
     shutdown: asyncio.Event | None,
 ) -> bool:
     """One connection attempt. Returns True when the outer loop should stop."""
@@ -64,9 +62,7 @@ def _open_and_drain(
             rtsp_timeout=get_settings().CAMERA_RTSP_TIMEOUT,
         )
         logger.bind(camera_id=camera_id, mode=mode).info("camera started")
-        stopped = _drain(
-            grabber, camera_id, frame_queue, loop, frame_interval, last_dispatch, shutdown
-        )
+        stopped = _drain(grabber, camera_id, frame_queue, shutdown)
         if stopped or mode == "video_file":
             if not stopped:
                 logger.bind(camera_id=camera_id).info("video file ended")
@@ -88,17 +84,12 @@ def _run_camera(
     camera_id: int,
     source: str,
     mode: str,
-    frame_queue: asyncio.Queue[tuple[int, object]],
-    loop: asyncio.AbstractEventLoop,
-    frame_interval: float,
+    frame_queue: queue.Queue,
     shutdown: asyncio.Event | None,
 ) -> None:
     """Blocking camera loop with auto-reconnect for RTSP streams."""
-    last_dispatch: list[float] = [0.0]
     while not (shutdown and shutdown.is_set()):
-        done = _open_and_drain(
-            camera_id, source, mode, frame_queue, loop, frame_interval, last_dispatch, shutdown
-        )
+        done = _open_and_drain(camera_id, source, mode, frame_queue, shutdown)
         if done or (shutdown and shutdown.is_set()):
             break
         time.sleep(_RECONNECT_DELAY)  # pragma: no cover
@@ -109,13 +100,12 @@ async def camera_loop(
     camera_id: int,
     source: str,
     mode: str,
-    frame_queue: asyncio.Queue[tuple[int, object]],
+    frame_queue: queue.Queue,
     target_fps: float = 5.0,
     shutdown: asyncio.Event | None = None,
 ) -> None:
     """Grab frames and push them onto frame_queue at target_fps rate."""
     loop = asyncio.get_running_loop()
-    frame_interval = 1.0 / max(target_fps, 0.1)
 
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"cam-{camera_id}") as ex:
         await loop.run_in_executor(
@@ -125,7 +115,5 @@ async def camera_loop(
             source,
             mode,
             frame_queue,
-            loop,
-            frame_interval,
             shutdown,
         )

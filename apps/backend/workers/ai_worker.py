@@ -1,7 +1,7 @@
 """AI worker — consumes camera frames, runs face pipeline, writes events to DB.
 
-Runs GPU/CPU inference in a dedicated ThreadPoolExecutor (blocking ops),
-then publishes recognition events to the in-process event bus.
+Runs as a dedicated thread (not asyncio) to avoid event-loop scheduling overhead.
+Publishes recognition events to the in-process event bus via run_coroutine_threadsafe.
 
 Tracking flow (BYTETrack + Kalman):
   detect → Kalman predict → IoU match → recognize on each frame
@@ -12,9 +12,9 @@ Tracking flow (BYTETrack + Kalman):
 from __future__ import annotations
 
 import asyncio
+import queue as _queue
 import threading
 import time as _time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -372,30 +372,34 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 # ── Main async loop ────────────────────────────────────────────────────────────
 
 
-async def ai_worker_loop(
-    frame_queue: asyncio.Queue[tuple[int, object]],
+def ai_worker_loop(
+    frame_queue: _queue.Queue,
     shutdown: asyncio.Event,
+    loop: asyncio.AbstractEventLoop,
     stream_writer: RTSPStreamWriter | None = None,
 ) -> None:
-    """Dequeue frames, process in thread, publish events."""
-    loop = asyncio.get_running_loop()
-    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai-gpu")
-    _push_tasks: set[asyncio.Task[None]] = set()
+    """Dedicated AI thread — processes frames directly, schedules async callbacks on loop."""
     _stream_started = False
+    _frame_count = 0
+    _fps_log_last = _time.monotonic()
 
     logger.info("AI worker started")
     try:
         while not shutdown.is_set():
             try:
-                camera_id, frame = await asyncio.wait_for(frame_queue.get(), timeout=1.0)
-            except TimeoutError:
+                camera_id, frame = frame_queue.get(timeout=1.0)
+            except _queue.Empty:
                 continue
 
             try:
-                events, annotated = await loop.run_in_executor(
-                    executor, _process_frame, camera_id, frame
-                )
+                events, annotated = _process_frame(camera_id, frame)
                 record_ai_heartbeat()
+                _frame_count += 1
+                _now = _time.monotonic()
+                if _now - _fps_log_last >= 10.0:
+                    logger.debug(f"AI thread fps={round(_frame_count / (_now - _fps_log_last), 1)}")
+                    _frame_count = 0
+                    _fps_log_last = _now
 
                 if stream_writer is not None and annotated is not None:
                     if not _stream_started:
@@ -405,17 +409,13 @@ async def ai_worker_loop(
                     stream_writer.push_frame(annotated)
 
                 for event in events:
-                    await publish(event)
-                    if event.get("outbox_id"):
-                        task = asyncio.create_task(_push_to_sammu_now(event))
-                        _push_tasks.add(task)
-                        task.add_done_callback(_push_tasks.discard)
+                    if not loop.is_closed():
+                        asyncio.run_coroutine_threadsafe(publish(event), loop)
+                    if event.get("outbox_id") and not loop.is_closed():
+                        asyncio.run_coroutine_threadsafe(_push_to_sammu_now(event), loop)
             except Exception:
                 logger.exception("AI frame processing failed")
     finally:
-        executor.shutdown(wait=False)
-        if _push_tasks:
-            await asyncio.gather(*_push_tasks, return_exceptions=True)  # pragma: no cover
         logger.info("AI worker stopped")
 
 

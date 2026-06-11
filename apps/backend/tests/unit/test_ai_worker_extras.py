@@ -316,67 +316,78 @@ class TestPushToSammuNow:
 
 class TestAiWorkerLoop:
     def test_loop_processes_frame_and_stops(self) -> None:
+        import queue
+        import threading
         from workers.ai_worker import ai_worker_loop
 
-        async def _run() -> None:
-            frame_queue: asyncio.Queue = asyncio.Queue()
-            shutdown = asyncio.Event()
-            frame = _fake_frame()
-            await frame_queue.put((1, frame))
+        frame_queue: queue.Queue = queue.Queue()
+        shutdown = asyncio.Event()
+        mock_loop = MagicMock()
+        mock_loop.is_closed.return_value = False
+        frame_queue.put((1, _fake_frame()))
 
-            with patch("workers.ai_worker._process_frame", return_value=([], None)):
-                task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
-                await asyncio.sleep(0.1)
-                shutdown.set()
-                await asyncio.wait_for(task, timeout=3.0)
+        with patch("workers.ai_worker._process_frame", return_value=([], None)):
+            t = threading.Thread(
+                target=ai_worker_loop, args=(frame_queue, shutdown, mock_loop), daemon=True
+            )
+            t.start()
+            time.sleep(0.1)
+            shutdown.set()
+            t.join(timeout=3.0)
 
-        asyncio.run(_run())
+        assert not t.is_alive()
 
-    def test_loop_publishes_events_with_outbox(self) -> None:
+    def test_loop_schedules_push_for_events_with_outbox(self) -> None:
+        import queue
+        import threading
         from workers.ai_worker import ai_worker_loop
 
         outbox_id = str(uuid4())
-        events = [
-            {
-                "outbox_id": outbox_id,
-                "sammu_user_id": 1,
-                "camera_id": 1,
-            }
-        ]
+        events = [{"outbox_id": outbox_id, "sammu_user_id": 1, "camera_id": 1}]
 
-        async def _run() -> None:
-            frame_queue: asyncio.Queue = asyncio.Queue()
-            shutdown = asyncio.Event()
-            frame = _fake_frame()
-            await frame_queue.put((1, frame))
+        frame_queue: queue.Queue = queue.Queue()
+        shutdown = asyncio.Event()
+        mock_loop = MagicMock()
+        mock_loop.is_closed.return_value = False
+        frame_queue.put((1, _fake_frame()))
 
-            with (
-                patch("workers.ai_worker._process_frame", return_value=(events, None)),
-                patch("workers.ai_worker._push_to_sammu_now", new_callable=AsyncMock) as mock_push,
-            ):
-                task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
-                await asyncio.sleep(0.2)
-                shutdown.set()
-                await asyncio.wait_for(task, timeout=3.0)
-                mock_push.assert_called()
+        with (
+            patch("workers.ai_worker._process_frame", return_value=(events, None)),
+            patch("workers.ai_worker._push_to_sammu_now"),
+            patch("workers.ai_worker.publish"),
+            patch("asyncio.run_coroutine_threadsafe") as mock_rcts,
+        ):
+            t = threading.Thread(
+                target=ai_worker_loop, args=(frame_queue, shutdown, mock_loop), daemon=True
+            )
+            t.start()
+            time.sleep(0.1)
+            shutdown.set()
+            t.join(timeout=3.0)
 
-        asyncio.run(_run())
+        mock_rcts.assert_called()
 
     def test_loop_handles_processing_exception(self) -> None:
+        import queue
+        import threading
         from workers.ai_worker import ai_worker_loop
 
-        async def _run() -> None:
-            frame_queue: asyncio.Queue = asyncio.Queue()
-            shutdown = asyncio.Event()
-            await frame_queue.put((1, _fake_frame()))
+        frame_queue: queue.Queue = queue.Queue()
+        shutdown = asyncio.Event()
+        mock_loop = MagicMock()
+        mock_loop.is_closed.return_value = False
+        frame_queue.put((1, _fake_frame()))
 
-            with patch("workers.ai_worker._process_frame", side_effect=RuntimeError("oops")):
-                task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
-                await asyncio.sleep(0.1)
-                shutdown.set()
-                await asyncio.wait_for(task, timeout=3.0)
+        with patch("workers.ai_worker._process_frame", side_effect=RuntimeError("oops")):
+            t = threading.Thread(
+                target=ai_worker_loop, args=(frame_queue, shutdown, mock_loop), daemon=True
+            )
+            t.start()
+            time.sleep(0.1)
+            shutdown.set()
+            t.join(timeout=3.0)
 
-        asyncio.run(_run())
+        assert not t.is_alive()
 
 
 # ── generate_embedding_for_user ────────────────────────────────────────────────
@@ -413,40 +424,32 @@ class TestGenerateEmbedding:
 
 
 class TestAiWorkerLoopFinally:
-    def test_gathers_pending_push_tasks_on_shutdown(self) -> None:
-        """Line 355: await asyncio.gather(*_push_tasks) in finally when tasks pending."""
+    def test_skips_push_when_loop_closed(self) -> None:
+        """Events are not scheduled when the event loop is already closed."""
+        import queue
+        import threading
         from workers.ai_worker import ai_worker_loop
-        from uuid import uuid4
-
-        push_started = asyncio.Event()
-        push_can_finish = asyncio.Event()
-        gather_called = []
-
-        async def _slow_push(event):
-            push_started.set()
-            await push_can_finish.wait()
-            gather_called.append(1)
 
         events = [{"outbox_id": str(uuid4()), "sammu_user_id": 1, "camera_id": 1}]
+        frame_queue: queue.Queue = queue.Queue()
+        shutdown = asyncio.Event()
+        mock_loop = MagicMock()
+        mock_loop.is_closed.return_value = True  # loop already closed
+        frame_queue.put((1, _fake_frame()))
 
-        async def _run() -> None:
-            frame_queue: asyncio.Queue = asyncio.Queue()
-            shutdown = asyncio.Event()
-            await frame_queue.put((1, _fake_frame()))
+        with (
+            patch("workers.ai_worker._process_frame", return_value=(events, None)),
+            patch("asyncio.run_coroutine_threadsafe") as mock_rcts,
+        ):
+            t = threading.Thread(
+                target=ai_worker_loop, args=(frame_queue, shutdown, mock_loop), daemon=True
+            )
+            t.start()
+            time.sleep(0.1)
+            shutdown.set()
+            t.join(timeout=3.0)
 
-            with (
-                patch("workers.ai_worker._process_frame", return_value=(events, None)),
-                patch("workers.ai_worker._push_to_sammu_now", side_effect=_slow_push),
-                patch("workers.ai_worker.publish", new_callable=AsyncMock),
-            ):
-                task = asyncio.create_task(ai_worker_loop(frame_queue, shutdown))
-                await push_started.wait()
-                shutdown.set()
-                push_can_finish.set()
-                await asyncio.wait_for(task, timeout=3.0)
-
-        asyncio.run(_run())
-        assert gather_called
+        mock_rcts.assert_not_called()
 
     def test_returns_true_on_success(self) -> None:
         from workers.ai_worker import generate_embedding_for_user

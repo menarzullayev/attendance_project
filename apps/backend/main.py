@@ -9,6 +9,8 @@ Run: uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1
 from __future__ import annotations
 
 import asyncio
+import queue as _queue
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -52,9 +54,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     run_migrations()
 
-    # Shared shutdown signal and frame queue
+    # Shared shutdown signal and frame queue (stdlib queue — no asyncio overhead)
     shutdown = asyncio.Event()
-    frame_queue: asyncio.Queue = asyncio.Queue(maxsize=50)
+    frame_queue: _queue.Queue = _queue.Queue(maxsize=2)
+    loop = asyncio.get_running_loop()
 
     # RTSP stream writer (enabled via STREAM_ENABLED=true or --stream flag in start.sh)
     stream_writer = None
@@ -70,10 +73,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     tasks: list[asyncio.Task] = []
 
-    # AI worker (GPU/CPU inference, ThreadPoolExecutor)
-    tasks.append(
-        asyncio.create_task(ai_worker_loop(frame_queue, shutdown, stream_writer), name="ai-worker")
+    # AI worker runs in a dedicated thread to avoid asyncio scheduling overhead
+    ai_thread = threading.Thread(
+        target=ai_worker_loop,
+        args=(frame_queue, shutdown, loop, stream_writer),
+        daemon=True,
+        name="ai-worker",
     )
+    ai_thread.start()
 
     # Camera 1 — kirish (entrance)
     tasks.append(
@@ -121,6 +128,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     for task in tasks:
         task.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
+    ai_thread.join(timeout=5.0)
 
     logger.info("shutdown complete")
 

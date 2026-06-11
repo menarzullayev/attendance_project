@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 
-def _instant_worker(*args, **kwargs):  # type: ignore[no-untyped-def]
-    """Coroutine that blocks until cancelled — models a well-behaved worker."""
+def _instant_async_worker(*args, **kwargs):  # type: ignore[no-untyped-def]
+    """Async coroutine that blocks until cancelled — for camera/enrollment workers."""
 
     async def _inner(*_args, **_kwargs) -> None:  # type: ignore[no-untyped-def]
         try:
@@ -20,14 +20,18 @@ def _instant_worker(*args, **kwargs):  # type: ignore[no-untyped-def]
     return _inner(*args, **kwargs)
 
 
+def _instant_ai_worker(*_args, **_kwargs) -> None:  # type: ignore[no-untyped-def]
+    """Sync no-op — ai_worker_loop runs as a thread, returns immediately in tests."""
+
+
 class TestLifespan:
     def test_lifespan_starts_and_stops(self) -> None:
         """TestClient with/without context triggers lifespan."""
         with (
             patch("infrastructure.migrate.run_migrations"),
-            patch("main.ai_worker_loop", side_effect=_instant_worker),
-            patch("main.camera_loop", side_effect=_instant_worker),
-            patch("main.enrollment_worker_loop", side_effect=_instant_worker),
+            patch("main.ai_worker_loop", side_effect=_instant_ai_worker),
+            patch("main.camera_loop", side_effect=_instant_async_worker),
+            patch("main.enrollment_worker_loop", side_effect=_instant_async_worker),
         ):
             from main import create_app
 
@@ -45,9 +49,9 @@ class TestLifespan:
 
         with (
             patch("infrastructure.migrate.run_migrations"),
-            patch("main.ai_worker_loop", side_effect=_instant_worker),
-            patch("main.camera_loop", side_effect=_instant_worker),
-            patch("main.enrollment_worker_loop", side_effect=_instant_worker),
+            patch("main.ai_worker_loop", side_effect=_instant_ai_worker),
+            patch("main.camera_loop", side_effect=_instant_async_worker),
+            patch("main.enrollment_worker_loop", side_effect=_instant_async_worker),
         ):
             from main import create_app
 
@@ -65,9 +69,9 @@ class TestDomainErrorHandler:
 
         with (
             patch("infrastructure.migrate.run_migrations"),
-            patch("main.ai_worker_loop", side_effect=_instant_worker),
-            patch("main.camera_loop", side_effect=_instant_worker),
-            patch("main.enrollment_worker_loop", side_effect=_instant_worker),
+            patch("main.ai_worker_loop", side_effect=_instant_ai_worker),
+            patch("main.camera_loop", side_effect=_instant_async_worker),
+            patch("main.enrollment_worker_loop", side_effect=_instant_async_worker),
         ):
             from main import create_app
 
