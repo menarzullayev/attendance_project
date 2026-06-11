@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════════════════
-#  Sammu Attendance System — One-click launcher
+#  Sammu Attendance System — One-click launcher (headless)
 #
 #  Usage:
-#    ./attendance          # setup (first run) + start server (.env, port 8000)
-#    ./attendance in       # kirish instance  (in.env,  port 8080)
-#    ./attendance out      # chiqish instance (out.env, port 8081)
+#    ./attendance          # setup (first run) + start (.env)
+#    ./attendance in       # kirish instance  (in.env)
+#    ./attendance out      # chiqish instance (out.env)
 #    ./attendance restart  # stop + start (.env o'zgarishlarini qo'llash)
 #    ./attendance setup    # migrate + deps only
-#    ./attendance status   # health check
-#    ./attendance stop     # stop server (systemd yoki local jarayon)
+#    ./attendance status   # workers tirikmi (PID + log)
+#    ./attendance stop     # workers to'xtatish
+#
+#  HTTP server YO'Q. Faqat kamera → AI → sammu.uz yo'naltirish.
 #
 #  Environment:
-#    ATTENDANCE_HOME  — project root (auto-detected)
-#    ATTENDANCE_ENV_FILE — in.env/out.env (2-instance mode)
-#    BIND_HOST        — default 0.0.0.0
-#    BIND_PORT        — default 8000
+#    ATTENDANCE_HOME      — project root (auto-detected)
+#    ATTENDANCE_ENV_FILE  — in.env/out.env (2-instance mode)
 # ═══════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -23,9 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export ATTENDANCE_HOME="$ROOT"
 cd "$ROOT"
 
-BIND_HOST="${BIND_HOST:-0.0.0.0}"
-BIND_PORT="${BIND_PORT:-8000}"
-HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
+INSTANCE="${ATTENDANCE_INSTANCE:-default}"
 BINARY="$ROOT/dist/binary/attendance-server"
 BACKEND="$ROOT/apps/backend"
 VENV_PYTHON="$BACKEND/.venv/bin/python"
@@ -36,17 +34,14 @@ warn() { echo -e "  ${YELLOW}⚠${NC} $1"; }
 err()  { echo -e "  ${RED}✗${NC} $1"; }
 step() { echo -e "\n${BLUE}▶ $1${NC}"; }
 
-PIDFILE="$ROOT/data/attendance.pid"
-
-# ─── env file dan port/host yuklash ─────────────────────────────────────────
 ENV_FILE="${ATTENDANCE_ENV_FILE:-$ROOT/.env}"
+PIDFILE="$ROOT/data/attendance-${INSTANCE}.pid"
+
+# ─── env file dan o'zgaruvchilarni o'qish ──────────────────────────────────
 load_env_runtime() {
     if [ -f "$ENV_FILE" ]; then
         # shellcheck disable=SC1091
         set -a; source "$ENV_FILE"; set +a
-        BIND_HOST="${BIND_HOST:-0.0.0.0}"
-        BIND_PORT="${BIND_PORT:-8000}"
-        HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
     fi
 }
 
@@ -55,8 +50,9 @@ ensure_env() {
     if [ -n "${ATTENDANCE_ENV_FILE:-}" ]; then
         if [ ! -f "$ENV_FILE" ]; then
             err "ATTENDANCE_ENV_FILE topilmadi: $ENV_FILE"
+            exit 1
         fi
-        ok "Env file mavjud: $(basename "$ENV_FILE")"
+        ok "Env file: $(basename "$ENV_FILE")"
         return 0
     fi
 
@@ -69,8 +65,8 @@ ensure_env() {
 
     if [ -f "$ROOT/in.env" ] || [ -f "$ROOT/out.env" ]; then
         err "Instansiya bo'yicha ishga tushiring:"
-        err "  ./attendance in     # kirish  (in.env,  port 8080)"
-        err "  ./attendance out    # chiqish (out.env, port 8081)"
+        err "  ./attendance in     # kirish  (in.env)"
+        err "  ./attendance out    # chiqish (out.env)"
         exit 1
     fi
 
@@ -87,7 +83,7 @@ validate_env() {
         err "CAMERA_SOURCE to'ldirilmagan ($ENV_FILE)"
         missing=1
     fi
-    if [ "${MASTER_SYNC_ENABLED:-false}" = "true" ]; then
+    if [ "${MASTER_SYNC_ENABLED:-true}" = "true" ]; then
         if [ -z "${YII2_API_TOKEN:-}" ] || [ "$YII2_API_TOKEN" = "__CHANGE_ME__" ]; then
             err "YII2_API_TOKEN to'ldirilmagan ($ENV_FILE)"
             missing=1
@@ -95,10 +91,9 @@ validate_env() {
     fi
     if [ "$missing" -ne 0 ]; then
         echo ""
-        echo "  RTSP va tokenlar dinamik — faqat env file dan o'qiladi:"
+        echo "  RTSP va token dinamik — faqat env file dan o'qiladi:"
         echo "    nano $ENV_FILE"
-        echo "  Keyin qayta ishga tushiring:"
-        echo "    ./attendance restart"
+        echo "  Keyin qayta ishga tushiring."
         exit 1
     fi
     ok "Env tekshirildi (RTSP/token $ENV_FILE dan)"
@@ -129,31 +124,37 @@ do_setup() {
     ok "Alembic migrate bajarildi"
 }
 
-# ─── Health check ────────────────────────────────────────────────────────────
-check_health() {
-    if curl -sf --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
-        ok "API ishlayapti: $HEALTH_URL"
-        echo "  Docs: http://127.0.0.1:${BIND_PORT}/docs"
-        return 0
-    fi
-    err "API javob bermayapti: $HEALTH_URL"
-    return 1
-}
-
-wait_for_health() {
-    step "Health check (60s)"
-    for _ in $(seq 1 60); do
-        if curl -sf --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
-            ok "Server tayyor"
-            echo ""
-            echo "  API:    http://${BIND_HOST}:${BIND_PORT}/docs"
-            echo "  Health: $HEALTH_URL"
-            return 0
+# ─── Status: PID + recent log lines ────────────────────────────────────────
+check_status() {
+    local alive=0
+    if [ -f "$PIDFILE" ]; then
+        local pid
+        pid="$(cat "$PIDFILE")"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            ok "Workers ishlayapti (PID $pid, instance=$INSTANCE)"
+            alive=1
+        else
+            warn "PID file mavjud ($pid) lekin jarayon o'lgan"
+            rm -f "$PIDFILE"
         fi
-        sleep 1
-    done
-    warn "60s ichida health javob bermadi — loglarni tekshiring"
-    return 1
+    else
+        warn "Workers topilmadi (PID file yo'q)"
+    fi
+
+    # Show last few worker log lines if log dir exists
+    local logdir="${LOG_DIR:-logs}"
+    [ -d "$ROOT/$logdir" ] && logdir="$ROOT/$logdir"
+    if [ -d "$logdir" ]; then
+        local recent
+        recent=$(find "$logdir" -name "*.log" -type f 2>/dev/null | head -1)
+        if [ -n "$recent" ]; then
+            echo ""
+            echo "  Oxirgi log qatorlar ($recent):"
+            tail -5 "$recent" 2>/dev/null | sed 's/^/    /'
+        fi
+    fi
+
+    [ "$alive" -eq 1 ] && return 0 || return 1
 }
 
 # ─── Bundled AI models (university ZIP) ───────────────────────────────────
@@ -174,29 +175,23 @@ bootstrap_bundled_models() {
     fi
 }
 
-# ─── Stop server ───────────────────────────────────────────────────────────
+# ─── Stop workers ──────────────────────────────────────────────────────────
 do_stop() {
-    step "Server to'xtatilmoqda"
+    step "Workers to'xtatilmoqda"
     load_env_runtime
 
     local stopped=0
 
-    # 1. systemd (agar o'rnatilgan bo'lsa)
+    # 1. systemd
     if systemctl list-unit-files attendance-api.service >/dev/null 2>&1 \
         && systemctl is-active attendance-api >/dev/null 2>&1; then
-        if command -v pkexec >/dev/null 2>&1; then
-            pkexec systemctl stop attendance-api 2>/dev/null \
-                || sudo systemctl stop attendance-api 2>/dev/null \
-                || systemctl stop attendance-api 2>/dev/null || true
-        else
-            sudo systemctl stop attendance-api 2>/dev/null \
-                || systemctl stop attendance-api 2>/dev/null || true
-        fi
+        sudo systemctl stop attendance-api 2>/dev/null \
+            || systemctl stop attendance-api 2>/dev/null || true
         ok "attendance-api (systemd) to'xtatildi"
         stopped=1
     fi
 
-    # 2. PID fayl (background rejim)
+    # 2. PID file
     if [ -f "$PIDFILE" ]; then
         local pid
         pid="$(cat "$PIDFILE")"
@@ -208,29 +203,22 @@ do_stop() {
         rm -f "$PIDFILE"
     fi
 
-    # 3. Binary jarayon (shu papkadagi)
+    # 3. Binary jarayon
     if pgrep -f "${ROOT}/dist/binary/attendance-server" >/dev/null 2>&1; then
         pkill -f "${ROOT}/dist/binary/attendance-server" 2>/dev/null || true
         ok "attendance-server (binary) to'xtatildi"
         stopped=1
     fi
 
-    # 4. Python/uvicorn jarayon
-    if pgrep -f "uvicorn apps.backend.main:app.*--port ${BIND_PORT}" >/dev/null 2>&1; then
-        pkill -f "uvicorn apps.backend.main:app.*--port ${BIND_PORT}" 2>/dev/null || true
-        ok "uvicorn (port $BIND_PORT) to'xtatildi"
-        stopped=1
-    fi
-
-    # 5. Port bo'yicha (zaxira)
-    if command -v fuser >/dev/null 2>&1 && fuser "${BIND_PORT}/tcp" >/dev/null 2>&1; then
-        fuser -k "${BIND_PORT}/tcp" >/dev/null 2>&1 || true
-        ok "Port $BIND_PORT bo'shatildi"
+    # 4. Python runner
+    if pgrep -f "python.*-m.*runner" >/dev/null 2>&1; then
+        pkill -f "python.*-m.*runner" 2>/dev/null || true
+        ok "runner (Python) to'xtatildi"
         stopped=1
     fi
 
     if [ "$stopped" -eq 0 ]; then
-        warn "Ishlayotgan server topilmadi (port $BIND_PORT)"
+        warn "Ishlayotgan workers topilmadi"
     else
         sleep 1
     fi
@@ -238,16 +226,16 @@ do_stop() {
 
 # ─── Restart (stop + start) ────────────────────────────────────────────────
 do_restart() {
-    step "Qayta ishga tushirish (.env yangilanishlari qo'llanadi)"
+    step "Qayta ishga tushirish (env o'zgarishlari qo'llanadi)"
     do_stop
     do_start
 }
 
-# ─── Start server ──────────────────────────────────────────────────────────
+# ─── Start workers ─────────────────────────────────────────────────────────
 do_start() {
-    step "Sammu Attendance System ishga tushmoqda"
-    echo "  Root: $ROOT"
-    echo "  Port: $BIND_PORT"
+    step "Sammu Attendance Workers ishga tushmoqda"
+    echo "  Root:     $ROOT"
+    echo "  Instance: $INSTANCE"
 
     mkdir -p "$ROOT/data" "$ROOT/logs" "$ROOT/data/snapshots"
     ensure_env
@@ -256,18 +244,16 @@ do_start() {
     bootstrap_bundled_models
 
     # Prefer PyInstaller binary — no uv/Python install required at university.
-    # For local development you can skip binary and run python/uvicorn:
-    #   ATTENDANCE_FORCE_PYTHON=true ./attendance restart
+    # For local dev: ATTENDANCE_FORCE_PYTHON=true ./attendance restart
     if [ -x "$BINARY" ] && [ "${ATTENDANCE_FORCE_PYTHON:-false}" != "true" ]; then
         ok "Binary rejim: $BINARY"
-        export BIND_HOST BIND_PORT ATTENDANCE_HOME="$ROOT"
+        export ATTENDANCE_HOME="$ROOT"
         if [ -d "$ROOT/models/detection" ]; then
             export MODELS_DETECTION_DIR="$ROOT/models/detection"
         fi
         if [ -d "$ROOT/models/insightface" ]; then
             export MODELS_INSIGHTFACE_DIR="$ROOT/models/insightface"
         fi
-        # Fallback CUDA libs from .venv (dev machine) if binary bundle misses any
         NVIDIA_LIBS=""
         for _nvdir in "$ROOT/.venv/lib"/*/site-packages/nvidia/*/lib; do
             [ -d "$_nvdir" ] && NVIDIA_LIBS="${NVIDIA_LIBS}${_nvdir}:"
@@ -281,27 +267,21 @@ do_start() {
 
     do_setup
 
-    # Fallback: Python + uvicorn (development / source delivery)
+    # Fallback: Python runner (development / source delivery)
     if [ ! -x "$VENV_PYTHON" ]; then
         err "Python venv topilmadi: $VENV_PYTHON"
         exit 1
     fi
 
-    # GPU library path (NVIDIA CUDA)
     NVIDIA_LIBS=""
     if [ -d "$BACKEND/.venv/lib" ]; then
         NVIDIA_LIBS=$(find "$BACKEND/.venv/lib" -path "*/nvidia/*/lib" -type d 2>/dev/null | tr '\n' ':')
     fi
 
-    ok "Python rejim: uvicorn (port $BIND_PORT)"
-    export PYTHONPATH="$ROOT" ATTENDANCE_HOME="$ROOT"
-    export BIND_HOST BIND_PORT
+    ok "Python rejim: runner (instance=$INSTANCE)"
+    export PYTHONPATH="$BACKEND" ATTENDANCE_HOME="$ROOT"
     exec env ORT_LOGGING_LEVEL=3 LD_LIBRARY_PATH="${NVIDIA_LIBS}${LD_LIBRARY_PATH:-}" \
-        "$VENV_PYTHON" -m uvicorn apps.backend.main:app \
-        --host "$BIND_HOST" \
-        --port "$BIND_PORT" \
-        --workers 1 \
-        --log-level info
+        "$VENV_PYTHON" -m runner
 }
 
 # ─── Main ──────────────────────────────────────────────────────────────────
@@ -318,7 +298,7 @@ case "$CMD" in
     status)
         ensure_env
         load_env_runtime
-        check_health
+        check_status
         ;;
     stop)
         do_stop
@@ -330,18 +310,20 @@ case "$CMD" in
         ;;
     in|in.env)
         export ATTENDANCE_ENV_FILE="$ROOT/in.env"
+        export ATTENDANCE_INSTANCE="in"
         ENV_FILE="$ATTENDANCE_ENV_FILE"
-        BIND_PORT="${BIND_PORT:-8080}"
-        HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
+        INSTANCE="in"
+        PIDFILE="$ROOT/data/attendance-${INSTANCE}.pid"
         ensure_env
         load_env_runtime
         do_restart
         ;;
     out|out.env)
         export ATTENDANCE_ENV_FILE="$ROOT/out.env"
+        export ATTENDANCE_INSTANCE="out"
         ENV_FILE="$ATTENDANCE_ENV_FILE"
-        BIND_PORT="${BIND_PORT:-8081}"
-        HEALTH_URL="http://127.0.0.1:${BIND_PORT}/api/v1/health"
+        INSTANCE="out"
+        PIDFILE="$ROOT/data/attendance-${INSTANCE}.pid"
         ensure_env
         load_env_runtime
         do_restart
@@ -349,13 +331,13 @@ case "$CMD" in
     help|-h|--help)
         echo "Usage: ./attendance [start|in|out|restart|setup|status|stop|help]"
         echo ""
-        echo "  start    — server ishga tushirish (.env, port 8000)"
-        echo "  in       — kirish instance (in.env, port 8080)"
-        echo "  out      — chiqish instance (out.env, port 8081)"
-        echo "  restart  — to'xtatish + qayta ishga tushirish (.env o'zgarishlari)"
+        echo "  start    — workers ishga tushirish (.env)"
+        echo "  in       — kirish instance (in.env)"
+        echo "  out      — chiqish instance (out.env)"
+        echo "  restart  — to'xtatish + qayta ishga tushirish"
         echo "  setup    — deps + migrate (dev)"
-        echo "  status   — health tekshiruvi"
-        echo "  stop     — server to'xtatish"
+        echo "  status   — workers tirikmi"
+        echo "  stop     — workers to'xtatish"
         ;;
     *)
         err "Noma'lum buyruq: $CMD"

@@ -39,10 +39,9 @@ seed: ## Seed development data (disabled)
 VENV := $(shell pwd)/.venv
 NVIDIA_LIBS := $(shell find $(VENV)/lib/python3.12/site-packages/nvidia -name "lib" -type d 2>/dev/null | tr '\n' ':')
 
-dev: ## Run backend (camera + AI + sync, GPU CUDA, port 8080)
-	@PYTHONPATH=$(shell pwd) LD_LIBRARY_PATH="$(NVIDIA_LIBS)$$LD_LIBRARY_PATH" \
-	  $(VENV)/bin/python -m uvicorn apps.backend.main:app \
-	  --host 0.0.0.0 --port 8080 --log-level info
+dev: ## Run headless workers (camera + AI + sammu.uz sync, GPU CUDA)
+	@PYTHONPATH=$(shell pwd)/apps/backend LD_LIBRARY_PATH="$(NVIDIA_LIBS)$$LD_LIBRARY_PATH" \
+	  $(VENV)/bin/python -m runner
 
 # ─────────────────── QUALITY ───────────────────
 
@@ -73,11 +72,11 @@ security: ## Security scan (bandit)
 
 # ─────────────────── ENVIRONMENT ───────────────────
 
-in: ## Kirish instanceni ishga tushirish (port 8080)
-	@ATTENDANCE_ENV_FILE=in.env BIND_PORT=8080 ./attendance start
+in: ## Kirish instance workers (in.env)
+	@./attendance in
 
-out: ## Chiqish instanceni ishga tushirish (port 8081)
-	@ATTENDANCE_ENV_FILE=out.env BIND_PORT=8081 ./attendance start
+out: ## Chiqish instance workers (out.env)
+	@./attendance out
 
 # ─────────────────── DEPLOY ───────────────────
 

@@ -30,22 +30,6 @@ def test_database_url_sqlite(monkeypatch) -> None:  # type: ignore[no-untyped-de
     assert "/tmp/test.db" in settings.database_url
 
 
-def test_cors_origins_list(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    from config.settings import get_settings
-
-    monkeypatch.setenv(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost:3000, https://example.com,https://other.com",
-    )
-    get_settings.cache_clear()
-    settings = get_settings()
-    assert settings.cors_origins_list == [
-        "http://localhost:3000",
-        "https://example.com",
-        "https://other.com",
-    ]
-
-
 def test_is_production_flag(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from config.settings import get_settings
 

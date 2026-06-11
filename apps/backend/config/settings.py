@@ -130,14 +130,6 @@ class Settings(BaseSettings):
     TARGET_FPS: float = 15.0
     CAMERA_RTSP_TIMEOUT: int = 10
 
-    # ─── RTSP Streaming (optional — requires --stream flag or STREAM_ENABLED=true) ───
-    STREAM_ENABLED: bool = False
-    STREAM_FPS: int = 30
-    STREAM_BITRATE: int = 3000  # kbps — 720p30 uchun yetarli
-    STREAM_HLS_DIR: str = "data/hls"  # GStreamer hlssink2 writes here; served via /api/v1/hls/
-    STREAM_SCALE_WIDTH: int = 1280  # videoscale target (4K → 720p)
-    STREAM_SCALE_HEIGHT: int = 720
-
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"
     YII2_API_TOKEN: SecretStr = SecretStr("mock_token_dev")
@@ -154,9 +146,6 @@ class Settings(BaseSettings):
     SNAPSHOT_RETENTION_DAYS: int = 7  # auto-delete after 7 days
     LOG_RETENTION_DAYS: int = 30
 
-    # ─── Security ───
-    CORS_ALLOWED_ORIGINS: str = "http://localhost:8000"
-
     # ─── Alerting (optional — Alertmanager → Telegram) ───
     TELEGRAM_BOT_TOKEN: SecretStr = SecretStr("")
     TELEGRAM_CHAT_ID: str = ""
@@ -166,11 +155,6 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         """Async SQLAlchemy URL."""
         return f"sqlite+aiosqlite:///{self.DB_PATH}"
-
-    @property
-    def cors_origins_list(self) -> list[str]:
-        """CORS origins as list."""
-        return [o.strip() for o in self.CORS_ALLOWED_ORIGINS.split(",") if o.strip()]
 
     @property
     def is_production(self) -> bool:

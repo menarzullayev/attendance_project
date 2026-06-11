@@ -601,14 +601,14 @@ class TestProcessFrameEndToEnd:
         # Phase 1: detection present — track confirms & gets recognized
         monkeypatch.setattr(ai_worker, "_pipeline_instance", _FakePipeline())
         for _ in range(MIN_HITS):
-            events, _ = _process_frame(CAMERA_ID, black_frame)
+            events = _process_frame(CAMERA_ID, black_frame)
             assert events == [], "Must not emit events while track is still active"
 
         # Phase 2: detection gone — track expires after max_lost+1 frames
         monkeypatch.setattr(ai_worker, "_pipeline_instance", _EmptyPipeline())
         all_events: list[dict[str, Any]] = []
         for _ in range(MAX_LOST + 1):
-            events, _ = _process_frame(CAMERA_ID, black_frame)
+            events = _process_frame(CAMERA_ID, black_frame)
             all_events.extend(events)
 
         # ── Assertions ────────────────────────────────────────────────────────
@@ -659,7 +659,7 @@ class TestProcessFrameEndToEnd:
 
         # Pure-black frame: mean=0 < 50 → should be skipped
         black_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-        events, _ = _process_frame(99, black_frame)
+        events = _process_frame(99, black_frame)
 
         assert events == []
         assert call_count["n"] == 0, "Pipeline must not be called for dark frames"
@@ -716,7 +716,7 @@ class TestProcessFrameEndToEnd:
             monkeypatch.setattr(ai_worker, "_pipeline_instance", pipeline_empty)
             evs = []
             for _ in range(MAX_LOST + 1):
-                e, _ = _process_frame(CAMERA_ID, black)
+                e = _process_frame(CAMERA_ID, black)
                 evs.extend(e)
             return evs
 

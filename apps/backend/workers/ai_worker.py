@@ -17,11 +17,8 @@ import threading
 import time as _time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
-
-if TYPE_CHECKING:
-    from infrastructure.stream_writer import RTSPStreamWriter
 
 import cv2
 import numpy as np
@@ -38,8 +35,6 @@ from infrastructure.ai_db import (
 )
 from pipeline import FacePipeline
 from pipeline.bytetrack import BYTETracker, STrack
-from workers.event_bus import publish
-from workers.heartbeat import record_ai_heartbeat
 
 # ── Per-camera BYTETracker registry ───────────────────────────────────────────
 _trackers: dict[int, BYTETracker] = {}
@@ -238,52 +233,6 @@ _snap = SnapshotManager()
 
 # ── Streaming FPS counter ──────────────────────────────────────────────────────
 
-_fps_last_t: float = 0.0
-_fps_frames: int = 0
-_fps_current: float = 0.0
-
-
-def _tick_fps() -> float:
-    global _fps_last_t, _fps_frames, _fps_current  # noqa: PLW0603
-    now = _time.monotonic()
-    _fps_frames += 1
-    elapsed = now - _fps_last_t
-    if elapsed >= 1.0:
-        _fps_current = _fps_frames / max(elapsed, 1e-9)
-        _fps_frames = 0
-        _fps_last_t = now
-    return _fps_current
-
-
-def _annotate_frame(
-    frame: np.ndarray,
-    active_tracks: list[STrack],
-    fps: float,
-    scale_w: int = 1280,
-    scale_h: int = 720,
-) -> np.ndarray:
-    orig_h, orig_w = frame.shape[:2]
-    # Scale down first — 0.4ms vs 26ms for 4K frame.copy()
-    out = cv2.resize(frame, (scale_w, scale_h), interpolation=cv2.INTER_LINEAR)
-    sx = scale_w / orig_w
-    sy = scale_h / orig_h
-    for track in active_tracks:
-        x = int(track.bbox[0] * sx)
-        y = int(track.bbox[1] * sy)
-        w = int(track.bbox[2] * sx)
-        h = int(track.bbox[3] * sy)
-        color: tuple[int, int, int] = (0, 255, 0) if track.recognized else (0, 165, 255)
-        cv2.rectangle(out, (x, y), (x + w, y + h), color, 2)
-        label = f"{track.full_name} {track.confidence:.0%}" if track.recognized else "Unknown"
-        cv2.putText(
-            out, label, (x, max(y - 6, 14)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA
-        )
-    cv2.putText(
-        out, f"FPS {fps:.0f}", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2, cv2.LINE_AA
-    )
-    return out
-
-
 # ── Recognition helper ─────────────────────────────────────────────────────────
 
 
@@ -321,15 +270,13 @@ def _update_recognition(
 # ── Core frame processing ──────────────────────────────────────────────────────
 
 
-def _process_frame(
-    camera_id: int, frame: np.ndarray
-) -> tuple[list[dict[str, Any]], np.ndarray | None]:
+def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
     _cleanup_stale_trackers()
     settings = get_settings()
     # Sample every 16th pixel — ~0.1ms on 4K vs 12.5ms for full frame.mean()
     if float(frame[::16, ::16].mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
-        return [], None
+        return []
 
     detections = _get_pipeline().analyze(frame)
     tracker = _get_tracker(camera_id)
@@ -348,17 +295,7 @@ def _process_frame(
                 settings.AI_CONFIDENCE_THRESHOLD,
             )
 
-    annotated: np.ndarray | None = None
-    if settings.STREAM_ENABLED:
-        annotated = _annotate_frame(
-            frame,
-            active_tracks,
-            _tick_fps(),
-            scale_w=settings.STREAM_SCALE_WIDTH,
-            scale_h=settings.STREAM_SCALE_HEIGHT,
-        )
-
-    return _events_from_expired(expired_tracks, camera_id), annotated
+    return _events_from_expired(expired_tracks, camera_id)
 
 
 def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[dict[str, Any]]:
@@ -518,10 +455,8 @@ def ai_worker_loop(
     frame_queue: _queue.Queue,
     shutdown: asyncio.Event,
     loop: asyncio.AbstractEventLoop,
-    stream_writer: RTSPStreamWriter | None = None,
 ) -> None:
     """Dedicated AI thread — processes frames directly, schedules async callbacks on loop."""
-    _stream_started = False
     _frame_count = 0
     _fps_log_last = _time.monotonic()
 
@@ -534,8 +469,7 @@ def ai_worker_loop(
                 continue
 
             try:
-                events, annotated = _process_frame(camera_id, frame)
-                record_ai_heartbeat()
+                events = _process_frame(camera_id, frame)
                 _frame_count += 1
                 _now = _time.monotonic()
                 if _now - _fps_log_last >= 10.0:
@@ -543,16 +477,7 @@ def ai_worker_loop(
                     _frame_count = 0
                     _fps_log_last = _now
 
-                if stream_writer is not None and annotated is not None:
-                    if not _stream_started:
-                        h, w = annotated.shape[:2]
-                        stream_writer.start(w, h)
-                        _stream_started = True
-                    stream_writer.push_frame(annotated)
-
                 for event in events:
-                    if not loop.is_closed():
-                        asyncio.run_coroutine_threadsafe(publish(event), loop)
                     if event.get("outbox_id") and not loop.is_closed():
                         asyncio.run_coroutine_threadsafe(_push_to_sammu_now(event), loop)
             except Exception:

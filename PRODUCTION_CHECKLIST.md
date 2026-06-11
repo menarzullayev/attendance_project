@@ -49,16 +49,15 @@ LOG_DIR=logs/attendance-in
 ## Post-install verification
 
 ```bash
-curl http://localhost:8080/api/v1/health   # kirish (out: 8081)
-./attendance status
+./attendance status   # PID + log file ko'rsatadi
+tail -f logs/attendance-in/*.log
 python scripts/verify_enrollment_db.py   # after enrollment batch completes
 ```
 
-Expected health:
-
-```json
-{"status":"ok","environment":"production","ai_worker":{"alive":true}}
-```
+Asosiy log qatorlar:
+- `AI inference device: CUDAExecutionProvider (GPU)`
+- `workers started count=2`
+- `visit pushed to sammu.uz`
 
 ## Support
 

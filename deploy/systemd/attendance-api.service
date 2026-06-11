@@ -1,5 +1,5 @@
 [Unit]
-Description=Sammu Attendance System (API + AI + Camera + Sync)
+Description=Sammu Attendance System (headless workers — camera + AI + sammu.uz sync)
 After=network-online.target
 Wants=network-online.target
 
@@ -9,21 +9,17 @@ User=attendance
 Group=attendance
 WorkingDirectory=/opt/attendance
 EnvironmentFile=/opt/attendance/.env
-Environment="PYTHONPATH=/opt/attendance"
+Environment="PYTHONPATH=/opt/attendance/apps/backend"
 Environment="LOG_DIR=/var/log/attendance"
 Environment="LD_LIBRARY_PATH=/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/opt/attendance/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib"
-ExecStart=/opt/attendance/apps/backend/.venv/bin/python -m uvicorn apps.backend.main:app \
-    --host 0.0.0.0 \
-    --port 8000 \
-    --workers 1 \
-    --proxy-headers \
-    --forwarded-allow-ips '*'
+ExecStart=/opt/attendance/apps/backend/.venv/bin/python -m runner
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
 KillMode=mixed
+KillSignal=SIGTERM
 TimeoutStopSec=30
 
 # Hardening

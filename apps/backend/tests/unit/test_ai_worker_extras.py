@@ -434,7 +434,7 @@ class TestAiWorkerLoop:
         mock_loop.is_closed.return_value = False
         frame_queue.put((1, _fake_frame()))
 
-        with patch("workers.ai_worker._process_frame", return_value=([], None)):
+        with patch("workers.ai_worker._process_frame", return_value=[]):
             t = threading.Thread(
                 target=ai_worker_loop, args=(frame_queue, shutdown, mock_loop), daemon=True
             )
@@ -460,9 +460,8 @@ class TestAiWorkerLoop:
         frame_queue.put((1, _fake_frame()))
 
         with (
-            patch("workers.ai_worker._process_frame", return_value=(events, None)),
+            patch("workers.ai_worker._process_frame", return_value=events),
             patch("workers.ai_worker._push_to_sammu_now"),
-            patch("workers.ai_worker.publish"),
             patch("asyncio.run_coroutine_threadsafe") as mock_rcts,
         ):
             t = threading.Thread(

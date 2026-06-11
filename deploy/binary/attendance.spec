@@ -19,14 +19,12 @@ _datas: list = [
 ]
 _binaries: list = []
 _hiddenimports: list = [
-    "main",
+    "runner",
     "config.settings",
     "infrastructure.migrate",
-    "infrastructure.metrics",
     "infrastructure.yii2.visit_sync",
     "workers.camera",
     "workers.ai_worker",
-    "workers.sync_worker",
     "workers.enrollment_worker",
     "pipeline.detector_registry",
     "pipeline.detectors.yolo_face_detector",
@@ -61,9 +59,6 @@ def _prod_filter(name: str) -> bool:
 
 # Lean submodule collection (no collect_all — avoids numpy.tests etc.)
 for _pkg in (
-    "uvicorn",
-    "fastapi",
-    "starlette",
     "sqlalchemy",
     "alembic",
     "pydantic",
@@ -71,13 +66,11 @@ for _pkg in (
     "aiosqlite",
     "loguru",
     "httpx",
-    "slowapi",
-    "prometheus_client",
 ):
     _hiddenimports += collect_submodules(_pkg, filter=_prod_filter)
 
 # App packages (production code only)
-for _pkg in ("domain", "infrastructure", "presentation", "workers", "pipeline", "adapters"):
+for _pkg in ("domain", "infrastructure", "workers", "pipeline", "adapters"):
     _hiddenimports += collect_submodules(_pkg, filter=_prod_filter)
 
 # scipy + skimage — insightface face_align / albumentations chain

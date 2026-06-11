@@ -105,8 +105,8 @@ Branch protection: `main`'ga merge faqat green CI + 1 review bilan.
 domain/                ← NEVER imports infrastructure
 adapters/              ← interfaces only (ABCs)
 infrastructure/        ← implements adapters (DB, Yii2 HTTP, AI)
-presentation/          ← FastAPI routers
-workers/               ← camera, AI, enrollment, sync (in-process)
+workers/               ← camera, AI, enrollment (in-process)
+runner.py              ← headless entrypoint (no HTTP server)
 ```
 
 **Red flag:** `from infrastructure import X` in `domain/` → ❌ reject PR

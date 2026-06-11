@@ -13,6 +13,16 @@
 > `pip install` yoki CUDA toolkit o'rnatish **shart emas** — faqat NVIDIA **driver**
 > OS darajasida bo'lishi kerak. Tekshirish: `nvidia-smi` (CUDA Version ≥ 12.4).
 
+## Bu nima qiladi
+
+```
+RTSP kamera → AI (detect + recognize) → sammu.uz visit-api
+```
+
+Headless tizim — **HTTP server yo'q**, frontend yo'q, port'larda hech narsa
+ochilmaydi. Faqat kamera kadrlarni qabul qilib, yuzni tanib, sammu.uz tomonga
+visit yo'naltiradi. Dashboard sammu.uz tomonda.
+
 ## O'rnatish
 
 ```bash
@@ -24,7 +34,7 @@ cd attendance-university-YYYY-MM-DD
 
 ```bash
 nano in.env          # CAMERA_SOURCE va YII2_API_TOKEN ni to'ldiring
-./attendance in      # migrate + workers + enrollment + kamera (port 8080)
+./attendance in      # migrate + workers + enrollment + kamera
 ```
 
 ### Ikki kamera (kirish + chiqish)
@@ -32,21 +42,16 @@ nano in.env          # CAMERA_SOURCE va YII2_API_TOKEN ni to'ldiring
 ```bash
 nano in.env          # kirish kamerasi
 nano out.env         # chiqish kamerasi
-./attendance in      # kirish  → port 8080
-./attendance out     # chiqish → port 8081  (alohida instance)
+./attendance in      # kirish  (alohida jarayon)
+./attendance out     # chiqish (alohida jarayon)
 ```
 
-`in.env` / `out.env` ichida odatda faqat shu maydonlarni to'ldirish kifoya
-(qolgan path'lar **relative** — qayerga o'rnatilsa, shu papkaga yoziladi):
+`in.env` / `out.env` ichida odatda faqat shu maydonlarni to'ldirish kifoya:
 
 ```bash
 CAMERA_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/stream0
 YII2_API_TOKEN=***REMOVED***
 ```
-
-API:
-- Kirish:  `http://SERVER_IP:8080/docs`
-- Chiqish: `http://SERVER_IP:8081/docs`
 
 > Startup logida AI rejimi ko'rsatiladi: `AI inference device: CUDAExecutionProvider (GPU)`.
 > Agar `(CPU)` chiqsa — GPU ishlatilmayapti, driver/CUDA ni tekshiring.
@@ -66,7 +71,7 @@ AI modellar paketda — internetdan yuklab olish **shart emas**.
 
 ---
 
-## Dinamik konfiguratsiya (muhim)
+## Dinamik konfiguratsiya
 
 Barcha maxfiy ma'lumotlar va kamera URL **faqat `in.env` / `out.env`** dan o'qiladi.
 Paketni qayta yig'ish yoki qayta o'rnatish **shart emas**.
@@ -80,7 +85,7 @@ Paketni qayta yig'ish yoki qayta o'rnatish **shart emas**.
 **O'zgarishlarni qo'llash:**
 
 ```bash
-./attendance in      # in.env o'zgarishlarini qayta qo'llaydi (stop + start)
+./attendance in      # in.env o'zgarishlarini qayta qo'llaydi
 ```
 
 ---
@@ -89,21 +94,24 @@ Paketni qayta yig'ish yoki qayta o'rnatish **shart emas**.
 
 | Buyruq | Vazifa |
 |---|---|
-| `./attendance in` | Kirish instance (in.env, port 8080) |
-| `./attendance out` | Chiqish instance (out.env, port 8081) |
-| `./attendance status` | Health tekshiruvi |
-| `./attendance stop` | Server to'xtatish |
-
-> `./attendance in` / `out` har safar stop + start qiladi — env o'zgarsa shuni qayta ishga tushiring.
+| `./attendance in` | Kirish instance workers (in.env) |
+| `./attendance out` | Chiqish instance workers (out.env) |
+| `./attendance status` | Workers tirikmi (PID + log) |
+| `./attendance stop` | Workers to'xtatish |
 
 ---
 
-## Tekshiruv
+## Holatni tekshirish
 
 ```bash
-curl http://localhost:8080/api/v1/health    # kirish
-curl http://localhost:8081/api/v1/health    # chiqish
+./attendance status               # PID + oxirgi log qatorlar
+tail -f logs/attendance-in/*.log  # jonli log
 ```
+
+Asosiy log qatorlar:
+- `AI inference device: CUDAExecutionProvider (GPU)` — GPU ishlamoqda
+- `workers started count=2` — kamera+enrollment ishga tushdi
+- `visit pushed to sammu.uz` — har bir tan olinish
 
 ## Aloqa
 

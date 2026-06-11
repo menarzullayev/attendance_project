@@ -10,7 +10,7 @@
 | | |
 |---|---|
 | **AI** | YOLOv11n-face + ArcFace R50 + numpy cosine search |
-| **Backend** | FastAPI — kamera, AI, sync — **bitta jarayon** |
+| **Backend** | Headless workers — kamera, AI, sync — **HTTP server yo'q** |
 | **DB** | SQLite (fayl asosida, server kerak emas) |
 | **Hardware** | 1 PC · RTX 3060+ (tavsiya) · 1–2 RTSP kamera |
 | **Ishga tushirish** | `./attendance` (bitta buyruq) |
@@ -23,7 +23,7 @@
 ```
 RTSP kamera (kirish)                RTSP kamera (chiqish) [ixtiyoriy]
        │                                      │
-       └──────────── FastAPI jarayon ─────────┘
+       └──────────── headless runner ─────────┘
                      │   │    │
             camera_loop  │  camera_loop
                          │
@@ -31,19 +31,18 @@ RTSP kamera (kirish)                RTSP kamera (chiqish) [ixtiyoriy]
                    (GPU inference)
                    detect → embed → match
                          │
-                  recognition_events
+                  recognition_events (SQLite)
                          │
-                  sync_worker_loop
-                  (har 60 soniyada)
-                         │
-                  sammu.uz visit-api
+                  sammu.uz visit-api (HTTPS POST)
 ```
 
-Bitta jarayon ichida asyncio task'lar:
-- `camera-1` — kirish kamerasi (RTSP yoki video fayl)
-- `camera-2` — chiqish kamerasi (ixtiyoriy)
-- `ai-worker` — GPU inference
-- `enrollment-worker` — Yii2 dan foydalanuvchi + embedding
+Asyncio task'lar (bir jarayonda):
+- `camera-1` / `camera-2` — RTSP kamera (in.env, out.env)
+- `ai-worker` — GPU inference (alohida thread)
+- `enrollment-worker` — sammu.uz dan foydalanuvchi + embedding
+
+> **HTTP server yo'q** — frontend, health endpoint, Swagger, WebSocket yo'q.
+> Dashboard sammu.uz tomonda; bu tizim faqat outbound (sammu.uz'ga POST) bilan ishlaydi.
 
 ---
 
@@ -73,7 +72,7 @@ nano in.env        # RTSP URL + Yii2 token
 ./attendance in    # kirish (out: ./attendance out)
 ```
 
-API: `http://SERVER_IP:8000/docs`
+Logni kuzatish: `./attendance status` yoki `tail -f logs/attendance-in/*.log`.
 
 ---
 
@@ -166,7 +165,7 @@ make test              # pytest
 attendance_project/
 ├── attendance                 # ← One-click launcher (asosiy kirish nuqtasi)
 ├── in.env / out.env           # Kirish/chiqish instance konfiguratsiyasi (tayyor)
-├── apps/backend/              FastAPI + AI + workers
+├── apps/backend/              Headless workers (camera + AI + sync)
 ├── dist/
 │   ├── binary/attendance-server   PyInstaller binary
 │   └── attendance-university-*.tar.gz
@@ -176,20 +175,6 @@ attendance_project/
 ├── scripts/package_delivery.sh
 └── Makefile
 ```
-
----
-
-## API
-
-```
-GET  /api/v1/health              — Tizim holati
-GET  /api/v1/attendance/today    — Bugungi davomat
-GET  /api/v1/attendance/events   — Hodisalar jurnali
-GET  /api/v1/users               — Foydalanuvchilar ro'yxati
-WS   /ws/events                  — Real vaqt hodisalar
-```
-
-To'liq API: `http://localhost:8000/docs`
 
 ---
 

@@ -1,4 +1,4 @@
-"""PyInstaller entry point — wraps uvicorn.run() for binary packaging."""
+"""PyInstaller entry point — wraps headless runner for binary packaging."""
 
 from __future__ import annotations
 
@@ -31,11 +31,7 @@ def _setup_paths() -> None:
 
 _setup_paths()
 
-# Eager imports — PyInstaller must see the full dependency tree at analysis time
-import uvicorn  # noqa: E402
-from main import app  # noqa: E402
+from runner import main  # noqa: E402
 
 if __name__ == "__main__":  # pragma: no cover
-    host = os.getenv("BIND_HOST", "0.0.0.0")  # pragma: no cover  # nosec B104  # noqa: S104
-    port = int(os.getenv("BIND_PORT", "8000"))  # pragma: no cover
-    uvicorn.run(app, host=host, port=port, workers=1, log_level="info")  # pragma: no cover
+    raise SystemExit(main())  # pragma: no cover
