@@ -96,6 +96,10 @@ class STrack:
         "recognized",
         "snapshot_url",
         "local_only",
+        # best-confidence frame accumulator
+        "best_sim",
+        "best_frame",
+        "best_bbox",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
@@ -115,6 +119,9 @@ class STrack:
         self.recognized: bool = False
         self.snapshot_url: str | None = None
         self.local_only: bool = False
+        self.best_sim: float = 0.0
+        self.best_frame: np.ndarray | None = None
+        self.best_bbox: tuple[int, int, int, int] | None = None
 
     @property
     def bbox(self) -> tuple[int, int, int, int]:

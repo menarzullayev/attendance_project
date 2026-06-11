@@ -94,7 +94,7 @@ apps/backend/
 │   └── logging.py              # Loguru setup
 ├── pipeline/
 │   ├── face_pipeline.py        # detect → align → recognize → 512-D embedding
-│   ├── grabber.py              # RTSPGrabber, VideoFileGrabber
+│   ├── grabber.py              # RTSPGrabber
 │   ├── bytetrack.py            # Kalman filter + IoU matching (400+ qator)
 │   ├── detector_registry.py    # Dynamic: yolov11n-face / scrfd_34g_gnkps / buffalo_l
 │   ├── recognition_registry.py # Dynamic: arcface_r50 / arcface_r100 / arcface_mbf
@@ -307,8 +307,8 @@ apps/backend/
 ## 13. Muhim Konstantalar va Konfiguratsiya
 
 ```env
-CAMERA_1_MODE=rtsp|file
-CAMERA_1_SOURCE=rtsp://...
+CAMERA_SOURCE=rtsp://...
+CAMERA_SOURCE=rtsp://...
 CAMERA_2_ENABLED=false
 DETECTION_MODEL=yolov11n-face|scrfd_34g_gnkps|buffalo_l
 RECOGNITION_MODEL=arcface_r50|arcface_r100|arcface_mbf

@@ -24,7 +24,7 @@
 unzip attendance-university-2026-06-06.zip
 cd attendance-university-2026-06-06
 cp config/university.env.example .env
-nano .env    # CAMERA_1_SOURCE + YII2_API_TOKEN
+nano .env    # CAMERA_SOURCE + YII2_API_TOKEN
 ./attendance
 curl http://localhost:8000/api/v1/health
 ```

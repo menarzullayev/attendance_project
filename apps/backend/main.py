@@ -86,9 +86,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     tasks.append(
         asyncio.create_task(
             camera_loop(
-                camera_id=settings.CAMERA_1_ID,
-                source=settings.CAMERA_1_SOURCE,
-                mode=settings.CAMERA_1_MODE,
+                camera_id=settings.CAMERA_ID,
+                source=settings.CAMERA_SOURCE,
                 frame_queue=frame_queue,
                 target_fps=settings.TARGET_FPS,
                 shutdown=shutdown,
@@ -104,7 +103,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 camera_loop(
                     camera_id=settings.CAMERA_2_ID,
                     source=settings.CAMERA_2_SOURCE,
-                    mode=settings.CAMERA_2_MODE,
                     frame_queue=frame_queue,
                     target_fps=settings.TARGET_FPS,
                     shutdown=shutdown,

@@ -81,8 +81,8 @@ validate_env() {
     set -a; source "$ENV_FILE"; set +a
 
     local missing=0
-    if [ -z "${CAMERA_1_SOURCE:-}" ] || echo "$CAMERA_1_SOURCE" | grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP|LOGIN:PAROL@KAMERA_IP'; then
-        err "CAMERA_1_SOURCE to'ldirilmagan ($ENV_FILE)"
+    if [ -z "${CAMERA_SOURCE:-}" ] || echo "$CAMERA_SOURCE" | grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP|LOGIN:PAROL@KAMERA_IP'; then
+        err "CAMERA_SOURCE to'ldirilmagan ($ENV_FILE)"
         missing=1
     fi
     if [ "${MASTER_SYNC_ENABLED:-false}" = "true" ]; then

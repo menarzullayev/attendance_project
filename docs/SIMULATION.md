@@ -1,6 +1,9 @@
 # SIMULATION — Local Development Mode
 
-**STATUS:** ✅ APPROVED
+> **⚠ ARXIVLANGAN:** `video_file` rejimi o'chirildi. Faqat RTSP kamera qo'llaniladi.
+> Bu hujjat tarixiy ma'lumot sifatida saqlanmoqda.
+
+**STATUS:** ~~APPROVED~~ REMOVED
 **Maqsad:** Real kamera va GPU bo'lmasdan ham to'liq dev workflow
 
 > **Kontekst:** Universitetda hardware (kamera + GPU PC) tayyor, lekin biz LOKAL PC'da development qilamiz. Loyiha tugaganda **1-click config switch** bilan production'ga ko'chamiz.

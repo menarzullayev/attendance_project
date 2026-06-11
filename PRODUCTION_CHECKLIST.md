@@ -35,7 +35,7 @@ nano .env
 Required `.env` fields:
 
 ```bash
-CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@IP:554/...
+CAMERA_SOURCE=rtsp://LOGIN:PAROL@IP:554/...
 YII2_API_TOKEN=<university-token>
 ```
 

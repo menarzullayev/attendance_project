@@ -48,7 +48,7 @@ class TestDrainFunction:
 
 
 class TestOpenAndDrain:
-    def test_open_and_drain_calls_grabber(self) -> None:
+    def test_open_and_drain_reconnects_on_stream_end(self) -> None:
         from workers.camera import _open_and_drain
 
         frame = _fake_frame()
@@ -58,8 +58,8 @@ class TestOpenAndDrain:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", return_value=mock_grabber):
-            done = _open_and_drain(1, "rtsp://fake", "rtsp", q, None)
-        # stream ended → not shutdown → should reconnect (returns False)
+            done = _open_and_drain(1, "rtsp://fake", q, None)
+        # stream ended → not shutdown → should reconnect
         assert done is False
 
     def test_open_and_drain_handles_exception(self) -> None:
@@ -67,21 +67,8 @@ class TestOpenAndDrain:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", side_effect=RuntimeError("no cam")):
-            done = _open_and_drain(1, "rtsp://fake", "rtsp", q, None)
+            done = _open_and_drain(1, "rtsp://fake", q, None)
         assert done is False  # error → reconnect
-
-    def test_video_file_mode_returns_done(self) -> None:
-        from workers.camera import _open_and_drain
-
-        frame = _fake_frame()
-        mock_grabber = MagicMock()
-        mock_grabber.__iter__ = MagicMock(return_value=iter([frame]))
-        mock_grabber.release = MagicMock()
-
-        q: queue.Queue = queue.Queue(maxsize=100)
-        with patch("workers.camera.build_grabber", return_value=mock_grabber):
-            done = _open_and_drain(1, "video.mp4", "video_file", q, None)
-        assert done is True  # video_file mode → stop after EOF
 
 
 class TestRunCamera:
@@ -93,15 +80,19 @@ class TestRunCamera:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", side_effect=RuntimeError("no cam")):
-            # shutdown set immediately → loop exits
-            _run_camera(1, "rtsp://x", "rtsp", q, shutdown)
+            _run_camera(1, "rtsp://x", q, shutdown)
 
 
 class TestCameraLoop:
     def test_camera_loop_completes(self) -> None:
         frame = _fake_frame()
+
+        def _infinite():
+            while True:
+                yield frame
+
         mock_grabber = MagicMock()
-        mock_grabber.__iter__ = MagicMock(return_value=iter([frame]))
+        mock_grabber.__iter__ = MagicMock(return_value=_infinite())
         mock_grabber.release = MagicMock()
 
         async def _run() -> None:
@@ -111,9 +102,7 @@ class TestCameraLoop:
             shutdown = asyncio.Event()
             with patch("workers.camera.build_grabber", return_value=mock_grabber):
                 task = asyncio.create_task(
-                    camera_loop(
-                        1, "video.mp4", "video_file", q, target_fps=1000.0, shutdown=shutdown
-                    )
+                    camera_loop(1, "rtsp://fake", q, target_fps=1000.0, shutdown=shutdown)
                 )
                 await asyncio.sleep(0.05)
                 shutdown.set()

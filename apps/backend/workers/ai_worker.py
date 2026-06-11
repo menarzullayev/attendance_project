@@ -95,7 +95,15 @@ class SnapshotManager:
     def __init__(self) -> None:
         self._last_purge: float = 0.0
 
-    def save(self, frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
+    def save(
+        self,
+        frame: np.ndarray,
+        user_id: int,
+        camera_id: int,
+        bbox: tuple[float, float, float, float] | None = None,
+        full_name: str | None = None,
+        confidence: float | None = None,
+    ) -> str | None:
         settings = get_settings()
         if not settings.SAVE_SNAPSHOTS:
             return None
@@ -110,12 +118,64 @@ class SnapshotManager:
             self.enforce_retention(storage_root, settings.SNAPSHOT_RETENTION_DAYS)
             self.enforce_cap(storage_root, cap=10_000)
 
+            out = self._annotate(frame, camera_id, now, bbox, full_name, confidence)
             filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"
-            cv2.imwrite(str(sub / filename), frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            cv2.imwrite(str(sub / filename), out, [cv2.IMWRITE_JPEG_QUALITY, 85])
             return f"/storage/snapshots/{now:%Y-%m-%d}/cam-{camera_id}/{filename}"
         except Exception:  # pragma: no cover
             logger.exception("snapshot save failed")  # pragma: no cover
             return None  # pragma: no cover
+
+    @staticmethod
+    def _annotate(
+        frame: np.ndarray,
+        camera_id: int,
+        now: datetime,
+        bbox: tuple[float, float, float, float] | None,
+        full_name: str | None,
+        confidence: float | None,
+    ) -> np.ndarray:
+        out = frame.copy()
+        fh, fw = out.shape[:2]
+
+        # Scale font/thickness proportionally to frame height (baseline: 720p)
+        scale = max(fh / 720.0, 1.0)
+        lbl_scale = round(scale * 1.0, 1)
+        ts_scale = round(scale * 0.7, 1)
+        cam_scale = round(scale * 0.8, 1)
+        thick = max(int(scale * 2), 2)
+        txt_thick = max(int(scale * 1.5), 2)
+
+        if bbox is not None:
+            x, y, w, h = int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3])
+            cv2.rectangle(out, (x, y), (x + w, y + h), (0, 220, 0), thick)
+            if full_name or confidence is not None:
+                label = full_name or ""
+                if confidence is not None:
+                    label = f"{label} {confidence:.0%}".strip()
+                pad = int(scale * 6)
+                (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, lbl_scale, txt_thick)
+                # Center label over face, clamp to frame edges
+                lx = max(0, min(x + w // 2 - (tw + pad * 2) // 2, fw - tw - pad * 2))
+                ly = max(y - pad, th + pad)
+                cv2.rectangle(out, (lx, ly - th - pad), (lx + tw + pad * 2, ly + pad // 2), (0, 200, 0), -1)
+                cv2.putText(out, label, (lx + pad, ly), cv2.FONT_HERSHEY_SIMPLEX, lbl_scale, (0, 0, 0), txt_thick, cv2.LINE_AA)
+
+        # timestamp — bottom right
+        ts = f"{now:%Y-%m-%d %H:%M:%S}"
+        pad = int(scale * 8)
+        (tw, th), _ = cv2.getTextSize(ts, cv2.FONT_HERSHEY_SIMPLEX, ts_scale, txt_thick)
+        cv2.rectangle(out, (fw - tw - pad * 2, fh - th - pad * 2), (fw, fh), (0, 0, 0), -1)
+        cv2.putText(out, ts, (fw - tw - pad, fh - pad), cv2.FONT_HERSHEY_SIMPLEX, ts_scale, (255, 255, 255), txt_thick, cv2.LINE_AA)
+
+        # camera id — top left
+        cam_label = f"CAM-{camera_id}"
+        pad2 = int(scale * 6)
+        (cw, ch), _ = cv2.getTextSize(cam_label, cv2.FONT_HERSHEY_SIMPLEX, cam_scale, txt_thick)
+        cv2.rectangle(out, (0, 0), (cw + pad2 * 2, ch + pad2 * 2), (0, 0, 0), -1)
+        cv2.putText(out, cam_label, (pad2, ch + pad2), cv2.FONT_HERSHEY_SIMPLEX, cam_scale, (0, 220, 220), txt_thick, cv2.LINE_AA)
+
+        return out
 
     def enforce_retention(self, storage_root: Path, retention_days: int) -> None:
         if retention_days <= 0 or not storage_root.exists():
@@ -218,7 +278,14 @@ def _update_recognition(
         track.recognized = True
         # local_only: no real sammu_user_id in DB (NULL, fell back to user_id via COALESCE)
         track.local_only = not m.get("has_sammu_mapping", True)
-        track.snapshot_url = _snap.save(frame, track.user_id, camera_id)
+    # Track best-confidence frame across all frames (snapshot saved at expire time)
+    if sim > track.best_sim:
+        track.best_sim = sim
+        track.best_frame = frame.copy()
+        try:
+            track.best_bbox = track.bbox
+        except Exception:
+            track.best_bbox = None
     track.confidence = max(track.confidence, sim)
 
 
@@ -282,6 +349,16 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
                 "visit deduped — recent event exists", window_s=dedupe_s
             )
             continue
+        snapshot_url = None
+        if t.best_frame is not None:
+            snapshot_url = _snap.save(
+                t.best_frame, t.user_id, camera_id,
+                bbox=t.best_bbox,
+                full_name=t.full_name,
+                confidence=t.best_sim,
+            )
+            t.best_frame = None  # free memory immediately
+        t.snapshot_url = snapshot_url  # carry to event dict
         batch.append(
             {
                 "user_id": t.user_id,
@@ -290,7 +367,7 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
                 "role": t.role,
                 "camera_id": camera_id,
                 "confidence": t.confidence,
-                "snapshot_url": t.snapshot_url,
+                "snapshot_url": snapshot_url,
                 "local_only": t.local_only,
             }
         )
@@ -315,6 +392,7 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
                 "seen_at": seen_at,
                 "camera_id": camera_id,
                 "confidence": track.confidence,
+                "snapshot_url": track.snapshot_url,
                 "data": {
                     "event_id": str(event_id),
                     "user_id": track.user_id,
@@ -333,6 +411,17 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
 # ── Immediate push to sammu.uz ─────────────────────────────────────────────────
 
 
+def _resolve_snapshot_path(snapshot_url: str | None) -> Path | None:
+    """Convert /storage/snapshots/... URL to absolute local file path."""
+    if not snapshot_url:
+        return None
+    prefix = "/storage/snapshots/"
+    if not snapshot_url.startswith(prefix):
+        return None
+    relative = snapshot_url[len(prefix):]
+    return (Path(get_settings().STORAGE_LOCAL_PATH).resolve() / relative)
+
+
 async def _push_to_sammu_now(event: dict[str, Any]) -> None:
     """POST recognized face to sammu.uz immediately. Marks outbox synced/failed."""
     settings = get_settings()
@@ -343,6 +432,7 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 
     from infrastructure.yii2.visit_sync import (
         build_visit_form,
+        push_photo_async,
         push_visit_async,
         visit_api_params,
     )
@@ -354,7 +444,7 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
         visit_type=int(event.get("visit_type") or settings.SYNC_DEFAULT_VISIT_TYPE),
         confidence=event.get("confidence"),
     )
-    ok, msg, _status = await push_visit_async(
+    ok, msg, _status, visit_id = await push_visit_async(
         url=settings.YII2_API_BASE_URL,
         params=visit_api_params(token),
         form=form,
@@ -363,6 +453,22 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
     if ok:
         mark_synced([outbox_id])
         logger.bind(user_id=event["sammu_user_id"]).info("visit pushed to sammu.uz")
+
+        if visit_id and event.get("snapshot_url"):
+            photo_path = _resolve_snapshot_path(event["snapshot_url"])
+            if photo_path and photo_path.exists():
+                photo_ok, result = await push_photo_async(
+                    url=settings.YII2_API_BASE_URL,
+                    token=token,
+                    visit_id=visit_id,
+                    camera_id=event["camera_id"],
+                    photo_path=photo_path,
+                )
+                if photo_ok:
+                    photo_path.unlink(missing_ok=True)
+                    logger.bind(visit_id=visit_id, photo_url=result).info("photo uploaded to sammu.uz")
+                else:
+                    logger.warning("photo upload failed, keeping local copy", error=result[:120])
     else:
         mark_failed([outbox_id], msg)
         if "network" in msg:

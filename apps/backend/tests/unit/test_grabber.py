@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -22,86 +21,6 @@ def _make_cap(frames: list[tuple[bool, np.ndarray | None]], *, opened: bool = Tr
     cap.isOpened.return_value = opened
     cap.read.side_effect = [(ret, f.copy() if f is not None else None) for ret, f in frames]
     return cap
-
-
-# ── VideoFileGrabber ──────────────────────────────────────────────────────────
-
-
-class TestVideoFileGrabber:
-    def test_raises_if_file_not_found(self, tmp_path) -> None:
-        from pipeline.grabber import VideoFileGrabber
-
-        with pytest.raises(FileNotFoundError):
-            VideoFileGrabber(tmp_path / "nonexistent.mp4")
-
-    def test_raises_if_cap_not_opened(self, tmp_path) -> None:
-        fake_video = tmp_path / "fake.mp4"
-        fake_video.touch()
-        with patch("pipeline.grabber.cv2.VideoCapture") as MockCap:
-            MockCap.return_value = _make_cap([], opened=False)
-            from pipeline.grabber import VideoFileGrabber
-
-            with pytest.raises(RuntimeError, match="Cannot open video"):
-                VideoFileGrabber(fake_video)
-
-    def test_iterates_frames(self, tmp_path) -> None:
-        fake_video = tmp_path / "fake.mp4"
-        fake_video.touch()
-        frame = _fake_frame()
-        cap = _make_cap(
-            [
-                (True, frame),
-                (True, frame),
-                (False, None),  # EOF — loop=False
-            ]
-        )
-        with (
-            patch("pipeline.grabber.cv2.VideoCapture", return_value=cap),
-            patch("pipeline.grabber.time.sleep"),
-        ):
-            from pipeline.grabber import VideoFileGrabber
-
-            grabber = VideoFileGrabber(fake_video, loop=False, target_fps=1000.0)
-            frames = list(grabber)
-        assert len(frames) == 2
-
-    def test_loops_on_eof(self, tmp_path) -> None:
-        fake_video = tmp_path / "fake.mp4"
-        fake_video.touch()
-        frame = _fake_frame()
-        call_count = 0
-        original_read = None
-
-        cap = MagicMock()
-        cap.isOpened.return_value = True
-        reads = [(True, frame), (False, None), (True, frame), (True, frame)]
-        cap.read.side_effect = reads
-        cap.set = MagicMock()
-
-        with (
-            patch("pipeline.grabber.cv2.VideoCapture", return_value=cap),
-            patch("pipeline.grabber.time.sleep"),
-        ):
-            from pipeline.grabber import VideoFileGrabber
-
-            grabber = VideoFileGrabber(fake_video, loop=True, target_fps=1000.0)
-            frames = []
-            for f in grabber:
-                frames.append(f)
-                if len(frames) >= 3:
-                    break
-        assert len(frames) == 3
-
-    def test_release(self, tmp_path) -> None:
-        fake_video = tmp_path / "fake.mp4"
-        fake_video.touch()
-        cap = _make_cap([], opened=True)
-        with patch("pipeline.grabber.cv2.VideoCapture", return_value=cap):
-            from pipeline.grabber import VideoFileGrabber
-
-            grabber = VideoFileGrabber(fake_video, loop=False)
-            grabber.release()
-        cap.release.assert_called_once()
 
 
 # ── RTSPGrabber ───────────────────────────────────────────────────────────────
@@ -233,30 +152,12 @@ class TestRTSPGrabber:
 
 
 class TestBuildGrabber:
-    def test_unsupported_mode_raises(self) -> None:
-        from pipeline.grabber import build_grabber
-
-        with pytest.raises(ValueError, match="Unsupported grabber mode"):
-            build_grabber("unknown", "src")
-
-    def test_rtsp_mode_creates_rtsp_grabber(self) -> None:
+    def test_creates_rtsp_grabber(self) -> None:
         cap = MagicMock()
         cap.isOpened.return_value = True
         cap.set = MagicMock()
         with patch("pipeline.grabber.cv2.VideoCapture", return_value=cap):
             from pipeline.grabber import build_grabber, RTSPGrabber
 
-            g = build_grabber("rtsp", "rtsp://cam", rtsp_timeout=5)
+            g = build_grabber("rtsp://cam", rtsp_timeout=5)
         assert isinstance(g, RTSPGrabber)
-
-    def test_video_file_mode_creates_file_grabber(self, tmp_path) -> None:
-        fake_video = tmp_path / "vid.mp4"
-        fake_video.touch()
-        cap = MagicMock()
-        cap.isOpened.return_value = True
-        cap.set = MagicMock()
-        with patch("pipeline.grabber.cv2.VideoCapture", return_value=cap):
-            from pipeline.grabber import build_grabber, VideoFileGrabber
-
-            g = build_grabber("video_file", str(fake_video))
-        assert isinstance(g, VideoFileGrabber)

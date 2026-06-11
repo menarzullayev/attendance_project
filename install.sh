@@ -7,7 +7,7 @@
 #
 #  Ishlatish:
 #    1. Kamerangiz RTSP URL ni .env ga yozing:
-#         nano .env     →  CAMERA_1_SOURCE=rtsp://...
+#         nano .env     →  CAMERA_SOURCE=rtsp://...
 #    2. O'rnatishni boshlang:
 #         sudo bash install.sh
 #
@@ -50,7 +50,7 @@ if [ ! -f "$ENV_SRC" ]; then
     if [ -f "$SCRIPT_DIR/.env.example" ]; then
         cp "$SCRIPT_DIR/.env.example" "$ENV_SRC"
         warn ".env topilmadi — .env.example dan yaratildi"
-        warn "CAMERA_1_SOURCE ni real RTSP URL bilan to'ldiring:"
+        warn "CAMERA_SOURCE ni real RTSP URL bilan to'ldiring:"
         warn "  nano $ENV_SRC"
         warn "Keyin qayta ishga tushiring: sudo bash install.sh"
         exit 1
@@ -62,7 +62,7 @@ fi
 
 if grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP' "$ENV_SRC"; then
     err ".env hali to'ldirilmagan. Quyidagilarni o'zgartiring:"
-    err "  CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/..."
+    err "  CAMERA_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/..."
     err "Keyin: sudo bash install.sh"
     exit 1
 fi

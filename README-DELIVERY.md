@@ -28,7 +28,7 @@ nano .env
 DB_PATH=data/attendance.db
 LOG_DIR=logs
 STORAGE_LOCAL_PATH=data/snapshots
-CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/...
+CAMERA_SOURCE=rtsp://LOGIN:PAROL@KAMERA_IP:554/...
 YII2_API_TOKEN=***REMOVED***
 ```
 
@@ -68,7 +68,7 @@ Paketni qayta yig'ish yoki qayta o'rnatish **shart emas**.
 
 | O'zgarish | Qanday qilish |
 |-----------|---------------|
-| Kamera RTSP URL | `nano .env` → `CAMERA_1_SOURCE=...` |
+| Kamera RTSP URL | `nano .env` → `CAMERA_SOURCE=...` |
 | Yii2 token | `nano .env` → `YII2_API_TOKEN=...` |
 | Ikkinchi kamera | `CAMERA_2_ENABLED=true` + `CAMERA_2_SOURCE=...` |
 

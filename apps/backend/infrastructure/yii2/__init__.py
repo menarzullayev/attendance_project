@@ -153,7 +153,7 @@ class Yii2HttpClient:
             visit_type=visit_type,
             confidence=threshold,
         )
-        ok, msg, _status = await push_visit_async(
+        ok, msg, _status, _visit_id = await push_visit_async(
             url=self.base_url,
             params=visit_api_params(self.token),
             form=form,

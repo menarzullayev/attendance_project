@@ -42,7 +42,7 @@ echo -e "\n${GREEN}[2/5]${NC} .env sozlash..."
 if [ ! -f .env ]; then
     cp config/dev.env .env
     echo "  ✓ config/dev.env → .env ko'chirildi"
-    echo -e "  ${YELLOW}⚠  .env ichida CAMERA_1_SOURCE ni real RTSP URL yoki video fayl yo'liga o'zgartiring${NC}"
+    echo -e "  ${YELLOW}⚠  .env ichida CAMERA_SOURCE ni real RTSP URL yoki video fayl yo'liga o'zgartiring${NC}"
 else
     echo "  ✓ .env mavjud (o'tkazib yuborildi)"
 fi

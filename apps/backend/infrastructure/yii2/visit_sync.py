@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -85,13 +86,46 @@ async def push_visit_async(
     form: dict[str, str],
     idempotency_key: str = "",
     timeout: float = 10.0,
-) -> tuple[bool, str, int]:
+) -> tuple[bool, str, int, int | None]:
+    """Returns (ok, error_msg, http_status, visit_id)."""
     headers = {"X-Idempotency-Key": idempotency_key} if idempotency_key else {}
     try:
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
             response = await client.post(url, params=params, data=form, headers=headers)
     except httpx.RequestError as exc:
-        return False, f"network: {exc}", 0
+        return False, f"network: {exc}", 0, None
     if response.status_code < 400:
-        return True, "", response.status_code
-    return False, f"HTTP {response.status_code}: {response.text[:200]}", response.status_code
+        try:
+            visit_id = int(response.json().get("visit_id") or 0) or None
+        except Exception:
+            visit_id = None
+        return True, "", response.status_code, visit_id
+    return False, f"HTTP {response.status_code}: {response.text[:200]}", response.status_code, None
+
+
+async def push_photo_async(
+    *,
+    url: str,
+    token: str,
+    visit_id: int,
+    camera_id: int,
+    photo_path: Path,
+    timeout: float = 30.0,
+) -> tuple[bool, str]:
+    """Upload snapshot to sammu.uz visit-photo API. Returns (ok, photo_url_or_error)."""
+    params = {"type": "visit-photo", "token": token}
+    try:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+            with open(photo_path, "rb") as fh:
+                files = {"photo": (photo_path.name, fh, "image/jpeg")}
+                data = {"visit_id": str(visit_id), "camera_id": str(camera_id)}
+                response = await client.post(url, params=params, data=data, files=files)
+    except httpx.RequestError as exc:
+        return False, f"network: {exc}"
+    if response.status_code < 400:
+        try:
+            photo_url = str(response.json().get("photo_url", ""))
+        except Exception:
+            photo_url = ""
+        return True, photo_url
+    return False, f"HTTP {response.status_code}: {response.text[:200]}"

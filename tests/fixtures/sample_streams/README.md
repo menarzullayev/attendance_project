@@ -1,6 +1,6 @@
 # Sample Streams
 
-Place test videos here for `VideoFileGrabber` dev mode (per SIMULATION.md).
+Place test RTSP streams or recordings here for integration testing (see SIMULATION.md).
 
 - `main_gate.mp4` — primary dev fixture (~5 min, students entering)
 

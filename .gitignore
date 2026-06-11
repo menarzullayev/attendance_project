@@ -116,6 +116,9 @@ test_data/
 *.db-shm
 *.db-wal
 
+# Runtime data (DB, snapshots = PII, enrollment cache) — never commit
+/data/
+
 # Env secrets
 .env
 docker-compose.override.yml

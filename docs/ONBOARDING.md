@@ -52,7 +52,7 @@ cd apps/backend && uv sync && cd ../..
 
 # .env tayyorlash
 cp .env.example .env
-# CAMERA_1_SOURCE, YII2_API_TOKEN ni to'ldiring
+# CAMERA_SOURCE, YII2_API_TOKEN ni to'ldiring
 
 # Database — SQLite (fayl: data/attendance.db, Docker shart emas)
 make migrate

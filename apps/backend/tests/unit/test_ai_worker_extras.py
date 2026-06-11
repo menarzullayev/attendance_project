@@ -185,20 +185,32 @@ class TestSnapshotManager:
 # ── Recognition update ─────────────────────────────────────────────────────────
 
 
+def _make_strack(**kwargs):
+    """Create an uninitialized STrack with all recognition fields set to defaults."""
+    from pipeline.bytetrack import STrack
+    t = STrack.__new__(STrack)
+    t.recognized = False
+    t.confidence = 0.0
+    t.user_id = None
+    t.sammu_user_id = None
+    t.full_name = None
+    t.role = None
+    t.local_only = False
+    t.snapshot_url = None
+    t.best_sim = 0.0
+    t.best_frame = None
+    t.best_bbox = None
+    for k, v in kwargs.items():
+        setattr(t, k, v)
+    return t
+
+
 class TestUpdateRecognition:
     def test_updates_confidence_when_sim_higher(self) -> None:
         from workers.ai_worker import _update_recognition
-        from pipeline.bytetrack import STrack
 
-        track = STrack.__new__(STrack)
-        track.recognized = True
-        track.confidence = 0.5
-        track.user_id = 1
-        track.sammu_user_id = 1
-        track.full_name = "Test"
-        track.role = "staff"
-        track.local_only = False
-        track.snapshot_url = None
+        track = _make_strack(recognized=True, confidence=0.5, user_id=1,
+                              sammu_user_id=1, full_name="Test", role="staff")
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
@@ -219,11 +231,8 @@ class TestUpdateRecognition:
 
     def test_local_only_false_when_has_sammu_mapping(self) -> None:
         from workers.ai_worker import _update_recognition
-        from pipeline.bytetrack import STrack
 
-        track = STrack.__new__(STrack)
-        track.recognized = False
-        track.confidence = 0.0
+        track = _make_strack()
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
@@ -244,11 +253,8 @@ class TestUpdateRecognition:
 
     def test_local_only_true_when_no_sammu_mapping(self) -> None:
         from workers.ai_worker import _update_recognition
-        from pipeline.bytetrack import STrack
 
-        track = STrack.__new__(STrack)
-        track.recognized = False
-        track.confidence = 0.0
+        track = _make_strack()
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
@@ -267,13 +273,45 @@ class TestUpdateRecognition:
             _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
         assert track.local_only is True
 
+    def test_best_frame_updated_on_higher_sim(self) -> None:
+        from workers.ai_worker import _update_recognition
+
+        track = _make_strack()
+        frame1 = _fake_frame()
+        frame2 = _fake_frame()
+        frame2[:] = 42  # distinct value
+
+        match = {"user_id": 1, "sammu_user_id": 1, "has_sammu_mapping": True,
+                 "full_name": "T", "role": "staff", "similarity": 0.7}
+
+        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
+        with patch("workers.ai_worker.search_face", return_value=[match]):
+            _update_recognition(track, fake_embed, frame1, camera_id=1, threshold=0.5)
+        assert track.best_sim == pytest.approx(0.7)
+        first_best = track.best_frame.copy()
+
+        match["similarity"] = 0.9
+        with patch("workers.ai_worker.search_face", return_value=[match]):
+            _update_recognition(track, fake_embed, frame2, camera_id=1, threshold=0.5)
+        assert track.best_sim == pytest.approx(0.9)
+        assert not np.array_equal(track.best_frame, first_best)  # replaced with frame2
+
+    def test_best_frame_not_updated_on_lower_sim(self) -> None:
+        from workers.ai_worker import _update_recognition
+
+        track = _make_strack(best_sim=0.8)
+        match = {"user_id": 1, "sammu_user_id": 1, "has_sammu_mapping": True,
+                 "full_name": "T", "role": "staff", "similarity": 0.6}
+
+        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
+        with patch("workers.ai_worker.search_face", return_value=[match]):
+            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+        assert track.best_sim == pytest.approx(0.8)  # unchanged
+
     def test_no_op_when_no_matches(self) -> None:
         from workers.ai_worker import _update_recognition
-        from pipeline.bytetrack import STrack
 
-        track = STrack.__new__(STrack)
-        track.recognized = False
-        track.confidence = 0.0
+        track = _make_strack()
 
         fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[]):
@@ -326,7 +364,7 @@ class TestPushToSammuNow:
         }
         with (
             patch(
-                "infrastructure.yii2.visit_sync.push_visit_async", return_value=(True, "", 200)
+                "infrastructure.yii2.visit_sync.push_visit_async", return_value=(True, "", 200, 42)
             ) as mock_push,
             patch("workers.ai_worker.mark_synced") as mock_synced,
         ):
@@ -353,7 +391,7 @@ class TestPushToSammuNow:
         with (
             patch(
                 "infrastructure.yii2.visit_sync.push_visit_async",
-                return_value=(False, "network error", 0),
+                return_value=(False, "network error", 0, None),
             ),
             patch("workers.ai_worker.mark_failed") as mock_failed,
         ):
@@ -517,3 +555,81 @@ class TestAiWorkerLoopFinally:
         ):
             result = asyncio.run(generate_embedding_for_user(1, _fake_jpeg()))
         assert result is True
+
+
+# ── _resolve_snapshot_path ────────────────────────────────────────────────────
+
+
+class TestResolveSnapshotPath:
+    def test_valid_url_returns_path(self, tmp_path: Path) -> None:
+        from workers.ai_worker import _resolve_snapshot_path
+
+        with patch("workers.ai_worker.get_settings") as mock_settings:
+            mock_settings.return_value.STORAGE_LOCAL_PATH = str(tmp_path)
+            result = _resolve_snapshot_path("/storage/snapshots/2026-06-11/cam-1/user-1-123.jpg")
+        assert result == (tmp_path / "2026-06-11/cam-1/user-1-123.jpg").resolve()
+
+    def test_none_returns_none(self) -> None:
+        from workers.ai_worker import _resolve_snapshot_path
+        assert _resolve_snapshot_path(None) is None
+
+    def test_wrong_prefix_returns_none(self) -> None:
+        from workers.ai_worker import _resolve_snapshot_path
+        assert _resolve_snapshot_path("/other/path/file.jpg") is None
+
+
+# ── push_photo_async ──────────────────────────────────────────────────────────
+
+
+class TestPushPhotoAsync:
+    def test_success_returns_photo_url(self, tmp_path: Path) -> None:
+        from infrastructure.yii2.visit_sync import push_photo_async
+        import httpx
+
+        photo = tmp_path / "test.jpg"
+        photo.write_bytes(b"FAKEJPEG")
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"ok": True, "photo_url": "/cam-1/2026-06-11/42.jpg"}
+
+        with patch("httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_resp)
+            mock_client_cls.return_value = mock_client
+
+            ok, result = asyncio.run(push_photo_async(
+                url="https://example.com/api",
+                token="tok",
+                visit_id=42,
+                camera_id=1,
+                photo_path=photo,
+            ))
+        assert ok is True
+        assert result == "/cam-1/2026-06-11/42.jpg"
+
+    def test_network_error_returns_false(self, tmp_path: Path) -> None:
+        from infrastructure.yii2.visit_sync import push_photo_async
+        import httpx
+
+        photo = tmp_path / "test.jpg"
+        photo.write_bytes(b"FAKEJPEG")
+
+        with patch("httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(side_effect=httpx.RequestError("timeout"))
+            mock_client_cls.return_value = mock_client
+
+            ok, result = asyncio.run(push_photo_async(
+                url="https://example.com/api",
+                token="tok",
+                visit_id=42,
+                camera_id=1,
+                photo_path=photo,
+            ))
+        assert ok is False
+        assert "network" in result

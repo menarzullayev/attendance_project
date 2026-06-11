@@ -273,7 +273,7 @@ class TestPushVisit:
             client = Yii2HttpClient()
             with patch(
                 "infrastructure.yii2.visit_sync.push_visit_async",
-                return_value=(True, "", 200),
+                return_value=(True, "", 200, None),
             ):
                 return await client.push_visit(user_id=1, camera_id=1, visit_type=1)
 
@@ -292,7 +292,7 @@ class TestPushVisit:
             client = Yii2HttpClient()
             with patch(
                 "infrastructure.yii2.visit_sync.push_visit_async",
-                return_value=(False, "HTTP 500", 500),
+                return_value=(False, "HTTP 500", 500, None),
             ):
                 return await client.push_visit(user_id=1, camera_id=1)
 
@@ -329,7 +329,7 @@ class TestPushVisitAsync:
                     },
                 )
 
-        ok, msg, status = asyncio.run(_run())
+        ok, msg, status, _visit_id = asyncio.run(_run())
         assert ok is True
 
     def test_http_error(self) -> None:
@@ -352,7 +352,7 @@ class TestPushVisitAsync:
                     },
                 )
 
-        ok, msg, status = asyncio.run(_run())
+        ok, msg, status, _visit_id = asyncio.run(_run())
         assert ok is False
         assert "500" in msg
 
@@ -376,7 +376,7 @@ class TestPushVisitAsync:
                     },
                 )
 
-        ok, msg, status = asyncio.run(_run())
+        ok, msg, status, _visit_id = asyncio.run(_run())
         assert ok is False
         assert "network" in msg
 
@@ -401,7 +401,7 @@ class TestPushVisitAsync:
                     idempotency_key="abc-123",
                 )
 
-        ok, msg, status = asyncio.run(_run())
+        ok, msg, status, _visit_id = asyncio.run(_run())
         assert ok is True
 
 

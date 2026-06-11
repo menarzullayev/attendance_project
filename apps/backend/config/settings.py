@@ -120,12 +120,10 @@ class Settings(BaseSettings):
 
     # ─── Camera (2-camera support) ───
     # Camera 1 — main entrance (kirish)
-    CAMERA_1_MODE: Literal["rtsp", "video_file"] = "video_file"
-    CAMERA_1_SOURCE: str = "tests/fixtures/sample_streams/main_gate.mp4"
-    CAMERA_1_ID: int = 1
+    CAMERA_SOURCE: str = ""
+    CAMERA_ID: int = 1
     # Camera 2 — exit (chiqish); disabled by default
     CAMERA_2_ENABLED: bool = False
-    CAMERA_2_MODE: Literal["rtsp", "video_file"] = "rtsp"
     CAMERA_2_SOURCE: str = ""
     CAMERA_2_ID: int = 2
     # Shared
@@ -146,7 +144,6 @@ class Settings(BaseSettings):
 
     # ─── Master Sync (Edge → sammu.uz) ───
     MASTER_SYNC_ENABLED: bool = True
-    SYNC_BATCH_SIZE: int = 100
     SYNC_INTERVAL_SECONDS: int = 60
     ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
     SYNC_DEFAULT_VISIT_TYPE: int = 1

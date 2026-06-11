@@ -1,9 +1,9 @@
 .PHONY: help install services-up services-down migrate seed \
-        dev mock-yii2 \
+        dev \
         test lint format typecheck security \
-        switch deploy deb zip binary \
+        in out deploy deb zip binary \
         sqlite logs clean reset \
-        test-detection test-detection-gpu benchmark-models
+        test-detection test-detection-gpu
 
 # ============================================================
 # Sammu Attendance System (Attendance) — Developer Commands
@@ -44,9 +44,6 @@ dev: ## Run backend (camera + AI + sync, GPU CUDA, port 8080)
 	  $(VENV)/bin/python -m uvicorn apps.backend.main:app \
 	  --host 0.0.0.0 --port 8080 --log-level info
 
-mock-yii2: ## (disabled) Run mock Yii2 API server (port 9999)
-	@echo "mock-yii2 disabled: tools/mock_yii2_server.py o'chirildi."
-
 # ─────────────────── QUALITY ───────────────────
 
 test: ## Run backend tests (pytest)
@@ -57,9 +54,6 @@ test-detection: ## Face detection smoke-test (CPU)
 
 test-detection-gpu: ## Face detection smoke-test (GPU)
 	@bash scripts/run_with_gpu.sh apps/backend/.venv/bin/python scripts/test_detection.py
-
-benchmark-models: ## (disabled) Benchmark detection models on test_data/
-	@echo "benchmark-models disabled: dev/benchmark scripts removed."
 
 lint: ## Lint Python (ruff check)
 	@uv run --project apps/backend ruff check apps/backend
@@ -79,10 +73,11 @@ security: ## Security scan (bandit)
 
 # ─────────────────── ENVIRONMENT ───────────────────
 
-switch: ## Switch environment: make switch ENV=dev|staging|production
-	@if [ -z "$(ENV)" ]; then echo "Usage: make switch ENV=dev|staging|production"; exit 1; fi
-	@cp config/$(ENV).env .env
-	@echo "✓ Switched to $(ENV)"
+in: ## Kirish instanceni ishga tushirish (port 8080)
+	@ATTENDANCE_ENV_FILE=in.env BIND_PORT=8080 ./attendance start
+
+out: ## Chiqish instanceni ishga tushirish (port 8081)
+	@ATTENDANCE_ENV_FILE=out.env BIND_PORT=8081 ./attendance start
 
 # ─────────────────── DEPLOY ───────────────────
 

@@ -81,8 +81,7 @@ API: `http://SERVER_IP:8000/docs`
 ## Ishga tushirish (`./attendance`)
 
 ```bash
-cp .env.example .env
-nano .env          # CAMERA_1_SOURCE, YII2_API_TOKEN
+nano in.env        # CAMERA_SOURCE, YII2_API_TOKEN
 ./attendance
 ```
 
@@ -97,46 +96,28 @@ nano .env          # CAMERA_1_SOURCE, YII2_API_TOKEN
 
 **Kamera yoki token o'zgarganda:**
 ```bash
-nano .env
-./attendance restart   # .env o'zgarishlari qo'llanadi
+nano in.env
+./attendance restart   # in.env o'zgarishlari qo'llanadi
 ```
 
 ---
 
-## Konfiguratsiya (`.env` — dinamik)
+## Konfiguratsiya (`in.env` / `out.env`)
 
-Barcha sozlamalar ilova papkasidagi `.env` dan o'qiladi:
+Har bir instance o'z env faylidan o'qiladi (`in.env` — kirish, `out.env` — chiqish):
 
 ```bash
-# ─── Kamera 1 — kirish ───────────────────────────────
-CAMERA_1_MODE=rtsp
-CAMERA_1_SOURCE=rtsp://LOGIN:PAROL@IP:554/live/device0/channel0/stream0
-CAMERA_1_ID=1
-
-# ─── Kamera 2 — chiqish (ixtiyoriy) ─────────────────
-CAMERA_2_ENABLED=false
-CAMERA_2_SOURCE=rtsp://...
-CAMERA_2_ID=2
+# ─── Kamera ──────────────────────────────────────────
+CAMERA_SOURCE=rtsp://LOGIN:PAROL@IP:554/stream0
+CAMERA_ID=1                    # 1=kirish, 2=chiqish
 
 # ─── sammu.uz integratsiya ───────────────────────────
-MASTER_SYNC_ENABLED=true
 YII2_API_BASE_URL=https://www.sammu.uz/uz/api
-MASTER_SYNC_ENDPOINT=https://www.sammu.uz/uz/api
-YII2_API_TOKEN=<token>
+YII2_API_TOKEN=***REMOVED***
 
-# ─── AI ─────────────────────────────────────────────
-DETECTION_MODEL=yolov11n-face
-RECOGNITION_MODEL=arcface_r50
-AI_DEVICE=cuda
+# ─── Visit turi ──────────────────────────────────────
+SYNC_DEFAULT_VISIT_TYPE=1      # 1=kirish, 2=chiqish
 ```
-
-Video fayl bilan test (kamera o'rniga):
-```bash
-CAMERA_1_MODE=video_file
-CAMERA_1_SOURCE=tests/fixtures/sample_streams/main_gate.mp4
-```
-
-Shablon: `.env.example` yoki `config/university.env.example`
 
 ---
 

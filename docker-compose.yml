@@ -1,7 +1,7 @@
 # Sammu Attendance System — Docker Compose
 #
 # Ishga tushirish:
-#   1. cp .env.example in.env    # faqat CAMERA_1_SOURCE ni o'zgartiring
+#   1. cp .env.example in.env    # faqat CAMERA_SOURCE ni o'zgartiring
 #   2. docker compose up -d      # papkalar, modellar, GPU/CPU — hammasi avtomatik
 #
 # Live stream ko'rish (ixtiyoriy):
@@ -10,7 +10,7 @@
 #              http://SERVER_IP:8001/api/v1/stream  (chiqish)
 #
 # Ikki kamera (in + out):
-#   cp in.env out.env             # CAMERA_1_SOURCE, INSTANCE_NAME=out, port 8001
+#   cp in.env out.env             # CAMERA_SOURCE, INSTANCE_NAME=out, port 8001
 #   docker compose --profile two-camera up -d
 #
 # GPU versiyasi:

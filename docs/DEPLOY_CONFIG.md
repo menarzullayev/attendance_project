@@ -63,7 +63,6 @@ AI_CONFIDENCE_THRESHOLD=0.50
 AI_DEDUPE_WINDOW_SECONDS=10
 
 # Sync
-SYNC_BATCH_SIZE=100
 SYNC_INTERVAL_SECONDS=60
 SYNC_MAX_RETRY=6
 
@@ -86,10 +85,8 @@ LOG_RETENTION_DAYS=90
 ENVIRONMENT=development
 DEBUG=true
 
-# Camera — VIDEO FILE (no real RTSP)
-CAMERA_MODE=video_file
-CAMERA_SOURCE=tests/fixtures/sample_streams/main_gate.mp4
-CAMERA_LOOP=true
+# Camera — RTSP (yoki lokal test uchun ffmpeg fake RTSP)
+CAMERA_SOURCE=rtsp://127.0.0.1:8554/test
 
 # AI — CPU (no GPU on dev laptop)
 AI_DEVICE=cpu
@@ -130,7 +127,6 @@ ENVIRONMENT=staging
 DEBUG=false
 
 # Camera — REAL RTSP
-CAMERA_MODE=rtsp
 CAMERA_SOURCE=rtsp://192.168.1.50:554/stream
 CAMERA_RTSP_USERNAME=admin
 # Password in secrets
@@ -175,7 +171,6 @@ ENVIRONMENT=production
 DEBUG=false
 
 # Camera — REAL RTSP (production camera)
-CAMERA_MODE=rtsp
 CAMERA_SOURCE=rtsp://${CAMERA_IP}:${CAMERA_PORT}/${CAMERA_PATH}
 CAMERA_RTSP_TIMEOUT=10
 
