@@ -94,21 +94,15 @@ _onnxrt_dyn = collect_dynamic_libs("onnxruntime")
 _binaries += [b for b in _onnxrt_dyn if "tensorrt" not in b[0].lower()]
 _datas += [d for d in collect_data_files("onnxruntime") if "tensorrt" not in d[0].lower()]
 
-# NVIDIA CUDA wheels (onnxruntime-gpu runtime).
-# Use pyinstaller-hooks-contrib's per-package hooks — they handle versioned
-# symbol layout correctly. Manual glob (old approach) mixed libs from
-# different cuDNN versions and broke runtime symbol lookups.
-for _nvpkg in (
-    "nvidia.cudnn",
-    "nvidia.cublas",
-    "nvidia.cuda_runtime",
-    "nvidia.cuda_nvrtc",
-    "nvidia.cufft",
-    "nvidia.curand",
-    "nvidia.cusparse",
-    "nvidia.nvjitlink",
-):
-    _binaries += collect_dynamic_libs(_nvpkg)
+# NVIDIA CUDA wheels (onnxruntime-gpu runtime). Manual glob — required so the
+# build works inside isolated containers where hooks-contrib's
+# collect_dynamic_libs occasionally returns empty lists.
+_nvidia_root = VENV_SITE / "nvidia"
+if _nvidia_root.is_dir():
+    for _libdir in _nvidia_root.glob("*/lib"):
+        for _so in _libdir.glob("*.so*"):
+            _dest = f"nvidia/{_libdir.parent.name}/lib"
+            _binaries.append((str(_so), _dest))
 
 _excludes = [
     # GUI / notebooks (matplotlib NOT excluded — insightface/skimage need it at
