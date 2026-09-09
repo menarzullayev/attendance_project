@@ -495,9 +495,6 @@ def ai_worker_loop(
     loop: asyncio.AbstractEventLoop,
 ) -> None:
     """Dedicated AI thread — processes frames directly, schedules async callbacks on loop."""
-    _frame_count = 0
-    _fps_log_last = _time.monotonic()
-
     logger.info("AI worker started")
     try:
         while not shutdown.is_set():
@@ -508,12 +505,6 @@ def ai_worker_loop(
 
             try:
                 events = _process_frame(camera_id, frame)
-                _frame_count += 1
-                _now = _time.monotonic()
-                if _now - _fps_log_last >= 10.0:
-                    logger.debug(f"AI thread fps={round(_frame_count / (_now - _fps_log_last), 1)}")
-                    _frame_count = 0
-                    _fps_log_last = _now
 
                 for event in events:
                     if event.get("outbox_id") and not loop.is_closed():

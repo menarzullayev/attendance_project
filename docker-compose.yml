@@ -1,20 +1,18 @@
-# Sammu Attendance System — Docker Compose
+# Sammu Attendance System — Docker Compose (headless workers)
 #
 # Ishga tushirish:
 #   1. nano in.env               # CAMERA_SOURCE va YII2_API_TOKEN ni to'ldiring
-#   2. docker compose up -d      # papkalar, modellar, GPU/CPU — hammasi avtomatik
+#   2. docker compose up -d      # CPU rejimi (papkalar, modellar avtomatik)
 #
-# Live stream ko'rish (ixtiyoriy):
-#   command: ["/app/start.sh", "--stream"]  qatorini izohdan chiqaring
-#   Brauzerda: http://SERVER_IP:8000/api/v1/stream  (kirish)
-#              http://SERVER_IP:8001/api/v1/stream  (chiqish)
+# GPU rejimi (NVIDIA Container Toolkit kerak):
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
 #
 # Ikki kamera (in + out):
-#   cp in.env out.env             # CAMERA_SOURCE, INSTANCE_NAME=out, port 8001
+#   nano out.env                  # 2-kamera uchun CAMERA_SOURCE, CAMERA_ID=2
 #   docker compose --profile two-camera up -d
 #
-# GPU versiyasi:
-#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# Loglarni kuzatish:
+#   docker compose logs -f
 
 services:
   # ─── Camera 1 (kirish) ──────────────────────────────────────────────────────
@@ -22,8 +20,8 @@ services:
     build:
       context: .
       args:
-        ONNX_PKG: "onnxruntime==1.20.1"
-    image: ghcr.io/menarzullayev/attendance_project:latest
+        ONNX_PKG: "onnxruntime==1.22.0"
+    image: attendance:gpu-latest
     container_name: sammu-in
     restart: unless-stopped
     env_file: in.env
@@ -32,18 +30,13 @@ services:
       INSTANCE_NAME: in
       MODELS_DETECTION_DIR: /app/models/detection
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
-      YII2_API_TOKEN: ***REMOVED***
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
-    ports:
-      - "8000:8000"
-    # Stream yoqish uchun quyidagi qatorni izohdan chiqaring:
-    # command: ["/app/start.sh", "--stream"]
 
   # ─── Camera 2 (chiqish) — ixtiyoriy ─────────────────────────────────────────
   attendance-out:
-    image: ghcr.io/menarzullayev/attendance_project:latest
+    image: attendance:gpu-latest
     container_name: sammu-out
     restart: unless-stopped
     env_file: out.env
@@ -52,13 +45,8 @@ services:
       INSTANCE_NAME: out
       MODELS_DETECTION_DIR: /app/models/detection
       MODELS_INSIGHTFACE_DIR: /root/.insightface/models
-      YII2_API_TOKEN: ***REMOVED***
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
-    ports:
-      - "8001:8000"
     profiles:
       - two-camera
-    # Stream yoqish uchun quyidagi qatorni izohdan chiqaring:
-    # command: ["/app/start.sh", "--stream"]
