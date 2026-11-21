@@ -64,8 +64,10 @@ coverage.xml
 logs/
 *.log
 
-# Secrets & env
+# Secrets & env (local only — NEVER commit real secrets)
+.env
 .env.*
+!.env.example
 *.secrets.env
 !config/secrets/example.secrets.env
 *.key
@@ -97,34 +99,18 @@ Thumbs.db
 *.bak
 *.tmp
 
-# Benchmark binary outputs (produced by `time` command wrappers)
-/time
-
 # Test fixtures (large media — use git-lfs if needed)
 tests/fixtures/sample_streams/*.mp4
 tests/fixtures/sample_streams/*.avi
 !tests/fixtures/sample_streams/.gitkeep
 
 # Test data (real photos — privacy + size)
-test_data/
-
-# SQLite DB files
-*.sqlite3
-*.sqlite3-shm
-*.sqlite3-wal
-*.db
-*.db-shm
-*.db-wal
-
-# Runtime data (DB, snapshots = PII, enrollment cache) — never commit
-/data/
-
-# Env secrets
-.env
-docker-compose.override.yml
-
-# Claude Code — local agent tooling (never commit)
-.claude/
-
-# Local symlink to dist/binary/attendance-server (binary build artifact)
-/attendance-server
+test_data/workers/
+test_data/result/
+test_data/benchmark/
+test_data/test_images/
+test_data/test_results/
+test_data/real_eval/
+test_data/recognition_results/
+test_data/r2/
+test_data/model.onnx

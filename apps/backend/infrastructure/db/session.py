@@ -6,7 +6,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
@@ -15,19 +14,21 @@ from sqlalchemy.ext.asyncio import (
 from config.settings import get_settings
 
 
-def _create_engine() -> AsyncEngine:
+def _create_engine() -> object:
     settings = get_settings()
     return create_async_engine(
         settings.database_url,
         echo=settings.DEBUG,
-        connect_args={"check_same_thread": False},
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_POOL_OVERFLOW,
+        pool_pre_ping=True,
     )
 
 
 _engine = _create_engine()
 
 SessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
-    bind=_engine,
+    bind=_engine,  # type: ignore[arg-type]
     class_=AsyncSession,
     expire_on_commit=False,
     autoflush=False,

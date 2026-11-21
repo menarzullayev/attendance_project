@@ -234,11 +234,11 @@ Infrastructure layer — Docker, systemd, Nginx, CI/CD, Monitoring.
 ```
 deploy/
 ├── systemd/
-│   ├── attendance-api.service
-│   ├── attendance-worker-ai.service
-│   ├── attendance-worker-sync.service
-│   ├── attendance-beat.service
-│   ├── attendance-frontend.service
+│   ├── sas-api.service
+│   ├── sas-worker-ai.service
+│   ├── sas-worker-sync.service
+│   ├── sas-beat.service
+│   ├── sas-frontend.service
 │   └── install.sh
 ├── docker/
 │   ├── docker-compose.yml
@@ -248,7 +248,7 @@ deploy/
 │   ├── Dockerfile.worker-ai
 │   └── Dockerfile.worker-sync
 ├── nginx/
-│   └── attendance.conf
+│   └── sas.conf
 └── shared/
     └── postgres-init.sql
 
@@ -443,14 +443,14 @@ Agar 2+ sub-agent bir faylga yozsa:
 ## Active agents: backend-builder, ai-builder, ...
 
 ## Completed (this Phase)
-- [x] Attendance-S-001-1: Monorepo initialized (infra-builder, 2h)
-- [x] Attendance-S-001-2: Docker compose ready (infra-builder, 1h)
+- [x] SAS-S-001-1: Monorepo initialized (infra-builder, 2h)
+- [x] SAS-S-001-2: Docker compose ready (infra-builder, 1h)
 
 ## In Progress
-- [ ] Attendance-S-001-3: PostgreSQL migrations (backend-builder, started 2026-05-20T14:00Z)
+- [ ] SAS-S-001-3: PostgreSQL migrations (backend-builder, started 2026-05-20T14:00Z)
 
 ## Blocked
-- [ ] Attendance-S-002-1: Yii2 client (backend-builder, waiting on YII2_API_CONTRACT.md)
+- [ ] SAS-S-002-1: Yii2 client (backend-builder, waiting on YII2_API_CONTRACT.md)
 
 ## Events
 - 2026-05-20T13:30Z [INFO] backend-builder started Phase 1

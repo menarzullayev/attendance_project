@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────
-# Attendance — load local config from .env (single source of secrets).
+# SAS — load local config from .env (single source of secrets).
 #
 # Usage (source it, do not execute):
 #     source "$ROOT/scripts/load_env.sh"
@@ -15,7 +15,7 @@ _ENV_FILE="${SAS_ENV_FILE:-$_SAS_ROOT/.env}"
 
 if [ ! -f "$_ENV_FILE" ]; then
     echo "✗ Config fayl topilmadi: $_ENV_FILE" >&2
-    echo "  Repo ichida tayyor in.env / out.env bor — shulardan birini tahrirlang." >&2
+    echo "  Yarating:  cp .env.example .env   so'ng .env ni to'ldiring" >&2
     exit 1
 fi
 

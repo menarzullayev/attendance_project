@@ -4,7 +4,7 @@ Input:  test_data/workers/<Name>/<image>.jpg
 Output: test_data/result/<Name>/<image>_detected.jpg  (bbox + score)
         test_data/result/_summary.json                 (statistics)
 
-Run: uv run --project apps/backend python scripts/test_detection.py
+Run: uv run --project apps/worker-ai python scripts/test_detection.py
 
 Or via Makefile: make test-detection
 """
@@ -22,7 +22,7 @@ try:
     from insightface.app import FaceAnalysis  # type: ignore[import-untyped]
 except ImportError as e:
     print(f"✗ Missing dependencies: {e}")
-    print("  Run: cd apps/backend && uv sync")
+    print("  Run: cd apps/worker-ai && uv sync")
     sys.exit(1)
 
 
@@ -175,7 +175,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("═══════════════════════════════════════════════════════════")
-    print("  Attendance Face Detection Test (Step 1: Detection only)")
+    print("  SAS Face Detection Test (Step 1: Detection only)")
     print("═══════════════════════════════════════════════════════════\n")
 
     app = load_pipeline(force_cpu=args.cpu)
@@ -184,7 +184,7 @@ def main() -> int:
         print(f"✗ No images found in {WORKERS_DIR}")
         return 1
 
-    print(f"\n▶ Found {len(images)} images across {len({p for p, _ in images})} persons")
+    print(f"\n▶ Found {len(images)} images across {len(set(p for p, _ in images))} persons")
     print(f"▶ Output: {RESULT_DIR}/\n")
 
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
@@ -198,7 +198,10 @@ def main() -> int:
             n = result["faces_detected"]
             ms = result["elapsed_ms"]
             symbol = "✓" if n > 0 else "⚠"
-            print(f"  {symbol} {person}/{src_path.name:30s}  faces={n}  {ms:6.1f} ms")
+            print(
+                f"  {symbol} {person}/{src_path.name:30s}  "
+                f"faces={n}  {ms:6.1f} ms"
+            )
         else:
             print(f"  ✗ {person}/{src_path.name}  {result['error']}")
 

@@ -1,0 +1,43 @@
+[project]
+name = "sas-worker-ai"
+version = "1.0.0"
+description = "Sammu Attendance System - AI/CV Celery Worker"
+requires-python = ">=3.12"
+dependencies = [
+    "celery==5.4.0",
+    "redis==5.2.1",
+    "insightface==0.7.3",
+    "onnxruntime==1.20.1",
+    "opencv-python==4.10.0.84",
+    "numpy==1.26.4",
+    "loguru==0.7.3",
+    "pydantic==2.10.3",
+    "pydantic-settings==2.7.0",
+    "sqlalchemy==2.0.36",
+    "asyncpg==0.30.0",
+    "pgvector==0.3.6",
+    "httpx[http2]==0.28.1",
+    "psycopg[binary]==3.2.3",
+    "supervision==0.27.0",  # ByteTrack (NOT 0.28+ — they deprecated it; ADR-012)
+]
+
+[project.optional-dependencies]
+gpu = [
+    "onnxruntime-gpu==1.20.1",
+    # CUDA 12 libraries (required by onnxruntime-gpu 1.20.x at runtime)
+    "nvidia-cuda-runtime-cu12==12.4.127",
+    "nvidia-cuda-nvrtc-cu12==12.4.127",
+    "nvidia-cublas-cu12==12.4.5.8",
+    "nvidia-cudnn-cu12==9.1.0.70",
+    "nvidia-curand-cu12==10.3.5.147",
+    "nvidia-cufft-cu12==11.2.1.3",
+    "nvidia-cusparse-cu12==12.3.1.170",
+]
+dev = ["pytest==8.3.4", "ruff==0.8.4", "mypy==1.13.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pipeline", "tasks", "infrastructure"]

@@ -1,7 +1,5 @@
 # DEPLOY CONFIG — 1-Click Environment Switch
 
-> **CURRENT REALITY (2026-06-06):** Production deploy — **yagona `.env`** (root), `./attendance` binary, SQLite. `config/dev.env` / `make switch` hali to‘liq emas; universitet paketi `.env` bilan keladi. Quyidagi `config/base.env` PG/Redis/JWT — kelajak/reja hujjati.
-
 **STATUS:** ✅ APPROVED
 **Maqsad:** `cp config/<env>.env .env` → `make restart` → ish tayyor.
 
@@ -42,7 +40,7 @@ LOG_FORMAT=json
 # Database (PostgreSQL default)
 DB_ENGINE=postgresql
 DB_PORT=5432
-DB_NAME=attendance
+DB_NAME=sas
 DB_POOL_SIZE=20
 DB_POOL_OVERFLOW=10
 
@@ -63,6 +61,7 @@ AI_CONFIDENCE_THRESHOLD=0.50
 AI_DEDUPE_WINDOW_SECONDS=10
 
 # Sync
+SYNC_BATCH_SIZE=100
 SYNC_INTERVAL_SECONDS=60
 SYNC_MAX_RETRY=6
 
@@ -71,7 +70,7 @@ RATE_LIMIT_PER_MINUTE=100
 
 # Storage
 STORAGE_BACKEND=local
-STORAGE_LOCAL_PATH=/var/storage/attendance
+STORAGE_LOCAL_PATH=/var/storage/sas
 SNAPSHOT_RETENTION_DAYS=30
 LOG_RETENTION_DAYS=90
 ```
@@ -85,8 +84,10 @@ LOG_RETENTION_DAYS=90
 ENVIRONMENT=development
 DEBUG=true
 
-# Camera — RTSP (yoki lokal test uchun ffmpeg fake RTSP)
-CAMERA_SOURCE=rtsp://127.0.0.1:8554/test
+# Camera — VIDEO FILE (no real RTSP)
+CAMERA_MODE=video_file
+CAMERA_SOURCE=tests/fixtures/sample_streams/main_gate.mp4
+CAMERA_LOOP=true
 
 # AI — CPU (no GPU on dev laptop)
 AI_DEVICE=cpu
@@ -94,7 +95,7 @@ AI_PROVIDERS=CPUExecutionProvider
 
 # Database — Local Docker
 DB_HOST=localhost
-DB_USER=attendance_dev
+DB_USER=sas_dev
 DB_PASSWORD=devpass
 
 # Redis — Local Docker
@@ -103,6 +104,7 @@ REDIS_HOST=localhost
 # Yii2 — Mock server
 YII2_API_BASE_URL=http://localhost:9999/api/v1
 YII2_API_TOKEN=mock_token_dev
+YII2_WEBHOOK_SECRET=mock_secret_dev
 
 # Master sync — DISABLED (no real sammu.uz)
 MASTER_SYNC_ENABLED=false
@@ -127,6 +129,7 @@ ENVIRONMENT=staging
 DEBUG=false
 
 # Camera — REAL RTSP
+CAMERA_MODE=rtsp
 CAMERA_SOURCE=rtsp://192.168.1.50:554/stream
 CAMERA_RTSP_USERNAME=admin
 # Password in secrets
@@ -152,14 +155,14 @@ YII2_API_TOKEN=mock_token_staging
 MASTER_SYNC_ENABLED=false
 
 # Frontend
-NEXT_PUBLIC_API_URL=https://staging.attendance.sammu.uz
-NEXT_PUBLIC_WS_URL=wss://staging.attendance.sammu.uz/ws/events
+NEXT_PUBLIC_API_URL=https://staging.sas.sammu.uz
+NEXT_PUBLIC_WS_URL=wss://staging.sas.sammu.uz/ws/events
 
 # Logging
 LOG_LEVEL=INFO
 
 # CORS — strict
-CORS_ALLOWED_ORIGINS=https://staging.attendance.sammu.uz
+CORS_ALLOWED_ORIGINS=https://staging.sas.sammu.uz
 ```
 
 ---
@@ -171,6 +174,7 @@ ENVIRONMENT=production
 DEBUG=false
 
 # Camera — REAL RTSP (production camera)
+CAMERA_MODE=rtsp
 CAMERA_SOURCE=rtsp://${CAMERA_IP}:${CAMERA_PORT}/${CAMERA_PATH}
 CAMERA_RTSP_TIMEOUT=10
 
@@ -194,14 +198,14 @@ MASTER_SYNC_ENABLED=true
 MASTER_SYNC_ENDPOINT=https://sammu.uz/api/v1/attendance/events/batch
 
 # Frontend
-NEXT_PUBLIC_API_URL=https://attendance.sammu.uz
-NEXT_PUBLIC_WS_URL=wss://attendance.sammu.uz/ws/events
+NEXT_PUBLIC_API_URL=https://sas.sammu.uz
+NEXT_PUBLIC_WS_URL=wss://sas.sammu.uz/ws/events
 
 # Logging
 LOG_LEVEL=WARNING
 
 # Security
-CORS_ALLOWED_ORIGINS=https://attendance.sammu.uz
+CORS_ALLOWED_ORIGINS=https://sas.sammu.uz
 SESSION_COOKIE_SECURE=true
 SESSION_COOKIE_SAMESITE=strict
 
@@ -224,10 +228,11 @@ CAMERA_RTSP_PASSWORD=<from-camera-vendor>
 
 # Yii2 tokens (rotate monthly)
 YII2_API_TOKEN=<jwt>
+YII2_WEBHOOK_SECRET=<random-256-bit>
 
 # JWT keys (RS256 — 2 fayl)
-JWT_PRIVATE_KEY_PATH=/etc/attendance/keys/jwt-private.pem
-JWT_PUBLIC_KEY_PATH=/etc/attendance/keys/jwt-public.pem
+JWT_PRIVATE_KEY_PATH=/etc/sas/keys/jwt-private.pem
+JWT_PUBLIC_KEY_PATH=/etc/sas/keys/jwt-public.pem
 
 # Encryption keys
 ENCRYPTION_KEY_AES256=<base64-32-bytes>
@@ -304,7 +309,7 @@ make switch ENV=staging
 ## 10. Production Deploy Checklist
 
 ```
-1. [ ] All secrets in /etc/attendance/secrets/ (chmod 600)
+1. [ ] All secrets in /etc/sas/secrets/ (chmod 600)
 2. [ ] JWT keys generated (openssl genrsa)
 3. [ ] LUKS volume for PostgreSQL data
 4. [ ] TLS cert (Let's Encrypt)

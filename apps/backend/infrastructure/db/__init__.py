@@ -1,6 +1,8 @@
 """Database infrastructure — SQLAlchemy models + session."""
 
 from .models import (
+    AuditLogModel,
+    AuthUserModel,
     Base,
     CameraModel,
     DepartmentModel,
@@ -13,6 +15,8 @@ from .models import (
 from .session import SessionLocal, get_db, session_scope
 
 __all__ = [
+    "AuditLogModel",
+    "AuthUserModel",
     "Base",
     "CameraModel",
     "DepartmentModel",

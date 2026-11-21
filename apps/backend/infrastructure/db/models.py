@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from uuid import uuid4
+from datetime import datetime
+from uuid import UUID, uuid4
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
+    Enum,
     Float,
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -37,9 +41,7 @@ class FacultyModel(Base):
     name_ru: Mapped[str | None] = mapped_column(String(255))
     name_en: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
-    synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class DepartmentModel(Base):
@@ -54,9 +56,7 @@ class DepartmentModel(Base):
     name_uz: Mapped[str] = mapped_column(String(255), nullable=False)
     name_ru: Mapped[str | None] = mapped_column(String(255))
     code: Mapped[str | None] = mapped_column(String(32))
-    synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class GroupModel(Base):
@@ -71,9 +71,7 @@ class GroupModel(Base):
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     year: Mapped[int | None] = mapped_column(Integer)
     academic_year: Mapped[str | None] = mapped_column(String(16))
-    synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class UserModel(Base):
@@ -96,19 +94,19 @@ class UserModel(Base):
     photo_url: Mapped[str | None] = mapped_column(Text)
     email: Mapped[str | None] = mapped_column(String(255))
     phone: Mapped[str | None] = mapped_column(String(32))
-    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # 512 float32 as raw bytes
-    # SAS-15: enrollment_status tracks whether face embedding has been generated
-    # 'pending' = photo uploaded but no embedding yet (face not found / low quality)
-    # 'complete' = ArcFace embedding generated and stored
-    enrollment_status: Mapped[str] = mapped_column(
-        String(16), default="pending", server_default="pending", index=True
-    )
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(512))  # pgvector
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    synced_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
-    __table_args__ = (Index("idx_users_embedding", "embedding"),)
+    __table_args__ = (
+        Index(
+            "idx_users_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
 
 # ─── Native tables ───
@@ -125,9 +123,7 @@ class CameraModel(Base):
     rtsp_url: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", server_default="active")
     last_seen: Mapped[datetime | None] = mapped_column(DateTime)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class RecognitionEventModel(Base):
@@ -138,7 +134,7 @@ class RecognitionEventModel(Base):
 
     __tablename__ = "recognition_events"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -148,7 +144,7 @@ class RecognitionEventModel(Base):
     camera_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
     snapshot_url: Mapped[str | None] = mapped_column(Text)
-    embedding_id: Mapped[str | None] = mapped_column(String(36))
+    embedding_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
     synced_at: Mapped[datetime | None] = mapped_column(DateTime)
 
@@ -156,6 +152,42 @@ class RecognitionEventModel(Base):
         Index("idx_re_user_seen", "user_id", "seen_at"),
         Index("idx_re_seen", "seen_at"),
         Index("idx_re_status_seen", "status", "seen_at"),
+        {"postgresql_partition_by": "RANGE (seen_at)"},
+    )
+
+
+class AuthUserModel(Base):
+    """auth_users — local authentication (separate from Yii2 users)."""
+
+    __tablename__ = "auth_users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default="admin")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AuditLogModel(Base):
+    """audit_log — security/compliance audit trail."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    actor_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    actor_email: Mapped[str | None] = mapped_column(String(255))
+    action: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    resource: Mapped[str | None] = mapped_column(String(128), index=True)
+    ip_address: Mapped[str | None] = mapped_column(String(64))
+    user_agent: Mapped[str | None] = mapped_column(Text)
+    payload: Mapped[str | None] = mapped_column(Text)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False, index=True
     )
 
 
@@ -164,13 +196,11 @@ class SyncOutboxModel(Base):
 
     __tablename__ = "sync_outbox"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    event_id: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    event_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), unique=True, nullable=False)
     payload: Mapped[str] = mapped_column(Text, nullable=False)  # JSON
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(UTC), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)

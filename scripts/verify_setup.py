@@ -8,8 +8,9 @@ from __future__ import annotations
 import os
 import socket
 import sys
-from collections.abc import Callable
 from pathlib import Path
+from typing import Callable
+
 
 GREEN = "\033[0;32m"
 YELLOW = "\033[1;33m"
@@ -18,6 +19,7 @@ RESET = "\033[0m"
 
 
 def check(name: str, fn: Callable[[], bool], critical: bool = True) -> bool:
+    """Run a check and print result. Returns True if OK."""
     try:
         ok = fn()
     except Exception as exc:
@@ -47,7 +49,7 @@ def _file_exists(path: str) -> bool:
 
 
 def _command_works(cmd: str) -> bool:
-    return os.system(f"{cmd} > /dev/null 2>&1") == 0  # noqa: S605
+    return os.system(f"{cmd} > /dev/null 2>&1") == 0
 
 
 def main() -> int:
@@ -55,55 +57,62 @@ def main() -> int:
     all_ok = True
 
     print("Environment:")
-    all_ok &= check(
-        "env files (in/out or .env)",
-        lambda: _file_exists("in.env") or _file_exists("out.env") or _file_exists(".env"),
-    )
-    # config/ dagi alohida env fayllari ixtiyoriy; root in.env/out.env yetarli.
+    all_ok &= check(".env file exists", lambda: _file_exists(".env"))
+    all_ok &= check("config/dev.env", lambda: _file_exists("config/dev.env"))
+    all_ok &= check("config/base.env", lambda: _file_exists("config/base.env"))
 
-    print("\nServices (optional unless noted):")
-    check("Redis :6379", lambda: _port_open("localhost", 6379), critical=False)
+    print("\nServices:")
+    all_ok &= check("PostgreSQL :5432", lambda: _port_open("localhost", 5432))
+    all_ok &= check("Redis :6379", lambda: _port_open("localhost", 6379))
+    check("MinIO :9000", lambda: _port_open("localhost", 9000), critical=False)
     check("Backend :8000", lambda: _port_open("localhost", 8000), critical=False)
+    check("Frontend :3000", lambda: _port_open("localhost", 3000), critical=False)
     check("Mock Yii2 :9999", lambda: _port_open("localhost", 9999), critical=False)
+    check("Prometheus :9090", lambda: _port_open("localhost", 9090), critical=False)
+    check("Grafana :3001", lambda: _port_open("localhost", 3001), critical=False)
 
     print("\nTools:")
     all_ok &= check("Python 3.12+", lambda: sys.version_info >= (3, 12))
     all_ok &= check("uv installed", lambda: _command_works("uv --version"))
+    check("pnpm installed", lambda: _command_works("pnpm --version"), critical=False)
+    check("Docker", lambda: _command_works("docker --version"), critical=False)
     check("Pre-commit", lambda: _command_works("pre-commit --version"), critical=False)
 
-    print("\nProject structure (monolith):")
+    print("\nProject structure:")
     for path in [
         "apps/backend/main.py",
-        "apps/backend/run_server.py",
         "apps/backend/alembic/versions",
-        "attendance",
+        "apps/worker-ai/celery_app.py",
+        "apps/worker-sync/celery_app.py",
+        "apps/frontend/package.json",
+        "apps/admin/manage.py",
         "Makefile",
+        "package.json",
         "pyproject.toml",
-        "data/attendance.db",
+        "turbo.json",
     ]:
-        exists = _file_exists(path)
-        if path == "data/attendance.db":
-            check(path, lambda e=exists: e, critical=False)
-        else:
-            all_ok &= check(path, lambda e=exists: e)
+        all_ok &= check(path, lambda p=path: _file_exists(p))
 
     print("\nDocumentation:")
     for doc in [
         "CLAUDE.md",
         "docs/PRD.md",
         "docs/ARCHITECTURE.md",
-        "docs/LOCAL_GUIDE.md",
-        "README-DELIVERY.md",
+        "docs/CONSTITUTION.md",
+        "docs/STACK.md",
+        "docs/TASK_LIST.md",
+        "docs/STATE.md",
     ]:
         all_ok &= check(doc, lambda d=doc: _file_exists(d))
 
     print()
     if all_ok:
-        print(f"{GREEN}✓ Setup OK — ready for local development{RESET}\n")
+        print(f"{GREEN}✓ Setup verification PASSED{RESET}")
         return 0
-    print(f"{RED}✗ Some critical checks failed{RESET}\n")
+    print(f"{RED}✗ Some critical checks failed.{RESET}")
+    print("  Run: make services-up && make install && make migrate && make seed")
     return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

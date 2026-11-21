@@ -38,15 +38,7 @@ docs/
 .env
 .env.*
 !.env.example
-in.env
-out.env
 config/secrets/*.secrets.env
-
-# Runtime data — volume mounts (image ga kiritilmaydi)
-data/
-logs/
-dist/
-# models/ NOT excluded — baked into the image at build time
 
 # Build artifacts
 **/dist/

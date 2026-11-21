@@ -45,7 +45,7 @@
 
 ---
 
-# 🧱 EPIC: Attendance-E-000 — Bootstrap Documentation
+# 🧱 EPIC: SAS-E-000 — Bootstrap Documentation
 
 **Status:** ✅ DONE
 **Owner:** CTO
@@ -62,13 +62,13 @@
 
 ---
 
-# 🚀 EPIC: Attendance-E-001 — Phase 0: Foundation
+# 🚀 EPIC: SAS-E-001 — Phase 0: Foundation
 
 **Goal:** Monorepo + dev environment + CI/CD skelet
 **Duration:** 1 hafta
 **Status:** ⬜ TO DO
 
-## Story: Attendance-S-001-1 — Monorepo initialization
+## Story: SAS-S-001-1 — Monorepo initialization
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -85,7 +85,7 @@
 - [ ] `turbo run lint` ishlaydi (hozircha empty)
 - [ ] `make help` to'g'ri ko'rsatadi
 
-## Story: Attendance-S-001-2 — Development tooling
+## Story: SAS-S-001-2 — Development tooling
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -101,7 +101,7 @@
 - [ ] `print()` ishlatilsa pre-commit reject
 - [ ] `console.log` (production code) reject
 
-## Story: Attendance-S-001-3 — Docker + systemd templates
+## Story: SAS-S-001-3 — Docker + systemd templates
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -116,9 +116,9 @@
 
 **Acceptance criteria:**
 - [ ] `docker-compose up -d` dev environment ko'taradi (PG + Redis)
-- [ ] `systemctl status attendance-*` clean unit'lar (services hali empty, lekin syntax correct)
+- [ ] `systemctl status sas-*` clean unit'lar (services hali empty, lekin syntax correct)
 
-## Story: Attendance-S-001-4 — CI/CD pipeline
+## Story: SAS-S-001-4 — CI/CD pipeline
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -141,13 +141,13 @@
 
 ---
 
-# 🎯 EPIC: Attendance-E-002 — Phase 1: Core MVP
+# 🎯 EPIC: SAS-E-002 — Phase 1: Core MVP
 
 **Goal:** RTSP → AI → DB → Edge dashboard (Live + Today)
 **Duration:** 3 hafta
 **Status:** ⬜ TO DO
 
-## Story: Attendance-S-002-1 — Database schema + migrations
+## Story: SAS-S-002-1 — Database schema + migrations
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -162,7 +162,7 @@
 | SAS-T-0209 | Database adapter (PG vs MySQL — dynamic factory) | ⬜ | 🟠 | backend-builder | 3h | T0201 |
 | SAS-T-0210 | Test DB seed (`scripts/seed_dev.py`) | ⬜ | 🟢 | backend-builder | 2h | T0202..T0205 |
 
-## Story: Attendance-S-002-2 — Backend Clean Architecture skeleton
+## Story: SAS-S-002-2 — Backend Clean Architecture skeleton
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -176,7 +176,7 @@
 | SAS-T-0218 | `infrastructure/storage/`: LocalFS + MinIO | ⬜ | 🟠 | backend-builder | 2h | T0215 |
 | SAS-T-0219 | `use_cases/recognize_face.py` (orchestration) | ⬜ | 🔥 | backend-builder | 3h | T0213, T0214 |
 
-## Story: Attendance-S-002-3 — Yii2 integration
+## Story: SAS-S-002-3 — Yii2 integration
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -187,7 +187,7 @@
 | SAS-T-0224 | Daily reconciliation Celery task | ⬜ | 🟠 | backend-builder | 2h | T0222 |
 | SAS-T-0225 | Mock Yii2 server (development) | ⬜ | 🟠 | backend-builder | 2h | T0220 |
 
-## Story: Attendance-S-002-4 — AI Pipeline
+## Story: SAS-S-002-4 — AI Pipeline
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -201,7 +201,7 @@
 | SAS-T-0233 | Video file simulation mode (SIMULATION.md spec) | ⬜ | 🔥 | ai-builder | 3h | T0227 |
 | SAS-T-0234 | AI metrics export (Prometheus) | ⬜ | 🟢 | ai-builder | 2h | T0231 |
 
-## Story: Attendance-S-002-5 — Outbound sync (Edge → Master)
+## Story: SAS-S-002-5 — Outbound sync (Edge → Master)
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -210,7 +210,7 @@
 | SAS-T-0237 | Idempotency-Key headers + retry logic | ⬜ | 🔥 | backend-builder | 2h | T0236 |
 | SAS-T-0238 | Network failure recovery test | ⬜ | 🟠 | test-writer | 2h | T0236 |
 
-## Story: Attendance-S-002-6 — Auth + JWT + RBAC
+## Story: SAS-S-002-6 — Auth + JWT + RBAC
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -221,7 +221,7 @@
 | SAS-T-0243 | Auth middleware + dependency injection | ⬜ | 🔥 | backend-builder | 2h | T0239 |
 | SAS-T-0244 | Bootstrap admin user creation script | ⬜ | 🟠 | backend-builder | 1h | T0242 |
 
-## Story: Attendance-S-002-7 — Public API endpoints
+## Story: SAS-S-002-7 — Public API endpoints
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -232,7 +232,7 @@
 | SAS-T-0249 | `/health`, `/ready`, `/metrics` | ⬜ | 🔥 | backend-builder | 1h | — |
 | SAS-T-0250 | OpenAPI spec validation + codegen | ⬜ | 🟠 | infra-builder | 2h | T0245..T0249 |
 
-## Story: Attendance-S-002-8 — Frontend MVP (Live + Today)
+## Story: SAS-S-002-8 — Frontend MVP (Live + Today)
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -246,7 +246,7 @@
 | SAS-T-0258 | Apple-style sidebar nav + layout | ⬜ | 🟠 | frontend-builder | 3h | T0252 |
 | SAS-T-0259 | Framer Motion animations (page transitions) | ⬜ | 🟢 | frontend-builder | 2h | T0258 |
 
-## Story: Attendance-S-002-9 — Realtime + WebSocket
+## Story: SAS-S-002-9 — Realtime + WebSocket
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -255,7 +255,7 @@
 | SAS-T-0262 | Long-poll `/poll/events` (fallback) | ⬜ | 🟠 | backend-builder | 2h | T0260 |
 | SAS-T-0263 | Redis Pub/Sub publisher (use case integration) | ⬜ | 🔥 | backend-builder | 2h | T0219 |
 
-## Story: Attendance-S-002-10 — Tests Phase 1
+## Story: SAS-S-002-10 — Tests Phase 1
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -275,13 +275,13 @@
 
 ---
 
-# 📊 EPIC: Attendance-E-003 — Phase 2: Dashboard Expansion
+# 📊 EPIC: SAS-E-003 — Phase 2: Dashboard Expansion
 
 **Goal:** Person detail + Reports + Analytics (5 ekran qo'shiladi)
 **Duration:** 2 hafta
 **Status:** ⬜ TO DO
 
-## Story: Attendance-S-003-1 — Person Detail
+## Story: SAS-S-003-1 — Person Detail
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -290,7 +290,7 @@
 | SAS-T-0303 | Calendar heatmap component | ⬜ | 🟠 | frontend-builder | 3h | T0302 |
 | SAS-T-0304 | Snapshot lightbox modal | ⬜ | 🟠 | frontend-builder | 2h | T0302 |
 
-## Story: Attendance-S-003-2 — Reports + Export
+## Story: SAS-S-003-2 — Reports + Export
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -300,7 +300,7 @@
 | SAS-T-0308 | `POST /reports/generate`, `GET /reports/{id}` | ⬜ | 🔥 | backend-builder | 2h | T0305 |
 | SAS-T-0309 | `/reports` page (filters + download history) | ⬜ | 🔥 | frontend-builder | 4h | T0308 |
 
-## Story: Attendance-S-003-3 — Analytics
+## Story: SAS-S-003-3 — Analytics
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -309,7 +309,7 @@
 | SAS-T-0312 | Daily/weekly/monthly trends | ⬜ | 🟠 | frontend-builder | 3h | T0311 |
 | SAS-T-0313 | Department comparison charts | ⬜ | 🟢 | frontend-builder | 3h | T0311 |
 
-## Story: Attendance-S-003-4 — Department views
+## Story: SAS-S-003-4 — Department views
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -325,13 +325,13 @@
 
 ---
 
-# 🏢 EPIC: Attendance-E-004 — Phase 3: Enterprise Features
+# 🏢 EPIC: SAS-E-004 — Phase 3: Enterprise Features
 
 **Goal:** Admin panel, audit, cameras mgmt, settings
 **Duration:** 2 hafta
 **Status:** ⬜ TO DO
 
-## Story: Attendance-S-004-1 — Django Admin
+## Story: SAS-S-004-1 — Django Admin
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -340,7 +340,7 @@
 | SAS-T-0403 | Custom admin actions (force sync, regenerate embedding) | ⬜ | 🟠 | backend-builder | 3h | T0402 |
 | SAS-T-0404 | Admin auth (separate from public JWT) | ⬜ | 🟠 | backend-builder | 2h | T0401 |
 
-## Story: Attendance-S-004-2 — Cameras + Users mgmt UI
+## Story: SAS-S-004-2 — Cameras + Users mgmt UI
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -348,7 +348,7 @@
 | SAS-T-0406 | `/users` page (admin user management) | ⬜ | 🟠 | frontend-builder | 4h | Phase 1 |
 | SAS-T-0407 | Camera health monitoring (RTSP probe) | ⬜ | 🟠 | ai-builder | 3h | Phase 1 |
 
-## Story: Attendance-S-004-3 — Audit + Settings
+## Story: SAS-S-004-3 — Audit + Settings
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -357,7 +357,7 @@
 | SAS-T-0410 | `/settings` page (config, thresholds) | ⬜ | 🟢 | frontend-builder | 3h | Phase 1 |
 | SAS-T-0411 | `/notifications` page (in-app prefs) | ⬜ | 🟢 | frontend-builder | 2h | Phase 1 |
 
-## Story: Attendance-S-004-4 — Dashboard home
+## Story: SAS-S-004-4 — Dashboard home
 
 | ID | Title | Status | Priority | Owner | Effort | Dependencies |
 |----|-------|--------|----------|-------|--------|--------------|
@@ -374,7 +374,7 @@
 
 ---
 
-# 🛡️ EPIC: Attendance-E-005 — Phase 4: Hardening
+# 🛡️ EPIC: SAS-E-005 — Phase 4: Hardening
 
 **Goal:** Production-grade security + observability + performance
 **Duration:** 1 hafta
@@ -400,7 +400,7 @@
 
 ---
 
-# 🚀 EPIC: Attendance-E-006 — Phase 5: Pilot Launch
+# 🚀 EPIC: SAS-E-006 — Phase 5: Pilot Launch
 
 **Goal:** Universitetda real kamera + real talabalar bilan test
 **Duration:** 1 hafta

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
+from ..value_objects import Embedding
+
 
 class Role(StrEnum):
     """User role hierarchy."""
@@ -30,10 +32,14 @@ class User:
     department_id: int | None = None  # teachers/admins
     faculty_id: int | None = None
     photo_url: str | None = None
+    embedding: Embedding | None = None
     email: str | None = None
     phone: str | None = None
     is_active: bool = True
     synced_at: datetime = field(default_factory=datetime.utcnow)
+
+    def has_embedding(self) -> bool:
+        return self.embedding is not None
 
     def is_student(self) -> bool:
         return self.role == Role.STUDENT

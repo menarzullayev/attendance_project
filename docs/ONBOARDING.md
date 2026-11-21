@@ -4,7 +4,7 @@
 
 ## 1. Loyiha haqida 60 sekund
 
-Attendance = Sammu Attendance System. SamSU talabalari va o'qituvchilarining davomatini kamera + AI yuzni tanish orqali avtomatik nazorat qiluvchi tizim.
+SAS = Sammu Attendance System. SamSU talabalari va o'qituvchilarining davomatini kamera + AI yuzni tanish orqali avtomatik nazorat qiluvchi tizim.
 
 - **1 kamera + 1 PC (RTX 3060+)** — pilot
 - **Edge node** — bizning PC; **Master** — sammu.uz Yii2
@@ -50,25 +50,39 @@ cd attendance_project
 # Backend deps
 cd apps/backend && uv sync && cd ../..
 
-# Konfiguratsiya — repo'da tayyor in.env / out.env bor, faqat tahrir kerak
-nano in.env
-# CAMERA_SOURCE, YII2_API_TOKEN ni to'ldiring
+# Frontend deps
+pnpm install
 
-# Database — SQLite (fayl: data/attendance.db, Docker shart emas)
-make migrate
+# .env tayyorlash
+cp .env.example .env
+# DB_HOST, REDIS_HOST, YII2_API_URL etc'ni to'ldiring
 
-# Seed dev data (ixtiyoriy)
-uv run python scripts/seed_dev.py
+# Database (PostgreSQL + pgvector)
+docker run -d --name sas-pg \
+  -e POSTGRES_PASSWORD=devpass \
+  -p 5432:5432 \
+  pgvector/pgvector:pg16
+
+# Redis
+docker run -d --name sas-redis -p 6379:6379 redis:7-alpine
+
+# Migrations
+cd apps/backend && uv run alembic upgrade head && cd ../..
+
+# Seed dev data (test users with photos)
+uv run scripts/seed_dev.py
 ```
 
 ### Daily commands
 
 ```bash
-make dev             # ./attendance — backend + workers
-make test            # pytest
-make lint            # ruff
-make typecheck       # mypy
+make dev             # Start all services
+make test            # pytest + vitest
+make lint            # ruff + eslint
+make typecheck       # mypy + tsc
 make logs            # tail -f logs/*
+make psql            # quick DB shell
+make redis-cli       # redis shell
 ```
 
 ## 4. Coding standards
@@ -103,10 +117,10 @@ Branch protection: `main`'ga merge faqat green CI + 1 review bilan.
 
 ```
 domain/                ← NEVER imports infrastructure
+use_cases/             ← imports domain + adapter interfaces
 adapters/              ← interfaces only (ABCs)
-infrastructure/        ← implements adapters (DB, Yii2 HTTP, AI)
-workers/               ← camera, AI, enrollment (in-process)
-runner.py              ← headless entrypoint (no HTTP server)
+infrastructure/        ← implements adapters (DB, Redis, AI, HTTP)
+presentation/          ← imports use_cases (FastAPI routers)
 ```
 
 **Red flag:** `from infrastructure import X` in `domain/` → ❌ reject PR
@@ -115,7 +129,7 @@ runner.py              ← headless entrypoint (no HTTP server)
 
 - Yangi feature → unit test majburiy
 - Coverage threshold: backend 80%, frontend 70%
-- Integration test — SQLite + httpx (testcontainers ixtiyoriy, hozir ishlatilmaydi)
+- Integration test — real PG + Redis (testcontainers)
 - E2E test faqat critical paths (login, recognize, view today)
 
 ```bash
@@ -189,4 +203,4 @@ Bu — siz `domain/` qatlamida ishlash, test yozish va PR jarayonidan o'tishni o
 
 ---
 
-**Onboarding savollari uchun:** `#attendance-dev` Telegram guruh.
+**Onboarding savollari uchun:** `#sas-dev` Telegram guruh.

@@ -1,7 +1,7 @@
-# Attendance — Lokal ishlatish va muammo hal qilish yo'riqnomasi
+# SAS — Lokal ishlatish va muammo hal qilish yo'riqnomasi
 
 **Maqsad:** Ofis PC'da (RTX 2080 Ti) demo va test ishlari uchun.  
-**Audience:** Saidakbar, Mansurbek — Attendance dev/ops  
+**Audience:** Saidakbar, Mansurbek — SAS dev/ops  
 **Oxirgi yangilanish:** 2026-05-21
 
 ---
@@ -29,7 +29,7 @@ sleep 5
 
 # 2. Migrations (birinchi marta)
 cd apps/backend
-DB_HOST=localhost DB_PORT=5434 DB_USER=attendance_dev DB_PASSWORD=devpass DB_NAME=attendance \
+DB_HOST=localhost DB_PORT=5434 DB_USER=sas_dev DB_PASSWORD=devpass DB_NAME=sas \
   ../../.venv/bin/alembic upgrade head
 cd ../..
 
@@ -38,7 +38,7 @@ bash scripts/run_with_gpu.sh .venv/bin/python scripts/enroll_workers.py --trunca
 
 # 4. Demo ishga tushurish
 CAMERA_SOURCE='rtsp://admin:Securus@2468@10.100.143.50:554/live/device0/channel0/stream0' \
-DB_HOST=localhost DB_PORT=5434 DB_USER=attendance_dev DB_PASSWORD=devpass DB_NAME=attendance \
+DB_HOST=localhost DB_PORT=5434 DB_USER=sas_dev DB_PASSWORD=devpass DB_NAME=sas \
 DETECTION_MODEL=yolov11n-face RECOGNITION_MODEL=arcface_r50 \
   bash scripts/run_with_gpu.sh .venv/bin/python scripts/recognize_tracked.py
 ```
@@ -51,14 +51,14 @@ DETECTION_MODEL=yolov11n-face RECOGNITION_MODEL=arcface_r50 \
 cd /home/nsn/Workspace/sammu/attendance_project
 
 # Containerlar ishlayaptimi?
-docker ps | grep "attendance-"
+docker ps | grep "sas-"
 
 # Agar to'xtagan bo'lsa:
 docker compose -f deploy/docker/docker-compose.yml up -d postgres redis
 
 # Demo:
 CAMERA_SOURCE='rtsp://admin:Securus@2468@10.100.143.50:554/live/device0/channel0/stream0' \
-DB_HOST=localhost DB_PORT=5434 DB_USER=attendance_dev DB_PASSWORD=devpass DB_NAME=attendance \
+DB_HOST=localhost DB_PORT=5434 DB_USER=sas_dev DB_PASSWORD=devpass DB_NAME=sas \
 DETECTION_MODEL=yolov11n-face RECOGNITION_MODEL=arcface_r50 \
   bash scripts/run_with_gpu.sh .venv/bin/python scripts/recognize_tracked.py
 ```
@@ -124,7 +124,7 @@ PY
 
 ```bash
 # Tekshirish
-docker exec attendance-postgres psql -U attendance_dev -d attendance -c \
+docker exec sas-postgres psql -U sas_dev -d sas -c \
   "SELECT count(*) AS users, (SELECT count(*) FROM user_embeddings) AS emb FROM users"
 
 # Yechim — test_data dan qayta enroll:
@@ -140,14 +140,14 @@ bash scripts/run_with_gpu.sh .venv/bin/python scripts/enroll_workers.py --trunca
 
 ```bash
 # Holat
-docker ps | grep attendance-
+docker ps | grep sas-
 
 # Qayta ishga tushurish
 cd /home/nsn/Workspace/sammu/attendance_project
 docker compose -f deploy/docker/docker-compose.yml up -d postgres redis
 
 # Tayyor bo'lishini kutish
-until docker exec attendance-postgres pg_isready -U attendance_dev >/dev/null 2>&1; do sleep 1; done
+until docker exec sas-postgres pg_isready -U sas_dev >/dev/null 2>&1; do sleep 1; done
 echo "✅ Postgres tayyor"
 ```
 
@@ -206,12 +206,12 @@ bash scripts/run_with_gpu.sh .venv/bin/python scripts/enroll_workers.py --trunca
 ping -c 1 10.100.143.50
 
 # Yozilgan eventlar (so'nggi 10 ta)
-docker exec attendance-postgres psql -U attendance_dev -d attendance -c \
+docker exec sas-postgres psql -U sas_dev -d sas -c \
   "SELECT full_name, ROUND(confidence::numeric,3) sim, seen_at
    FROM recognition_events ORDER BY seen_at DESC LIMIT 10"
 
 # Enrolled workerlar ro'yxati
-docker exec attendance-postgres psql -U attendance_dev -d attendance -c \
+docker exec sas-postgres psql -U sas_dev -d sas -c \
   "SELECT u.id, u.full_name, count(e.id) AS photos
    FROM users u LEFT JOIN user_embeddings e ON e.user_id=u.id
    GROUP BY u.id, u.full_name ORDER BY u.id"
@@ -220,7 +220,7 @@ docker exec attendance-postgres psql -U attendance_dev -d attendance -c \
 ls -lhrt /tmp/cam_test/tracked_*.jpg 2>/dev/null | tail -3
 
 # Barcha eventlarni tozalash (yangi demo oldidan)
-docker exec attendance-postgres psql -U attendance_dev -d attendance -c \
+docker exec sas-postgres psql -U sas_dev -d sas -c \
   "TRUNCATE TABLE recognition_events, sync_outbox"
 ```
 

@@ -1,5 +1,5 @@
 # Texnik Topshiriq (PRD)
-## Sammu Attendance System (Attendance) v1.0
+## Sammu Attendance System (SAS) v1.0
 
 **Versiya:** 1.0
 **Sana:** 2026-05-20
@@ -146,7 +146,7 @@ Samarqand Davlat Universiteti (sammu.uz) talabalari va o'qituvchilarining davoma
 ### 4.5 Storage (Dynamic)
 | Layer | Texnologiya |
 |-------|-------------|
-| Primary | **Local Filesystem (`/var/storage/attendance`)** |
+| Primary | **Local Filesystem (`/var/storage/sas`)** |
 | Dynamic alt | **MinIO (S3-compatible)** |
 | Interface | `IStorageBackend` ABC |
 
@@ -205,7 +205,7 @@ Samarqand Davlat Universiteti (sammu.uz) talabalari va o'qituvchilarining davoma
 1. Admin `/reports` sahifada filtrlarni belgilaydi.
 2. `POST /api/v1/reports/generate` → Celery task.
 3. Worker PDF (WeasyPrint) yoki Excel (openpyxl) yaratadi.
-4. `/var/storage/attendance/reports/...` ga saqlaydi.
+4. `/var/storage/sas/reports/...` ga saqlaydi.
 5. Tayyor bo'lganda WebSocket orqali bildirishnoma → download link.
 
 ### UC-5: Edge↔Master Sync (Network Failure Recovery)

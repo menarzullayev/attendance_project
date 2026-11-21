@@ -147,7 +147,7 @@ Har dars (lesson) quyidagi formatda:
 **Konteks:** ChatGPT RAG architectures rasmi
 **Xato:** Yo'q (men to'g'ri ajratdim)
 **Tuzatish:** Yo'q
-**Yangi qoida:** Attendance = Face Recognition CRUD. RAG = LLM + document retrieval. **Boshqa narsalar.** pgvector ishlatish RAG demaslik. Future Text-to-SQL feature — Phase C consideration.
+**Yangi qoida:** SAS = Face Recognition CRUD. RAG = LLM + document retrieval. **Boshqa narsalar.** pgvector ishlatish RAG demaslik. Future Text-to-SQL feature — Phase C consideration.
 **Tag:** [arch, clarity]
 
 ---

@@ -1,0 +1,73 @@
+groups:
+  - name: sas_alerts
+    interval: 1m
+    rules:
+      - alert: APIDown
+        expr: up{job="sas-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SAS API is down"
+          description: "{{ $labels.instance }} unreachable for 2 minutes"
+
+      - alert: HighAPIErrorRate
+        expr: |
+          sum(rate(sas_api_requests_total{status=~"5.."}[5m]))
+            / sum(rate(sas_api_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API error rate > 1%"
+
+      - alert: SyncQueueBacklog
+        expr: sas_sync_queue_pending > 10000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sync queue accumulating ({{ $value }} pending)"
+
+      - alert: CameraOffline
+        expr: sas_cameras_active == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No active cameras"
+
+      - alert: DiskFilling
+        expr: |
+          100 - ((node_filesystem_avail_bytes{mountpoint="/"} * 100)
+            / node_filesystem_size_bytes{mountpoint="/"}) > 85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk usage > 85%"
+
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory usage > 90%"
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is down"

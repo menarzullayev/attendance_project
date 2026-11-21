@@ -1,11 +1,8 @@
 # ADR-003: PostgreSQL + pgvector (PRIMARY) + MySQL/Faiss (Dynamic Alternative)
 
-**Status:** SUPERSEDED (2026-06-11 — SQLite + FAISS bilan almashtirildi)
+**Status:** ACCEPTED
 **Sana:** 2026-05-20
 **Mas'ul:** CTO
-
-> **2026-06-11 UPDATE:** PostgreSQL hech qachon ishga tushirilmadi. 2–10K user uchun SQLite yetarli,
-> tarmoq overhead yo'q, $0 OPEX. pgvector o'rniga FAISS in-process. ADR-015 yozilishi kerak.
 
 ## Context
 
@@ -106,7 +103,7 @@ def get_vector_store() -> IFaceVectorStore:
 DB_ENGINE=postgresql          # primary
 # DB_ENGINE=mysql             # fallback
 DB_HOST=localhost
-DB_NAME=attendance
+DB_NAME=sas
 DB_USER=sas_user
 DB_PASSWORD=***
 ```

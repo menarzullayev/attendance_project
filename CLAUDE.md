@@ -7,7 +7,7 @@
 
 ## ⚡ Loyiha haqida 30-sekund overview
 
-**Sammu Attendance System (Attendance)** — Samarqand Davlat Universiteti (sammu.uz) talabalari va o'qituvchilarining davomatini **kamera + AI yuzni tanish** orqali avtomatik nazorat qiluvchi enterprise tizim.
+**Sammu Attendance System (SAS)** — Samarqand Davlat Universiteti (sammu.uz) talabalari va o'qituvchilarining davomatini **kamera + AI yuzni tanish** orqali avtomatik nazorat qiluvchi enterprise tizim.
 
 - **Stack:** FastAPI + Django Admin + Next.js 15 + InsightFace + PostgreSQL/pgvector + Redis + Celery
 - **Hardware:** 1 PC + RTX 3060+ + 1 RTSP kamera (pilot) → 100+ kamera (kelajakda)

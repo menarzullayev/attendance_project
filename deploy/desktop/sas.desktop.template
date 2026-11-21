@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=SAS — Sammu Attendance
+GenericName=Davomat tizimi
+Comment=Yuzni tanish orqali davomat — boshqaruv paneli
+Exec=__INSTALL_DIR__/scripts/sas_launch.sh
+Icon=sas
+Terminal=false
+Categories=Office;
+Keywords=attendance;davomat;sammu;face;camera;
+StartupNotify=true

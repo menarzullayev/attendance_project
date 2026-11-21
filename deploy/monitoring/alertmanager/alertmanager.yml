@@ -1,0 +1,39 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "severity"]
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: "default"
+  routes:
+    - matchers:
+        - severity = critical
+      receiver: telegram-critical
+      continue: true
+    - matchers:
+        - severity = warning
+      receiver: telegram-warning
+
+receivers:
+  - name: "default"
+    # Empty default to avoid validation error
+
+  - name: "telegram-critical"
+    # Configure via environment / secrets
+    webhook_configs:
+      - url: "http://host.docker.internal:8000/api/v1/internal/alerts"
+        send_resolved: true
+
+  - name: "telegram-warning"
+    webhook_configs:
+      - url: "http://host.docker.internal:8000/api/v1/internal/alerts"
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
+    equal: ["alertname", "instance"]

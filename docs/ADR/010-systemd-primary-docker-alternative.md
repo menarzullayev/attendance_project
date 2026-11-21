@@ -25,11 +25,11 @@ Foydalanuvchi tanlaydi: `make deploy MODE=systemd` yoki `make deploy MODE=docker
 ```
 deploy/
 ├── systemd/                  # PRIMARY
-│   ├── attendance-api.service
-│   ├── attendance-worker-ai.service
-│   ├── attendance-worker-sync.service
-│   ├── attendance-beat.service
-│   ├── attendance-frontend.service
+│   ├── sas-api.service
+│   ├── sas-worker-ai.service
+│   ├── sas-worker-sync.service
+│   ├── sas-beat.service
+│   ├── sas-frontend.service
 │   ├── install.sh
 │   └── uninstall.sh
 ├── docker/                   # DYNAMIC
@@ -40,7 +40,7 @@ deploy/
 │   ├── Dockerfile.worker-ai
 │   └── Dockerfile.worker-sync
 ├── nginx/                    # Both modes use this
-│   └── attendance.conf
+│   └── sas.conf
 └── shared/
     └── postgres-init.sql
 ```
@@ -78,19 +78,19 @@ deploy/
 
 ### systemd example
 ```ini
-# deploy/systemd/attendance-api.service
+# deploy/systemd/sas-api.service
 [Unit]
-Description=Attendance API (FastAPI)
+Description=SAS API (FastAPI)
 After=network.target postgresql.service redis.service
 Requires=postgresql.service redis.service
 
 [Service]
 Type=simple
-User=attendance
-Group=attendance
-WorkingDirectory=/opt/attendance/apps/backend
-EnvironmentFile=/opt/attendance/.env
-ExecStart=/opt/attendance/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 4
+User=sas
+Group=sas
+WorkingDirectory=/opt/sas/apps/backend
+EnvironmentFile=/opt/sas/.env
+ExecStart=/opt/sas/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 4
 Restart=on-failure
 RestartSec=10
 StandardOutput=journal

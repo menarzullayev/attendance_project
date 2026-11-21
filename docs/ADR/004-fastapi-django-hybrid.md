@@ -1,10 +1,7 @@
 # ADR-004: FastAPI + Django Admin Hybrid
 
-**Status:** PARTIALLY SUPERSEDED (2026-06-06 — Django Admin olib tashlandi, faqat FastAPI qoldi)
+**Status:** ACCEPTED
 **Sana:** 2026-05-20
-
-> **2026-06-06 UPDATE:** Django Admin o'rnatilmadi — pilot uchun admin UI kerak emas.
-> Faqat FastAPI qoldi. Bu ADR faqat FastAPI qismi uchun hali to'g'ri.
 
 ## Context
 

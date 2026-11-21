@@ -14,7 +14,7 @@ Production talabalari:
 
 1. **Multi-frame voting**: bir kishi 25 fps oqimda ~50-125 kadrda ko'rinadi. Har kadrda alohida ANN search bekorchilik — kerakli ish: track tugaganda **bitta** identity qarori chiqarish. Bunga avval **barqaror track ID** kerak.
 
-2. **Occlusion handling**: Attendance — ofis sharoiti. Inson kameradan o'tib qisman yopilishi normal. SimpleTracker IoU < 0.4 bo'lsa darhol yangi track yaratadi → kishining ID si o'zgaradi → 1 ta kishi 5 ta event yozadi.
+2. **Occlusion handling**: SAS — ofis sharoiti. Inson kameradan o'tib qisman yopilishi normal. SimpleTracker IoU < 0.4 bo'lsa darhol yangi track yaratadi → kishining ID si o'zgaradi → 1 ta kishi 5 ta event yozadi.
 
 3. **Low-confidence detections**: YOLO score 0.3-0.5 oralig'idagi detections odatda real yuzlar (yon profil, masofa). SimpleTracker bularni "yangi track" deb tashlaydi. ByteTrack ularni **eski track'larga associate** qiladi (yangi track yaratmaydi).
 

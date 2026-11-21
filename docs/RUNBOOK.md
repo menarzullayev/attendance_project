@@ -9,25 +9,25 @@
 
 ```bash
 # Tezkor health check
-curl https://attendance.sammu.uz/health
+curl https://sas.sammu.uz/health
 
 # Service status
-systemctl status attendance-*
+systemctl status sas-*
 
 # Logs (real-time)
-journalctl -f -u attendance-api -u attendance-worker-ai
+journalctl -f -u sas-api -u sas-worker-ai
 
 # Recent errors
-tail -100 /var/log/attendance/errors_$(date +%F).log | jq .
+tail -100 /var/log/sas/errors_$(date +%F).log | jq .
 
 # DB shell
-psql -U sas_prod -d attendance
+psql -U sas_prod -d sas
 
 # Redis shell
 redis-cli
 
 # Grafana
-https://grafana.attendance.sammu.uz   (admin / from secrets)
+https://grafana.sas.sammu.uz   (admin / from secrets)
 ```
 
 ---
@@ -55,19 +55,19 @@ https://grafana.attendance.sammu.uz   (admin / from secrets)
 **Steps:**
 ```bash
 # 1. Check service status
-systemctl status attendance-api
+systemctl status sas-api
 
 # 2. Restart service
-sudo systemctl restart attendance-api
+sudo systemctl restart sas-api
 
 # 3. Wait 30s, check again
-sleep 30 && curl https://attendance.sammu.uz/health
+sleep 30 && curl https://sas.sammu.uz/health
 
 # 4. Check logs
-journalctl -u attendance-api -n 100 --no-pager
+journalctl -u sas-api -n 100 --no-pager
 
 # 5. Check DB connection
-psql -U sas_prod -d attendance -c "SELECT 1;"
+psql -U sas_prod -d sas -c "SELECT 1;"
 
 # 6. Check Redis
 redis-cli PING
@@ -93,10 +93,10 @@ ffprobe rtsp://${CAMERA_IP}:554/stream
 ping ${CAMERA_IP}
 
 # 3. Check worker logs
-journalctl -u attendance-worker-ai -n 100 | grep -i "rtsp\|camera"
+journalctl -u sas-worker-ai -n 100 | grep -i "rtsp\|camera"
 
 # 4. Restart worker
-sudo systemctl restart attendance-worker-ai
+sudo systemctl restart sas-worker-ai
 
 # 5. If still no signal:
 #    - Check camera power
@@ -115,12 +115,12 @@ sudo systemctl restart attendance-worker-ai
 **Steps:**
 ```bash
 # 1. Check pending count
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT status, COUNT(*) FROM sync_outbox GROUP BY status;
 "
 
 # 2. Check why fails
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT status, error_message, COUNT(*)
   FROM sync_outbox
   WHERE status='failed'
@@ -135,7 +135,7 @@ curl -I https://sammu.uz/api/v1/health
 # 4. If sammu.uz is down → wait, queue accumulates (OK)
 # 5. If sammu.uz returns 4xx → check our payload (we sent bad data)
 # 6. Manually retry failed:
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   UPDATE sync_outbox SET status='pending', retry_count=0
   WHERE status='failed' AND retry_count >= 6;
 "
@@ -155,7 +155,7 @@ psql -U sas_prod -d attendance -c "
 nvidia-smi
 
 # 2. Restart worker (auto via systemd, but verify)
-sudo systemctl restart attendance-worker-ai
+sudo systemctl restart sas-worker-ai
 
 # 3. Check VRAM usage
 watch -n 1 nvidia-smi
@@ -175,7 +175,7 @@ watch -n 1 nvidia-smi
 **Steps:**
 ```bash
 # 1. Active queries
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT pid, state, query, EXTRACT(EPOCH FROM (NOW() - query_start)) AS duration
   FROM pg_stat_activity
   WHERE state != 'idle'
@@ -184,10 +184,10 @@ psql -U sas_prod -d attendance -c "
 "
 
 # 2. Kill long-running query
-psql -U sas_prod -d attendance -c "SELECT pg_terminate_backend(<pid>);"
+psql -U sas_prod -d sas -c "SELECT pg_terminate_backend(<pid>);"
 
 # 3. Check table bloat
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT schemaname, tablename, n_live_tup, n_dead_tup
   FROM pg_stat_user_tables
   WHERE n_dead_tup > 1000
@@ -195,10 +195,10 @@ psql -U sas_prod -d attendance -c "
 "
 
 # 4. Vacuum if needed
-psql -U sas_prod -d attendance -c "VACUUM ANALYZE recognition_events;"
+psql -U sas_prod -d sas -c "VACUUM ANALYZE recognition_events;"
 
 # 5. Check partition cleanup (old partitions dropped?)
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT relname FROM pg_class
   WHERE relname LIKE 'recognition_events_%'
   ORDER BY relname;
@@ -214,10 +214,10 @@ psql -U sas_prod -d attendance -c "
 **Steps:**
 ```bash
 # 1. Check confidence threshold
-grep AI_CONFIDENCE_THRESHOLD /var/lib/attendance/.env
+grep AI_CONFIDENCE_THRESHOLD /var/lib/sas/.env
 
 # 2. Look at recent low-confidence events
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   SELECT user_id, confidence, seen_at, snapshot_url
   FROM recognition_events
   WHERE seen_at >= NOW() - INTERVAL '1 hour'
@@ -243,16 +243,16 @@ uv run scripts/regenerate_embedding.py --user-id 12345
 **Steps:**
 ```bash
 # 1. Check what's big
-du -sh /var/log/attendance /var/storage/attendance /var/lib/postgresql
+du -sh /var/log/sas /var/storage/sas /var/lib/postgresql
 
 # 2. Old logs (auto-rotate should handle, but verify)
-find /var/log/attendance -mtime +90 -delete
+find /var/log/sas -mtime +90 -delete
 
 # 3. Old snapshots
-find /var/storage/attendance/snapshots -mtime +30 -delete
+find /var/storage/sas/snapshots -mtime +30 -delete
 
 # 4. Drop old PG partitions
-psql -U sas_prod -d attendance -c "
+psql -U sas_prod -d sas -c "
   DROP TABLE IF EXISTS recognition_events_$(date -d '90 days ago' +%Y_%m_%d);
 "
 ```
@@ -272,38 +272,38 @@ psql -U sas_prod -d attendance -c "
 celery -A apps.backend.celery_app control shutdown
 
 # 3. Stop services in order
-sudo systemctl stop attendance-frontend
-sudo systemctl stop attendance-api
-sudo systemctl stop attendance-worker-ai
-sudo systemctl stop attendance-worker-sync
-sudo systemctl stop attendance-beat
+sudo systemctl stop sas-frontend
+sudo systemctl stop sas-api
+sudo systemctl stop sas-worker-ai
+sudo systemctl stop sas-worker-sync
+sudo systemctl stop sas-beat
 
 # 4. Start services in reverse order
-sudo systemctl start attendance-beat
-sudo systemctl start attendance-worker-sync
-sudo systemctl start attendance-worker-ai
-sudo systemctl start attendance-api
-sudo systemctl start attendance-frontend
+sudo systemctl start sas-beat
+sudo systemctl start sas-worker-sync
+sudo systemctl start sas-worker-ai
+sudo systemctl start sas-api
+sudo systemctl start sas-frontend
 
 # 5. Verify
-curl https://attendance.sammu.uz/health
+curl https://sas.sammu.uz/health
 ```
 
 ### 4.2 Database migration
 
 ```bash
 # 1. Backup current schema
-pg_dump -U sas_prod -s -d attendance > /tmp/schema_$(date +%F).sql
+pg_dump -U sas_prod -s -d sas > /tmp/schema_$(date +%F).sql
 
 # 2. Test migration on staging
 ssh staging
-cd /opt/attendance
+cd /opt/sas
 git pull
 uv run alembic upgrade head
 
 # 3. If OK → production
 ssh production
-cd /opt/attendance
+cd /opt/sas
 git pull
 uv run alembic upgrade head
 
@@ -330,7 +330,7 @@ uv run alembic downgrade <prev-rev>
 make start
 
 # 6. Verify
-curl https://attendance.sammu.uz/health
+curl https://sas.sammu.uz/health
 ```
 
 ---
@@ -373,8 +373,8 @@ curl https://attendance.sammu.uz/health
 | External | Universitet IT | Camera/network/power |
 | External | Yii2 team | sammu.uz API issues |
 
-Telegram: `#attendance-incidents`
-Email: `oncall@attendance.sammu.uz`
+Telegram: `#sas-incidents`
+Email: `oncall@sas.sammu.uz`
 
 ---
 

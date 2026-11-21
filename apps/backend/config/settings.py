@@ -1,12 +1,10 @@
 """Application settings via pydantic-settings.
 
-Loads from .env at project root.
+Loads from config/base.env + config/<environment>.env + secrets.
 """
 
 from __future__ import annotations
 
-import os
-import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -14,65 +12,28 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-def _binary_install_root() -> Path:  # pragma: no cover
-    """Project root when running as dist/binary/attendance-server (frozen)."""
-    return Path(sys.executable).resolve().parent.parent.parent  # pragma: no cover
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+CONFIG_DIR = PROJECT_ROOT / "config"
 
 
-def _ensure_attendance_home() -> None:
-    """Set ATTENDANCE_HOME before path resolution if the launcher did not."""
-    if os.environ.get("ATTENDANCE_HOME"):
-        return
-    if getattr(sys, "frozen", False):  # pragma: no cover
-        candidate = _binary_install_root()  # pragma: no cover
-        if (candidate / ".env").is_file() or (candidate / "data").is_dir():  # pragma: no cover
-            os.environ["ATTENDANCE_HOME"] = str(candidate)  # pragma: no cover
-            return  # pragma: no cover
-    dev_root = Path(__file__).resolve().parents[3]
-    if (dev_root / ".env").is_file() or (dev_root / "data").is_dir():
-        os.environ.setdefault("ATTENDANCE_HOME", str(dev_root))
+def _env_files() -> list[Path]:
+    """Build env file load order: base → <env> → secrets."""
+    import os
 
-
-def _resolve_project_root() -> Path:
-    """Project root — always ATTENDANCE_HOME, never process cwd alone."""
-    _ensure_attendance_home()
-    if home := os.environ.get("ATTENDANCE_HOME"):
-        return Path(home).resolve()
-    if getattr(sys, "frozen", False):  # pragma: no cover
-        return _binary_install_root()  # pragma: no cover
-    return Path(__file__).resolve().parents[3]  # pragma: no cover
-
-
-PROJECT_ROOT = _resolve_project_root()
-
-
-def _resolve_env_file() -> Path | None:
-    """Which env file should pydantic-settings read.
-
-    We support running 2 instances on one PC by using:
-      - ATTENDANCE_ENV_FILE=/path/to/in.env (or out.env)
-
-    When the env file doesn't exist, we return None so BaseSettings
-    relies solely on OS environment variables.
-    """
-
-    override = os.environ.get("ATTENDANCE_ENV_FILE")
-    if override:
-        p = Path(override)
-        if p.is_absolute():
-            return p if p.exists() else None
-        return (PROJECT_ROOT / p).resolve() if (PROJECT_ROOT / p).exists() else None
-
-    default = PROJECT_ROOT / ".env"
-    return default if default.exists() else None
+    env = os.getenv("ENVIRONMENT", "development")
+    files = [
+        CONFIG_DIR / "base.env",
+        CONFIG_DIR / f"{env}.env",
+        CONFIG_DIR / "secrets" / f"{env}.secrets.env",
+    ]
+    return [f for f in files if f.exists()]
 
 
 class Settings(BaseSettings):
     """Strongly-typed application settings."""
 
     model_config = SettingsConfigDict(
-        env_file=_resolve_env_file(),
+        env_file=_env_files(),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -84,32 +45,47 @@ class Settings(BaseSettings):
     API_PREFIX: str = "/api/v1"
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     DEBUG: bool = False
-    # in | out | single — log va metrics'da instance ajratish uchun
-    INSTANCE_NAME: str = "single"
 
     # ─── Logging ───
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "text"] = "json"
-    # Relative paths resolve against ATTENDANCE_HOME (see _resolve_paths).
+    # Directory for file logs. Relative "logs" for dev; set to a writable
+    # absolute path (e.g. /var/log/sas) under systemd ProtectSystem=strict.
     LOG_DIR: str = "logs"
 
     # ─── Database ───
-    DB_PATH: str = "data/attendance.db"
+    DB_ENGINE: Literal["postgresql", "mysql"] = "postgresql"
+    DB_HOST: str = "localhost"
+    DB_PORT: int = 5432
+    DB_NAME: str = "sas"
+    DB_USER: str = "sas_dev"
+    DB_PASSWORD: SecretStr = SecretStr("devpass")
+    DB_POOL_SIZE: int = 20
+    DB_POOL_OVERFLOW: int = 10
+
+    # ─── Redis ───
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+    REDIS_PASSWORD: SecretStr = SecretStr("")
+
+    # ─── JWT ───
+    JWT_ALGORITHM: str = "RS256"
+    JWT_PRIVATE_KEY_PATH: Path | None = None
+    JWT_PUBLIC_KEY_PATH: Path | None = None
+    JWT_ACCESS_TOKEN_TTL_SECONDS: int = 900
+    JWT_REFRESH_TOKEN_TTL_SECONDS: int = 604800
 
     # ─── AI: Detection (dynamic — production tested) ───
     # Available: yolov11n-face | scrfd_34g_gnkps | buffalo_l
     DETECTION_MODEL: Literal["yolov11n-face", "scrfd_34g_gnkps", "buffalo_l"] = "yolov11n-face"
-    AI_DEVICE: Literal["cpu", "cuda", "auto"] = "auto"
+    # Legacy alias (kept for backward compat with worker-ai .env loaders)
+    AI_MODEL_NAME: str = "buffalo_l"
+    AI_DEVICE: Literal["cpu", "cuda"] = "cpu"
     AI_PROVIDERS: str = "CPUExecutionProvider"
     AI_DETECTION_SIZE: int = 640
-    # SAS-12: face detection threshold (lower → more detections, more false positives)
-    # Reduce to 0.35-0.40 for low-light environments
-    AI_DETECTION_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
-    AI_CONFIDENCE_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
-    # Skip inference on very dark frames (false positives in low light).
-    AI_MIN_FRAME_BRIGHTNESS: float = Field(default=30.0, ge=0.0, le=255.0)
-    # Skip duplicate visit records for same user+camera within this window.
-    AI_DEDUPE_WINDOW_SECONDS: int = Field(default=10, ge=0)
+    AI_CONFIDENCE_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
+    AI_DEDUPE_WINDOW_SECONDS: int = 10
 
     # ─── AI: Recognition (Step 2 — ArcFace embedding) ───
     # Available (production tested):
@@ -118,69 +94,81 @@ class Settings(BaseSettings):
     #   arcface_r100  — ResNet-100   (~250MB),  rank-1 100%,    29.2ms — max margin
     RECOGNITION_MODEL: Literal["arcface_mbf", "arcface_r50", "arcface_r100"] = "arcface_r50"
 
-    # ─── Camera (2-camera support) ───
-    # Camera 1 — main entrance (kirish)
-    CAMERA_SOURCE: str = ""
-    CAMERA_ID: int = 1
-    # Camera 2 — exit (chiqish); disabled by default
-    CAMERA_2_ENABLED: bool = False
-    CAMERA_2_SOURCE: str = ""
-    CAMERA_2_ID: int = 2
-    # Shared
-    TARGET_FPS: float = 15.0
+    # ─── Camera ───
+    CAMERA_MODE: Literal["rtsp", "video_file", "image_directory"] = "video_file"
+    CAMERA_SOURCE: str = "tests/fixtures/sample_streams/main_gate.mp4"
+    CAMERA_LOOP: bool = True
     CAMERA_RTSP_TIMEOUT: int = 10
 
     # ─── Yii2 Integration ───
     YII2_API_BASE_URL: str = "http://localhost:9999/api/v1"
     YII2_API_TOKEN: SecretStr = SecretStr("mock_token_dev")
+    YII2_WEBHOOK_SECRET: SecretStr = SecretStr("mock_secret_dev")
 
     # ─── Master Sync (Edge → sammu.uz) ───
-    MASTER_SYNC_ENABLED: bool = True
+    MASTER_SYNC_ENABLED: bool = False
+    MASTER_SYNC_ENDPOINT: str = ""
+    SYNC_BATCH_SIZE: int = 100
     SYNC_INTERVAL_SECONDS: int = 60
-    ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
+    SYNC_MAX_RETRY: int = 6
 
     # ─── Storage ───
-    STORAGE_LOCAL_PATH: Path = Path("data/snapshots")
-    # SAS-18: snapshot lifecycle controls
-    SAVE_SNAPSHOTS: bool = True
-    SNAPSHOT_RETENTION_DAYS: int = 7  # auto-delete after 7 days
-    LOG_RETENTION_DAYS: int = 30
+    STORAGE_BACKEND: Literal["local", "minio", "s3"] = "local"
+    STORAGE_LOCAL_PATH: Path = Path("/var/storage/sas")
+    SNAPSHOT_RETENTION_DAYS: int = 30
+    LOG_RETENTION_DAYS: int = 90
 
-    # ─── Alerting (optional — Alertmanager → Telegram) ───
-    TELEGRAM_BOT_TOKEN: SecretStr = SecretStr("")
-    TELEGRAM_CHAT_ID: str = ""
+    # ─── Security ───
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:3000"
+    RATE_LIMIT_PER_MINUTE: int = 100
+    SESSION_COOKIE_SECURE: bool = False
+    SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+
+    # ─── Bootstrap (dev only) ───
+    BOOTSTRAP_ADMIN_EMAIL: str = "admin@local.dev"
+    BOOTSTRAP_ADMIN_PASSWORD: SecretStr = SecretStr("Test1234!")
 
     # ─── Derived ───
     @property
     def database_url(self) -> str:
         """Async SQLAlchemy URL."""
-        return f"sqlite+aiosqlite:///{self.DB_PATH}"
+        driver = "postgresql+asyncpg" if self.DB_ENGINE == "postgresql" else "mysql+aiomysql"
+        pwd = self.DB_PASSWORD.get_secret_value()
+        return f"{driver}://{self.DB_USER}:{pwd}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+
+    @property
+    def redis_url(self) -> str:
+        """Redis connection URL."""
+        pwd = self.REDIS_PASSWORD.get_secret_value()
+        auth = f":{pwd}@" if pwd else ""
+        return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """CORS origins as list."""
+        return [o.strip() for o in self.CORS_ALLOWED_ORIGINS.split(",") if o.strip()]
 
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
 
     @model_validator(mode="after")
-    def _resolve_paths(self) -> Settings:
-        """Resolve relative DB/log/storage paths against ATTENDANCE_HOME."""
-        root = _resolve_project_root()
-        db = Path(self.DB_PATH)
-        if not db.is_absolute():
-            object.__setattr__(self, "DB_PATH", str((root / db).resolve()))
-        log_dir = Path(self.LOG_DIR)
-        if not log_dir.is_absolute():
-            object.__setattr__(self, "LOG_DIR", str((root / log_dir).resolve()))
-        storage = Path(self.STORAGE_LOCAL_PATH)
-        if not storage.is_absolute():
-            object.__setattr__(self, "STORAGE_LOCAL_PATH", (root / storage).resolve())
-        return self
-
-    @model_validator(mode="after")
-    def _reject_insecure_defaults_in_production(self) -> Settings:
+    def _reject_insecure_defaults_in_production(self) -> "Settings":
         if self.ENVIRONMENT != "production":
             return self
+        insecure: list[str] = []
+        if self.DB_PASSWORD.get_secret_value() == "devpass":
+            insecure.append("DB_PASSWORD")
+        if self.YII2_WEBHOOK_SECRET.get_secret_value() == "mock_secret_dev":
+            insecure.append("YII2_WEBHOOK_SECRET")
         if self.YII2_API_TOKEN.get_secret_value() == "mock_token_dev":
-            raise ValueError("Insecure default secret in production: YII2_API_TOKEN")
+            insecure.append("YII2_API_TOKEN")
+        if self.BOOTSTRAP_ADMIN_PASSWORD.get_secret_value() == "Test1234!":
+            insecure.append("BOOTSTRAP_ADMIN_PASSWORD")
+        if insecure:
+            raise ValueError(
+                "Insecure default secrets present in production: " + ", ".join(insecure)
+            )
         return self
 
 

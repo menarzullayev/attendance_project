@@ -1,164 +1,156 @@
 #!/usr/bin/env bash
-# Sammu Attendance System — universitetga o'rnatish skripti
-# Ishlatish: sudo bash deploy/systemd/install.sh
+# Sammu Attendance System — systemd installer
+# Run as root on production server: sudo bash deploy/systemd/install.sh
 
 set -euo pipefail
 
-INSTALL_DIR="/opt/attendance"
-APP_USER="attendance"
-LOG_DIR="/var/log/attendance"
-STORAGE_DIR="/var/storage/attendance"
-DATA_DIR="$INSTALL_DIR/data"
-VENV="$INSTALL_DIR/apps/backend/.venv"
-PORT=8080
+INSTALL_DIR="${INSTALL_DIR:-/opt/sas}"
+SAS_USER="${SAS_USER:-sas}"
+LOG_DIR="/var/log/sas"
+STORAGE_DIR="/var/storage/sas"
+LIB_DIR="/var/lib/sas"
 
-# ─── ranglar ───────────────────────────────────────────────────────────────────
-GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
-ok()   { echo -e "${GREEN}✓${NC} $*"; }
-warn() { echo -e "${YELLOW}⚠${NC} $*"; }
-err()  { echo -e "${RED}✗${NC} $*"; exit 1; }
+echo "▶ Sammu Attendance System — systemd installer"
+echo "  Install dir: $INSTALL_DIR"
+echo "  Service user: $SAS_USER"
 
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  Sammu Attendance System — O'rnatish"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-
-[ "$EUID" -ne 0 ] && err "sudo bilan ishga tushiring: sudo bash $0"
-
-# ─── 1. Foydalanuvchi va papkalar ──────────────────────────────────────────────
-echo ""
-echo "▶ 1/7  Foydalanuvchi va papkalar..."
-if ! id "$APP_USER" &>/dev/null; then
-    useradd --system --shell /bin/bash --create-home --home-dir /home/attendance "$APP_USER"
-    ok "Foydalanuvchi '$APP_USER' yaratildi"
-else
-    ok "Foydalanuvchi '$APP_USER' mavjud"
+# 1. User & directories
+if ! id "$SAS_USER" &>/dev/null; then
+    echo "▶ Creating user $SAS_USER"
+    useradd --system --shell /bin/bash --create-home --home-dir /home/sas "$SAS_USER"
 fi
 
-mkdir -p "$LOG_DIR" "$STORAGE_DIR" "$DATA_DIR" "$INSTALL_DIR"
+mkdir -p "$LOG_DIR" "$STORAGE_DIR" "$LIB_DIR" "$INSTALL_DIR"
+chown -R "$SAS_USER:$SAS_USER" "$LOG_DIR" "$STORAGE_DIR" "$LIB_DIR" "$INSTALL_DIR"
 
-# ─── 2. Kod ko'chirish ─────────────────────────────────────────────────────────
-echo ""
-echo "▶ 2/7  Kod ko'chirilmoqda..."
+# 2. Sync code (assumes you run this from repo root)
+echo "▶ Syncing code to $INSTALL_DIR"
 rsync -a --delete \
     --exclude=".git" \
+    --exclude="node_modules" \
     --exclude="__pycache__" \
-    --exclude="*.pyc" \
     --exclude=".venv" \
-    --exclude="data/" \
-    --exclude="apps/backend/data/" \
-    "$(cd "$(dirname "$0")/../.." && pwd)/" "$INSTALL_DIR/"
-chown -R "$APP_USER:$APP_USER" "$INSTALL_DIR" "$LOG_DIR" "$STORAGE_DIR"
-ok "Kod $INSTALL_DIR ga ko'chirildi"
+    --exclude=".env" \
+    "$(pwd)/" "$INSTALL_DIR/"
 
-# ─── 3. Config tekshirish ──────────────────────────────────────────────────────
-echo ""
-echo "▶ 3/7  Config tekshirilmoqda..."
-CONFIG_FILE="$INSTALL_DIR/.env"
-if [ ! -f "$CONFIG_FILE" ]; then
-    err ".env topilmadi: $CONFIG_FILE"
+# rsync -a preserves the source (operator) ownership; reclaim everything for
+# the service user so it can create its venv and write runtime files.
+chown -R "$SAS_USER:$SAS_USER" "$INSTALL_DIR"
+
+# 2b. Config file — secrets live in $INSTALL_DIR/.env (never in git)
+echo "▶ Checking config: $INSTALL_DIR/.env"
+if [ ! -f "$INSTALL_DIR/.env" ]; then
+    if [ -f "$INSTALL_DIR/.env.example" ]; then
+        cp "$INSTALL_DIR/.env.example" "$INSTALL_DIR/.env"
+        chown "$SAS_USER:$SAS_USER" "$INSTALL_DIR/.env"
+    fi
+    echo "✗ $INSTALL_DIR/.env yo'q edi — shablondan yaratildi."
+    echo "  To'ldiring (DB_PASSWORD, CAMERA_SOURCE, YII2_API_TOKEN), so'ng qayta ishga tushiring:"
+    echo "    sudo nano $INSTALL_DIR/.env && sudo bash deploy/systemd/install.sh"
+    exit 1
 fi
-chmod 600 "$CONFIG_FILE"
-chown "$APP_USER:$APP_USER" "$CONFIG_FILE"
-ok "Config tayyor (.env)"
-
-# ─── 4. uv tekshirish / o'rnatish ─────────────────────────────────────────────
-echo ""
-echo "▶ 4/7  Python muhiti..."
-UV_BIN=""
-for p in /usr/local/bin/uv /usr/bin/uv "$HOME/.local/bin/uv" "/home/${SUDO_USER:-}/.local/bin/uv"; do
-    [ -x "$p" ] && UV_BIN="$p" && break
-done
-if [ -z "$UV_BIN" ]; then
-    echo "  uv o'rnatilmoqda..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    UV_BIN="$HOME/.local/bin/uv"
+if grep -qE '__CHANGE_ME__|USER:PASSWORD@CAMERA_IP' "$INSTALL_DIR/.env"; then
+    echo "✗ $INSTALL_DIR/.env hali to'ldirilmagan (placeholder qiymatlar mavjud)."
+    echo "  DB_PASSWORD / CAMERA_SOURCE / YII2_API_TOKEN ni real qiymatlar bilan almashtiring."
+    exit 1
 fi
-# Global joyga ko'chir
-[ "$UV_BIN" != "/usr/local/bin/uv" ] && cp "$UV_BIN" /usr/local/bin/uv && chmod 755 /usr/local/bin/uv
-UV_BIN=/usr/local/bin/uv
-ok "uv tayyor: $(uv --version)"
+chmod 600 "$INSTALL_DIR/.env"
+chown "$SAS_USER:$SAS_USER" "$INSTALL_DIR/.env"
+echo "  ✓ Config tayyor (egasi: $SAS_USER, ruxsat: 600)"
 
-echo "  Python paketlari o'rnatilmoqda (bu 2-3 daqiqa olishi mumkin)..."
-sudo -u "$APP_USER" bash -c "cd '$INSTALL_DIR/apps/backend' && '$UV_BIN' sync --no-dev 2>&1" | \
-    grep -v "^Resolved\|^Audited" || true
-
-# GPU kutubxonalari
-echo "  GPU (CUDA) kutubxonalari o'rnatilmoqda..."
-GPU_OK=false
-sudo -u "$APP_USER" bash -c "
-    cd '$INSTALL_DIR/apps/backend'
-    '$UV_BIN' pip install \
-        onnxruntime-gpu==1.20.1 \
-        nvidia-cublas-cu12 \
-        nvidia-cuda-runtime-cu12 \
-        nvidia-cuda-nvrtc-cu12 \
-        nvidia-cufft-cu12 \
-        nvidia-curand-cu12 \
-        nvidia-cudnn-cu12==9.5.1.17 \
-        2>&1 | tail -3
-" && GPU_OK=true
-
-if $GPU_OK; then
-    ok "GPU (CUDA) kutubxonalari o'rnatildi"
-else
-    warn "GPU o'rnatilmadi — CPU rejimida ishlaydi (inference sekinroq bo'ladi)"
+# 3. Install dependencies
+# Ensure `uv` is on a system PATH so the dedicated $SAS_USER can run it
+# (it is usually installed per-user under ~/.local/bin of the human operator).
+if ! command -v uv >/dev/null 2>&1 && [ ! -x /usr/local/bin/uv ]; then
+    UV_SRC=""
+    for cand in "/home/${SUDO_USER:-}/.local/bin/uv" "/root/.local/bin/uv" "$HOME/.local/bin/uv"; do
+        [ -n "$cand" ] && [ -x "$cand" ] && UV_SRC="$cand" && break
+    done
+    if [ -n "$UV_SRC" ]; then
+        cp "$UV_SRC" /usr/local/bin/uv && chmod 755 /usr/local/bin/uv
+        echo "▶ uv -> /usr/local/bin/uv (system-wide, for $SAS_USER)"
+    else
+        echo "✗ uv topilmadi. O'rnating: curl -LsSf https://astral.sh/uv/install.sh | sh"
+        exit 1
+    fi
 fi
 
-# ─── 5. Ma'lumotlar bazasi ─────────────────────────────────────────────────────
-echo ""
-echo "▶ 5/7  Ma'lumotlar bazasi migratsiyasi..."
-sudo -u "$APP_USER" bash -c "
-    set -a; source '$INSTALL_DIR/.env'; set +a
-    export PYTHONPATH='$INSTALL_DIR'
-    mkdir -p '$INSTALL_DIR/data'
-    cd '$INSTALL_DIR'
-    '$VENV/bin/python' -m alembic -c apps/backend/alembic.ini upgrade head 2>&1
-" || warn "Migratsiya muammo — logni tekshiring: journalctl -u attendance-api"
-ok "Ma'lumotlar bazasi tayyor"
+echo "▶ Installing Python dependencies (single workspace venv at $INSTALL_DIR/.venv)"
+cd "$INSTALL_DIR"
+# This is a uv workspace (apps/* are members) -> one shared venv at the root.
+sudo -u "$SAS_USER" bash -c "cd '$INSTALL_DIR' && uv sync --no-dev"
+# GPU runtime for the AI worker into the same venv (matches the dev installer).
+sudo -u "$SAS_USER" bash -c "uv pip install --python '$INSTALL_DIR/.venv/bin/python' \
+    onnxruntime-gpu==1.20.1 \
+    nvidia-cuda-runtime-cu12==12.4.127 nvidia-cuda-nvrtc-cu12==12.4.127 \
+    nvidia-cublas-cu12==12.4.5.8 nvidia-cudnn-cu12==9.1.0.70" || \
+    echo "  ⚠ GPU paketlari o'rnatilmadi (CPU rejimida ishlaydi)"
 
-# ─── 6. Systemd service ────────────────────────────────────────────────────────
-echo ""
-echo "▶ 6/7  Systemd service o'rnatilmoqda..."
-cp "$INSTALL_DIR/deploy/systemd/attendance-api.service" /etc/systemd/system/
+echo "▶ Installing Node dependencies + build frontend"
+sudo -u "$SAS_USER" bash -c "pnpm install --frozen-lockfile"
+sudo -u "$SAS_USER" bash -c "pnpm --filter @sas/frontend build"
+
+# 4. Database migrations (load $INSTALL_DIR/.env so alembic uses the same DB as the services)
+echo "▶ Running migrations"
+sudo -u "$SAS_USER" bash -c "set -a; . '$INSTALL_DIR/.env'; set +a; cd $INSTALL_DIR/apps/backend && uv run alembic upgrade head"
+
+# 5. Install systemd units
+echo "▶ Installing systemd units"
+cp deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable attendance-api
-systemctl restart attendance-api
-ok "attendance-api service ishga tushdi"
 
-# ─── 7. Tekshirish ─────────────────────────────────────────────────────────────
+# 6. Enable & start services
+for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+    systemctl enable "$svc"
+    systemctl restart "$svc"
+done
+
+# 7. Verify
+sleep 5
 echo ""
-echo "▶ 7/7  Tekshirilmoqda..."
-sleep 6
+echo "▶ Service status:"
+for svc in sas-api sas-worker-ai sas-worker-sync sas-beat sas-frontend; do
+    status=$(systemctl is-active "$svc" || true)
+    echo "  $svc: $status"
+done
 
-STATUS=$(systemctl is-active attendance-api 2>/dev/null || echo "failed")
-if [ "$STATUS" = "active" ]; then
-    ok "Service holati: active"
-else
-    warn "Service holati: $STATUS"
-    echo "  Logni ko'ring: journalctl -u attendance-api -n 30"
-fi
-
+# 8. Smoke test (retry — uvicorn workers + lifespan need a few seconds)
+echo ""
 API_OK=false
-for i in $(seq 1 15); do
-    if curl -sf "http://localhost:$PORT/api/v1/health" > /dev/null 2>&1; then
+for _ in $(seq 1 30); do
+    if curl -sf http://localhost:8000/api/v1/health > /dev/null 2>&1; then
         API_OK=true
         break
     fi
     sleep 2
 done
+if [ "$API_OK" = true ]; then
+    echo "✓ API health check passed"
+else
+    echo "⚠ API health check did not pass within 60s — investigate later:"
+    echo "    journalctl -u sas-api -n 50"
+    # Non-fatal: continue so the desktop launcher still installs.
+fi
+
+# 9. Desktop launcher — one-click "SAS" icon (no terminal for the operator)
+echo "▶ Installing desktop launcher (SAS icon)"
+chmod +x "$INSTALL_DIR/scripts/sas_launch.sh" 2>/dev/null || true
+if [ -f "$INSTALL_DIR/deploy/desktop/sas.desktop.template" ]; then
+    mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps
+    sed "s#__INSTALL_DIR__#$INSTALL_DIR#g" \
+        "$INSTALL_DIR/deploy/desktop/sas.desktop.template" \
+        > /usr/share/applications/sas.desktop
+    cp "$INSTALL_DIR/deploy/desktop/sas.svg" \
+        /usr/share/icons/hicolor/scalable/apps/sas.svg 2>/dev/null || true
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+    echo "  ✓ 'SAS — Sammu Attendance' ilovalar menyusiga qo'shildi (double-click)"
+else
+    echo "  ⚠ desktop template topilmadi — o'tkazib yuborildi"
+fi
 
 echo ""
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-if $API_OK; then
-    ok "O'RNATISH MUVAFFAQIYATLI YAKUNLANDI"
-    echo ""
-    echo "  Stream:   http://localhost:$PORT/api/v1/stream"
-    echo "  Docs:     http://localhost:$PORT/docs"
-    echo "  Loglar:   journalctl -fu attendance-api"
-    echo "  To'xtatish: systemctl stop attendance-api"
-    echo "  Qayta ishga tushirish: systemctl restart attendance-api"
-else
-    warn "API javob bermadi (service ishga tushmoqda bo'lishi mumkin)"
-    echo "  Logni ko'ring: journalctl -u attendance-api -n 50"
-fi
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "✓ Installation complete. Next steps:"
+echo "  - Configure Nginx: cp deploy/nginx/sas.conf /etc/nginx/conf.d/ && nginx -s reload"
+echo "  - Obtain TLS: certbot --nginx -d sas.sammu.uz"
+echo "  - Logs: journalctl -fu sas-api"
+echo "  - App: 'SAS — Sammu Attendance' ikonkasini bosing (yoki $INSTALL_DIR/scripts/sas_launch.sh)"
