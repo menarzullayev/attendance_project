@@ -88,6 +88,29 @@ except ImportError:
     _FAISS_AVAILABLE = False  # pragma: no cover
 
 _EMBED_DIM = 512
+
+# Shared projection so the full-rebuild path and the incremental add path can
+# never drift into producing different meta shapes for the same user.
+_EMBED_META_SELECT = """
+    SELECT id AS user_id,
+           COALESCE(sammu_user_id, id) AS sammu_user_id,
+           (sammu_user_id IS NOT NULL) AS has_sammu_mapping,
+           full_name, role, group_id, embedding
+    FROM users
+"""
+
+
+def _meta_from_row(row: Any) -> dict[str, Any]:
+    return {
+        "user_id": row["user_id"],
+        "sammu_user_id": row["sammu_user_id"],
+        "has_sammu_mapping": bool(row["has_sammu_mapping"]),
+        "full_name": row["full_name"],
+        "role": row["role"],
+        "group_id": row["group_id"],
+    }
+
+
 # Rebuild is triggered only when embeddings are marked dirty.
 # (We previously used a TTL-based refresh; removing it avoids periodic
 # unnecessary rebuilds and CPU/GPU churn during active camera streams.)
@@ -159,6 +182,38 @@ class FAISSStore:
         with self._lock:
             self._dirty = True
 
+    def add_user(self, meta_row: dict[str, Any], embedding_bytes: bytes) -> bool:
+        """Append one newly enrolled user to the live index, no full rebuild.
+
+        Enrollment used to invalidate the whole index per user, so the next
+        recognition reloaded all embeddings from SQLite under the same lock the
+        camera thread searches on — a batch of N enrollments cost N rebuilds and
+        stalled recognition each time.
+
+        Returns:
+            True  — appended in place.
+            False — caller must invalidate() instead (index not built yet, or
+                    this user already has a vector that has to be replaced).
+        """
+        import numpy as np
+
+        vec = np.frombuffer(embedding_bytes, dtype=np.float32)
+        if vec.shape[0] != _EMBED_DIM:
+            return False
+        vec = (vec / (np.linalg.norm(vec) + 1e-8)).astype(np.float32)
+
+        with self._lock:
+            if self._dirty or self._index is None:
+                return False  # a rebuild is already pending — it will pick this up
+            if any(m["user_id"] == meta_row["user_id"] for m in self._meta):
+                return False  # replacement, not an append
+            if _FAISS_AVAILABLE and isinstance(self._index, _faiss.Index):  # pragma: no cover
+                self._index.add(np.ascontiguousarray(vec.reshape(1, -1)))  # pragma: no cover
+            else:
+                self._index = np.vstack([self._index, vec.reshape(1, -1)]).astype(np.float32)
+            self._meta.append(meta_row)
+            return True
+
     # ── private helpers ─────────────────────────────────────────────────────
 
     def _needs_rebuild(self) -> bool:
@@ -185,16 +240,10 @@ class FAISSStore:
     def _load_embeddings(self) -> tuple[list[dict[str, Any]], Any]:
         import numpy as np
 
-        sql = """
-            SELECT id AS user_id,
-                   COALESCE(sammu_user_id, id) AS sammu_user_id,
-                   (sammu_user_id IS NOT NULL) AS has_sammu_mapping,
-                   full_name, role, group_id, embedding
-            FROM users
-            WHERE embedding IS NOT NULL AND is_active = 1
-        """
         with _ai_db() as conn:
-            rows = conn.execute(sql).fetchall()
+            rows = conn.execute(
+                f"{_EMBED_META_SELECT} WHERE embedding IS NOT NULL AND is_active = 1"  # nosec B608
+            ).fetchall()
 
         meta: list[dict[str, Any]] = []
         vectors: list[Any] = []
@@ -207,16 +256,7 @@ class FAISSStore:
                     dim=int(emb.shape[0]),
                 )
                 continue
-            meta.append(
-                {
-                    "user_id": row["user_id"],
-                    "sammu_user_id": row["sammu_user_id"],
-                    "has_sammu_mapping": bool(row["has_sammu_mapping"]),
-                    "full_name": row["full_name"],
-                    "role": row["role"],
-                    "group_id": row["group_id"],
-                }
-            )
+            meta.append(_meta_from_row(row))
             vectors.append(emb)
 
         if not vectors:
@@ -266,11 +306,22 @@ class SyncQueue:
     """
 
     def fetch_pending(self, limit: int = 100) -> list[dict]:
+        """Outbox rows the sync worker may retry now.
+
+        A row with next_retry_at set has already had its first attempt made by
+        ai_worker and failed, so it is ours. A row with next_retry_at still NULL
+        is either being pushed right now by ai_worker — hands off, or we would
+        double-post the visit — or it was orphaned by a crash between insert and
+        push, which the created_at grace period below distinguishes.
+        """
         sql = """
             SELECT id, event_id, payload, retry_count
             FROM sync_outbox
             WHERE status = 'pending'
-              AND (next_retry_at IS NULL OR next_retry_at <= datetime('now'))
+              AND (
+                    (next_retry_at IS NOT NULL AND next_retry_at <= datetime('now'))
+                 OR (next_retry_at IS NULL AND created_at <= datetime('now', '-5 minutes'))
+              )
             ORDER BY created_at
             LIMIT ?
         """
@@ -279,6 +330,13 @@ class SyncQueue:
         return [dict(row) for row in rows]
 
     def mark_synced(self, outbox_ids: list[UUID]) -> int:
+        """Drop the outbox row and keep the event as a local audit record.
+
+        The outbox row is the retry queue, so it goes once delivered. The
+        recognition_events row used to be deleted alongside it, which left no
+        local trace to reconcile against HEMIS when a write turned out wrong.
+        It is now flagged 'synced' instead and aged out by purge_synced_events().
+        """
         if not outbox_ids:
             return 0
         str_ids = [str(x) for x in outbox_ids]
@@ -293,7 +351,12 @@ class SyncQueue:
             deleted = cur.rowcount
             if event_ids:
                 ep = ",".join("?" * len(event_ids))
-                c.execute(f"DELETE FROM recognition_events WHERE id IN ({ep})", event_ids)  # nosec B608
+                c.execute(
+                    "UPDATE recognition_events "
+                    "SET status = 'synced', synced_at = datetime('now') "
+                    f"WHERE id IN ({ep})",  # nosec B608
+                    event_ids,
+                )
         return deleted
 
     def mark_failed(self, outbox_ids: list[UUID], error: str) -> int:
@@ -349,6 +412,28 @@ def mark_synced(outbox_ids: list[UUID]) -> int:
 
 def mark_failed(outbox_ids: list[UUID], error: str) -> int:
     return _sync_queue.mark_failed(outbox_ids, error)
+
+
+def purge_synced_events(retention_days: int) -> int:
+    """Delete already-delivered events older than retention_days.
+
+    Events are kept after sync as a local audit trail (see mark_synced); this
+    keeps that trail from growing without bound.
+    """
+    if retention_days <= 0:
+        return 0
+    sql = """
+        DELETE FROM recognition_events
+        WHERE status = 'synced'
+          AND replace(replace(seen_at, 'T', ' '), 'Z', '') < datetime('now', ?)
+    """
+    try:
+        with _sync_db() as c:
+            cur = c.execute(sql, (f"-{int(retention_days)} days",))
+            return int(cur.rowcount)
+    except Exception:
+        logger.exception("purge_synced_events failed")
+        return 0
 
 
 # ── Recognition event insert ───────────────────────────────────────────────────
@@ -456,12 +541,124 @@ def insert_recognition_event(
     return results[0]
 
 
+_METRIC_COLUMNS = (
+    "event_id",
+    "bbox_x",
+    "bbox_y",
+    "bbox_w",
+    "bbox_h",
+    "face_px",
+    "frontality",
+    "detection_score",
+    "similarity",
+    "margin",
+    "track_frames",
+    "track_seconds",
+    "recognized_frames",
+    "sim_min",
+    "sim_max",
+    "sim_avg",
+    "faces_in_frame",
+    "frame_brightness",
+    "snapshot_path",
+)
+
+
+def insert_event_review_data(rows: list[dict[str, Any]]) -> None:
+    """Persist per-event quality metrics and the candidate shortlist.
+
+    Written in the same pass as the event itself so a reviewer's verdict can
+    later be joined against the exact conditions that produced the decision.
+    Failures here must never take down a recorded visit — this is analysis
+    data, not the operational record.
+    """
+    if not rows:
+        return
+    placeholders = ",".join("?" * len(_METRIC_COLUMNS))
+    sql_metrics = (
+        f"INSERT OR REPLACE INTO event_metrics ({','.join(_METRIC_COLUMNS)}) "  # nosec B608
+        f"VALUES ({placeholders})"
+    )
+    sql_candidate = (
+        "INSERT OR REPLACE INTO event_candidates (event_id, rank, user_id, full_name, similarity)"
+        " VALUES (?, ?, ?, ?, ?)"
+    )
+    try:
+        with _ai_db() as conn:
+            for row in rows:
+                metrics = row["metrics"]
+                conn.execute(sql_metrics, tuple(metrics.get(c) for c in _METRIC_COLUMNS))
+                for cand in row.get("candidates") or []:
+                    conn.execute(
+                        sql_candidate,
+                        (
+                            metrics["event_id"],
+                            cand["rank"],
+                            cand["user_id"],
+                            cand.get("full_name"),
+                            cand["similarity"],
+                        ),
+                    )
+            conn.commit()
+    except Exception:
+        logger.exception("failed to store review metrics")
+
+
+_REJECTED_COLUMNS = (
+    "seen_at",
+    "camera_id",
+    "reason",
+    "face_px",
+    "bbox_x",
+    "bbox_y",
+    "bbox_w",
+    "bbox_h",
+    "frontality",
+    "detection_score",
+    "frame_brightness",
+    "matched_user_id",
+    "matched_name",
+    "similarity",
+    "margin",
+    "sample_rate",
+)
+
+
+def insert_rejected_faces(rows: list[dict[str, Any]]) -> None:
+    """Store the sampled gated faces used to estimate recall.
+
+    Diagnostics only — nothing here becomes a visit or reaches HEMIS, and a
+    failure must never disturb recognition.
+    """
+    if not rows:
+        return
+    placeholders = ",".join("?" * len(_REJECTED_COLUMNS))
+    sql = (
+        f"INSERT INTO rejected_faces ({','.join(_REJECTED_COLUMNS)}) "  # nosec B608
+        f"VALUES ({placeholders})"
+    )
+    try:
+        with _ai_db() as conn:
+            conn.executemany(sql, [tuple(r.get(c) for c in _REJECTED_COLUMNS) for r in rows])
+            conn.commit()
+    except Exception:
+        logger.exception("failed to store rejected-face sample")
+
+
 def exists_recent_event(user_id: int, camera_id: int, within_seconds: int = 10) -> bool:
+    """True when this user was already recorded on this camera very recently.
+
+    seen_at is stored ISO-8601 ("2026-07-28T05:00:00Z") but datetime('now')
+    yields "2026-07-28 05:00:00". SQLite compares those as plain text, and 'T'
+    (0x54) sorts above ' ' (0x20) — so *every* event from the same day used to
+    look "recent" and silently capped each user at one visit per day. Normalise
+    both sides to the same shape before comparing.
+    """
     sql = """
         SELECT 1 FROM recognition_events
         WHERE user_id = ?
           AND camera_id = ?
-          AND seen_at > datetime('now', ?)
+          AND replace(replace(seen_at, 'T', ' '), 'Z', '') > datetime('now', ?)
         LIMIT 1
     """
     interval = f"-{within_seconds} seconds"
@@ -480,7 +677,16 @@ def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
         conn.commit()
         if cur.rowcount == 0:
             logger.warning("upsert_embedding: user not found", user_id=user_id)
-    _invalidate_faiss_index()
+            return
+        row = conn.execute(
+            f"{_EMBED_META_SELECT} WHERE id = ? AND is_active = 1",  # nosec B608
+            (user_id,),
+        ).fetchone()
+
+    # Append to the live index when possible; only fall back to a full rebuild
+    # for replacements or when no index has been built yet.
+    if row is None or not _faiss_store.add_user(_meta_from_row(row), embedding_bytes):
+        _invalidate_faiss_index()
 
 
 def get_user_enrollment_state(user_id: int) -> dict[str, Any] | None:

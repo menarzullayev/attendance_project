@@ -106,6 +106,43 @@ class Settings(BaseSettings):
     # Reduce to 0.35-0.40 for low-light environments
     AI_DETECTION_THRESHOLD: float = Field(default=0.50, ge=0.0, le=1.0)
     AI_CONFIDENCE_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
+    # Minimum gap between the best and second-best gallery match. With ~1900
+    # enrolled identities a similarity just over the threshold is frequently a
+    # near-tie between two people; requiring a margin rejects those instead of
+    # silently attributing the visit to whichever scored a hair higher.
+    # 0.0 disables the check.
+    AI_MATCH_MARGIN: float = Field(default=0.05, ge=0.0, le=1.0)
+    # Wall-clock grace period before an unmatched track is closed and its visit
+    # emitted. Frame budgets alone do not pin down a duration.
+    AI_TRACK_MAX_LOST_SECONDS: float = Field(default=6.0, gt=0.0)
+    # Frames a track must be matched on before it counts as a real person.
+    # 0 = derive from TARGET_FPS (half a second). Once the quality gates below
+    # are on, qualifying frames become scarce — demanding half a second of them
+    # can mean a track never confirms at all, so this needs to be tunable
+    # independently of the frame rate.
+    AI_TRACK_MIN_HITS: int = Field(default=0, ge=0)
+
+    # ─── AI: Face quality gates (0 = disabled) ───
+    # Minimum face box side in pixels. A face too small to carry detail yields a
+    # weak embedding that still clears the similarity threshold by luck, so it
+    # is cheaper and safer to drop it before alignment than to match on it.
+    AI_MIN_FACE_PX: int = Field(default=0, ge=0)
+    # Yaw symmetry from the 5-point landmarks: 1.0 = nose centred between the
+    # eyes (frontal), falling toward 0 as the head turns to profile. ArcFace is
+    # trained on near-frontal crops; profile embeddings drift toward whoever
+    # else in the gallery was enrolled at an angle.
+    AI_MIN_FACE_FRONTALITY: float = Field(default=0.0, ge=0.0, le=1.0)
+
+    # ─── Recall measurement (off by default) ───
+    # A gate that drops a face leaves no trace, so precision is measurable but
+    # recall is not: nobody knows how many real people never got recorded. With
+    # this on, a random sample of gated faces is put through recognition anyway
+    # — purely to record who it *would* have been — and written to
+    # rejected_faces. No visit is created and nothing is sent to HEMIS.
+    AI_LOG_REJECTIONS: bool = False
+    # Fraction of gated faces to run this way. The gates reject tens of
+    # thousands of frames a day, so keep it small; 0.05 is ~1.5k rows/day.
+    AI_REJECTION_SAMPLE_RATE: float = Field(default=0.05, ge=0.0, le=1.0)
     # Skip inference on very dark frames (false positives in low light).
     AI_MIN_FRAME_BRIGHTNESS: float = Field(default=30.0, ge=0.0, le=255.0)
     # Skip duplicate visit records for same user+camera within this window.
@@ -138,6 +175,10 @@ class Settings(BaseSettings):
     MASTER_SYNC_ENABLED: bool = True
     SYNC_INTERVAL_SECONDS: int = 60
     ENROLLMENT_INTERVAL_SECONDS: int = 21600  # 6 hours
+    # Outbox rows drained per sync worker pass.
+    SYNC_BATCH_LIMIT: int = Field(default=100, ge=1)
+    # Delivered events are kept locally as an audit trail for this long.
+    EVENT_RETENTION_DAYS: int = Field(default=90, ge=0)
 
     # ─── Storage ───
     STORAGE_LOCAL_PATH: Path = Path("data/snapshots")
