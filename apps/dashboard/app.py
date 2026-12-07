@@ -15,6 +15,7 @@ and the snapshot directory, so it cannot disturb recognition. Binds to
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sqlite3
@@ -442,6 +443,228 @@ def recall(day: str | None = None):
         "missed": missed[:30],
         "thresholds": thresholds,
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Offline analysis (decision 0001.A7): written nightly by `python -m analysis.run`
+# into REVIEW_DATA/analysis.db. Read-only here, except reviewer labels for faces
+# that have no event (missed / unknown people), which live in that DB, never in
+# the production one. Event verdicts keep using /api/verdict.
+# ─────────────────────────────────────────────────────────────────────────────
+
+REVIEW_DATA = Path(os.environ.get("REVIEW_DATA", "/home/attendance/review-data")).resolve()
+ANALYSIS_DB = REVIEW_DATA / "analysis.db"
+CROPS_ROOT = (REVIEW_DATA / "crops").resolve()
+CASE_KINDS = (
+    "low_margin",
+    "likely_wrong_person",
+    "duplicate",
+    "broken_track",
+    "unknown_face",
+    "missed",
+)
+FACE_LABELS = ("missed_user", "stranger", "not_a_face", "unsure")
+
+
+@contextmanager
+def adb(write: bool = False):
+    if not ANALYSIS_DB.is_file():
+        raise HTTPException(503, "tahlil hali ishga tushmagan (analysis.db yo'q)")
+    uri = f"file:{ANALYSIS_DB}" + ("" if write else "?mode=ro")
+    conn = sqlite3.connect(uri, uri=True, timeout=15)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        if write:
+            conn.commit()
+    finally:
+        conn.close()
+
+
+def _names(ids: set[int]) -> dict[int, str]:
+    ids = {int(i) for i in ids if i is not None}
+    if not ids:
+        return {}
+    marks = ",".join("?" * len(ids))
+    with db() as conn:
+        rows = conn.execute(f"SELECT id, full_name FROM users WHERE id IN ({marks})", list(ids))  # nosec B608
+        return {r["id"]: r["full_name"] for r in rows}
+
+
+@app.get("/api/analysis/report")
+def analysis_report():
+    with adb() as conn:
+        row = conn.execute("SELECT value FROM meta WHERE key = 'report'").fetchone()
+        history = [
+            {
+                "day": r["day"],
+                **{
+                    k: json.loads(r["report"]).get(k)
+                    for k in ("precision", "far", "frr_estimated", "reviewed")
+                },
+            }
+            for r in conn.execute(
+                "SELECT day, report FROM report_history ORDER BY day DESC LIMIT 60"
+            )
+        ]
+    if row is None:
+        raise HTTPException(503, "hisobot hali yo'q")
+    return {"report": json.loads(row["value"]), "history": history}
+
+
+@app.get("/api/suspicious")
+def suspicious(
+    kind: str = Query("all", pattern="^(all|" + "|".join(CASE_KINDS) + ")$"),
+    only: str = Query("unreviewed", pattern="^(all|unreviewed|reviewed)$"),
+    day: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    limit: int = Query(200, ge=1, le=1000),
+):
+    """The review queue: worst first. Event cases are judged with /api/verdict,
+    face cases (missed, unknown_face) with /api/face-label."""
+    where, params = [], []
+    if kind != "all":
+        where.append("s.kind = ?")
+        params.append(kind)
+    if day:
+        where.append("s.day = ?")
+        params.append(day)
+    sql = (
+        "SELECT s.id, s.kind, s.day, s.event_id, s.face_id, s.score, s.detail, fr.seen_at, fr.camera_id,"
+        " fr.user_id, f.crop_rel, l.label face_label, l.actual_user_id label_user_id"
+        " FROM suspicious s JOIN frames fr ON fr.event_id = s.event_id"
+        " LEFT JOIN faces f ON f.id = s.face_id LEFT JOIN face_labels l ON l.face_id = s.face_id"
+    )  # nosec B608 — where is built from fixed fragments
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY s.score DESC"
+    with adb() as conn:
+        rows = [dict(r) for r in conn.execute(sql, params)]
+        counts = {
+            r["kind"]: r["n"]
+            for r in conn.execute("SELECT kind, COUNT(*) n FROM suspicious GROUP BY kind")
+        }
+    ids = [r["event_id"] for r in rows]
+    verdicts: dict[str, str] = {}
+    with db() as conn:
+        for i in range(0, len(ids), 500):
+            chunk = ids[i : i + 500]
+            marks = ",".join("?" * len(chunk))
+            sql = f"SELECT event_id, verdict FROM review_verdicts WHERE event_id IN ({marks})"  # nosec B608
+            for v in conn.execute(sql, chunk):
+                verdicts[v["event_id"]] = v["verdict"]
+    out = []
+    for r in rows:
+        r["detail"] = json.loads(r["detail"])
+        face_case = r["kind"] in ("missed", "unknown_face")
+        r["review"] = r["face_label"] if face_case else verdicts.get(r["event_id"])
+        if only == "unreviewed" and r["review"] is not None:
+            continue
+        if only == "reviewed" and r["review"] is None:
+            continue
+        out.append(r)
+        if len(out) >= limit:
+            break
+    uids = {r["user_id"] for r in out} | {r["label_user_id"] for r in out}
+    for r in out:
+        uids |= {r["detail"].get(k) for k in ("offline_uid", "other_uid", "matched_uid")}
+    names = _names({u for u in uids if u is not None})
+    for r in out:
+        r["names"] = {str(k): v for k, v in names.items()}
+    return {"counts": counts, "cases": out}
+
+
+class FaceLabelIn(BaseModel):
+    face_id: int
+    label: str = Field(pattern="^(missed_user|stranger|not_a_face|unsure)$")
+    actual_user_id: int | None = None
+    reviewer: str = "reviewer"
+    note: str | None = None
+
+
+@app.post("/api/face-label")
+def save_face_label(payload: FaceLabelIn):
+    if payload.label == "missed_user" and payload.actual_user_id is None:
+        raise HTTPException(422, "missed_user uchun actual_user_id kerak")
+    with adb(write=True) as conn:
+        if not conn.execute("SELECT 1 FROM faces WHERE id = ?", (payload.face_id,)).fetchone():
+            raise HTTPException(404, "unknown face")
+        conn.execute(
+            "INSERT INTO face_labels (face_id, label, actual_user_id, reviewer, note, labeled_at) VALUES (?,?,?,?,?,?)"
+            " ON CONFLICT(face_id) DO UPDATE SET label=excluded.label, actual_user_id=excluded.actual_user_id,"
+            " reviewer=excluded.reviewer, note=excluded.note, labeled_at=excluded.labeled_at",
+            (
+                payload.face_id,
+                payload.label,
+                payload.actual_user_id,
+                payload.reviewer,
+                payload.note,
+                datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"),
+            ),
+        )
+    return {"ok": True}
+
+
+@app.delete("/api/face-label/{face_id}")
+def clear_face_label(face_id: int):
+    with adb(write=True) as conn:
+        conn.execute("DELETE FROM face_labels WHERE face_id = ?", (face_id,))
+    return {"ok": True}
+
+
+@app.get("/api/clusters")
+def clusters(
+    mixed: bool = True, min_size: int = Query(3, ge=1), limit: int = Query(100, ge=1, le=500)
+):
+    """Groups of faces the model thinks are one person. A cluster holding events
+    recorded for several users is where identities get confused."""
+    sql = "SELECT * FROM cluster_summary WHERE size >= ?"
+    if mixed:
+        sql += " AND n_users > 1"
+    sql += " ORDER BY n_users DESC, size DESC LIMIT ?"
+    with adb() as conn:
+        rows = [dict(r) for r in conn.execute(sql, (min_size, limit))]
+        for r in rows:
+            r["sample_faces"] = [
+                x["face_id"]
+                for x in conn.execute(
+                    "SELECT c.face_id FROM clusters c JOIN faces f ON f.id = c.face_id"
+                    " WHERE c.cluster_id = ? ORDER BY f.is_event_face DESC, c.face_id LIMIT 8",
+                    (r["cluster_id"],),
+                )
+            ]
+    names = _names({r["top_uid"] for r in rows if r["top_uid"] is not None})
+    for r in rows:
+        r["top_name"] = names.get(r["top_uid"])
+    return rows
+
+
+@app.get("/api/cluster/{cluster_id}")
+def cluster_detail(cluster_id: int, limit: int = Query(300, ge=1, le=2000)):
+    with adb() as conn:
+        faces = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT f.id face_id, f.event_id, f.is_event_face, f.top1_uid, f.top1_sim, f.face_px, fr.seen_at,"
+                " fr.camera_id, fr.user_id FROM clusters c JOIN faces f ON f.id = c.face_id"
+                " JOIN frames fr ON fr.event_id = f.event_id WHERE c.cluster_id = ? ORDER BY fr.seen_at LIMIT ?",
+                (cluster_id, limit),
+            )
+        ]
+    names = _names({f["user_id"] for f in faces} | {f["top1_uid"] for f in faces})
+    for f in faces:
+        f["recorded_name"] = names.get(f["user_id"]) if f["is_event_face"] else None
+        f["top1_name"] = names.get(f["top1_uid"])
+    return faces
+
+
+@app.get("/img/face/{face_id}")
+def face_crop(face_id: int):
+    with adb() as conn:
+        row = conn.execute("SELECT crop_rel FROM faces WHERE id = ?", (face_id,)).fetchone()
+    path = (CROPS_ROOT / row["crop_rel"]).resolve() if row and row["crop_rel"] else None
+    if path is None or not path.is_relative_to(CROPS_ROOT) or not path.is_file():
+        raise HTTPException(404, "no crop for this face")
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @app.get("/", response_class=HTMLResponse)
