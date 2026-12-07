@@ -97,6 +97,7 @@
     <button class="tab" data-tab="clusters">Klasterlar</button>
     <button class="tab" data-tab="report">Hisobot</button>
   </div>
+  <button id="logout" title="Chiqish">Chiqish</button>
 </header>
 
 <div class="wrap">
@@ -243,6 +244,7 @@ const fmt = (v, d=3) => (v === null || v === undefined) ? '—' : (typeof v === 
 
 async function j(url, opts) {
   const r = await fetch(url, opts);
+  if (r.status === 401) { location.reload(); throw new Error('login kerak'); }  // session expired: back to the sign-in page
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
@@ -734,6 +736,9 @@ async function loadReport() {
     </tbody></table></div>`;
   $('#report').innerHTML = h;
 }
+
+$('#logout').onclick = async () => { await fetch('/api/logout', {method: 'POST'}); location.reload(); };
+j('/api/me').then(m => { if (!$('#reviewer').value) $('#reviewer').value = m.user; }).catch(() => {});
 
 loadDays();
 </script>

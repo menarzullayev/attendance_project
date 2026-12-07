@@ -147,3 +147,83 @@ def test_auth_required_when_password_set(client, monkeypatch) -> None:
     assert c.get("/api/suspicious").status_code == 401
     assert c.get("/api/suspicious", auth=("review", "bad")).status_code == 401
     assert c.get("/api/suspicious", auth=("review", "pw")).status_code == 200
+
+
+# ── sign-in form and session cookie (no Basic-auth popup) ─────────────────────
+
+
+@pytest.fixture
+def secured(client, monkeypatch):
+    c, _, _ = client
+    monkeypatch.setattr(dash, "DASH_USER", "review")
+    monkeypatch.setattr(dash, "DASH_PASS", "s3cret")
+    monkeypatch.setattr(dash, "_login_fails", dash.deque())
+
+    async def no_wait(_s):
+        return None
+
+    monkeypatch.setattr(dash.asyncio, "sleep", no_wait)
+    return c
+
+
+def test_page_shows_sign_in_form_until_logged_in(secured) -> None:
+    r = secured.get("/")
+    assert (
+        r.status_code == 200
+        and 'autocomplete="current-password"' in r.text
+        and "loadDays" not in r.text
+    )
+    api = secured.get("/api/suspicious")
+    assert api.status_code == 401 and "www-authenticate" not in {k.lower() for k in api.headers}
+
+
+def test_login_sets_session_and_unlocks_everything(secured) -> None:
+    assert (
+        secured.post("/api/login", json={"username": "review", "password": "nope"}).status_code
+        == 401
+    )
+    assert (
+        secured.post("/api/login", json={"username": "x", "password": "s3cret"}).status_code == 401
+    )
+    r = secured.post("/api/login", json={"username": "review", "password": "s3cret"})
+    assert r.status_code == 200
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie
+    assert secured.get("/api/suspicious").status_code == 200
+    assert "loadDays" in secured.get("/").text
+    assert secured.get("/api/me").json() == {"user": "review"}
+    secured.post("/api/logout")
+    assert secured.get("/api/suspicious").status_code == 401
+
+
+def test_secure_cookie_behind_https_proxy(secured) -> None:
+    r = secured.post(
+        "/api/login",
+        json={"username": "review", "password": "s3cret"},
+        headers={"X-Forwarded-Proto": "https"},
+    )
+    assert "secure" in r.headers["set-cookie"].lower()
+
+
+def test_forged_or_expired_session_is_rejected(secured, monkeypatch) -> None:
+    secured.cookies.set(dash.SESSION_COOKIE, "review|9999999999|deadbeef")
+    assert secured.get("/api/suspicious").status_code == 401
+    secured.cookies.set(dash.SESSION_COOKIE, dash._sign("review", int(dash.time.time()) - 5))
+    assert secured.get("/api/suspicious").status_code == 401
+    secured.cookies.set(dash.SESSION_COOKIE, dash._sign("review", int(dash.time.time()) + 60))
+    assert secured.get("/api/suspicious").status_code == 200
+
+
+def test_brute_force_lock(secured) -> None:
+    for _ in range(dash.LOGIN_MAX_FAILS):
+        assert (
+            secured.post("/api/login", json={"username": "review", "password": "bad"}).status_code
+            == 401
+        )
+    locked = secured.post("/api/login", json={"username": "review", "password": "s3cret"})
+    assert locked.status_code == 429  # even the right password waits out the window
+
+
+def test_basic_auth_still_works_for_scripts(secured) -> None:
+    assert secured.get("/api/suspicious", auth=("review", "s3cret")).status_code == 200
+    assert secured.get("/api/suspicious", auth=("review", "bad")).status_code == 401
