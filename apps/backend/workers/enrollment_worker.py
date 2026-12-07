@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from pathlib import Path
 from typing import Any
 
 import cv2
@@ -71,6 +72,39 @@ def _decode_photo(photo_bytes: bytes) -> np.ndarray | None:
     return cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
 
+# Long edge of the cached enrolment photo. Big enough for a human to compare
+# faces side by side, small enough that the whole gallery costs a few hundred MB.
+_REFERENCE_MAX_SIDE = 400
+
+
+def reference_photo_dir() -> Path:
+    return Path(get_settings().STORAGE_LOCAL_PATH).parent / "reference"
+
+
+def cache_reference_photo(user_id: int, img: np.ndarray) -> bool:
+    """Keep a downscaled copy of the enrolment photo for accuracy review.
+
+    Only the 512-D embedding was ever stored, so a reviewer had nothing to
+    compare a capture against — the original lives behind a tokenised sammu.uz
+    URL that the dashboard cannot reach offline.
+    """
+    try:
+        root = reference_photo_dir()
+        root.mkdir(parents=True, exist_ok=True)
+        h, w = img.shape[:2]
+        scale = min(1.0, _REFERENCE_MAX_SIDE / float(max(h, w)))
+        out = (
+            cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+            if scale < 1.0
+            else img
+        )
+        cv2.imwrite(str(root / f"{user_id}.jpg"), out, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        return True
+    except Exception:
+        logger.bind(user_id=user_id).exception("reference photo cache failed")
+        return False
+
+
 async def _enroll_user_photo(
     client: Yii2HttpClient,
     user_id: int,
@@ -110,6 +144,8 @@ async def _enroll_user_photo(
     ok = await generate_embedding_for_user(user_id, photo_bytes)
     if not ok:
         mark_enrollment_failed(user_id, "face_not_detected", log=False)
+    else:
+        cache_reference_photo(user_id, img)
     return ok
 
 

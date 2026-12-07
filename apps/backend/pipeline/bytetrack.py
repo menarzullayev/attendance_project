@@ -14,6 +14,8 @@ Main benefit over simple IoU tracker:
 
 from __future__ import annotations
 
+import time as _time
+
 import numpy as np
 
 # ── Kalman filter ──────────────────────────────────────────────────────────────
@@ -85,6 +87,7 @@ class STrack:
         "tid",
         "hits",
         "lost_frames",
+        "last_update_ts",
         "mean",
         "cov",
         # recognition (set by ai_worker._process_frame)
@@ -100,12 +103,25 @@ class STrack:
         "best_sim",
         "best_frame",
         "best_bbox",
+        # accuracy-review metrics, accumulated over the life of the track
+        "first_seen_ts",
+        "recognized_frames",
+        "sim_min",
+        "sim_max",
+        "sim_sum",
+        "best_frontality",
+        "best_det_score",
+        "best_margin",
+        "best_candidates",
+        "best_faces_in_frame",
+        "best_frame_brightness",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
         self.tid = _next_tid()
         self.hits = 1
         self.lost_frames = 0
+        self.last_update_ts = _time.monotonic()
         cx = xywh[0] + xywh[2] / 2
         cy = xywh[1] + xywh[3] / 2
         self.mean, self.cov = _KF.init(np.array([cx, cy, xywh[2], xywh[3]]))
@@ -123,6 +139,19 @@ class STrack:
         self.best_frame: np.ndarray | None = None
         self.best_bbox: tuple[int, int, int, int] | None = None
 
+        # review metrics
+        self.first_seen_ts: float = self.last_update_ts
+        self.recognized_frames: int = 0
+        self.sim_min: float | None = None
+        self.sim_max: float | None = None
+        self.sim_sum: float = 0.0
+        self.best_frontality: float = 0.0
+        self.best_det_score: float = 0.0
+        self.best_margin: float | None = None
+        self.best_candidates: list[dict] = []
+        self.best_faces_in_frame: int = 0
+        self.best_frame_brightness: float = 0.0
+
     @property
     def bbox(self) -> tuple[int, int, int, int]:
         """Current (x, y, w, h) from Kalman predicted position."""
@@ -138,6 +167,7 @@ class STrack:
         self.mean, self.cov = _KF.update(self.mean, self.cov, np.array([cx, cy, xywh[2], xywh[3]]))
         self.hits += 1
         self.lost_frames = 0
+        self.last_update_ts = _time.monotonic()
 
 
 # ── IoU matching ───────────────────────────────────────────────────────────────
@@ -199,9 +229,14 @@ class BYTETracker:
     """Two-round BYTETrack tracker.
 
     Args:
-        max_lost  : grace frames before a track is declared lost (expired)
-        min_hits  : frames a new track must be seen before it counts
-        iou_thresh: IoU threshold for round-1 matching
+        max_lost         : grace frames before a track is declared lost (expired)
+        min_hits         : frames a new track must be seen before it counts
+        iou_thresh       : IoU threshold for round-1 matching
+        max_lost_seconds : wall-clock grace period; expires a track once it has
+            gone unmatched this long regardless of how many frames were
+            processed. A frame count alone only means a fixed duration if the
+            pipeline really runs at the assumed FPS, which it does not — the AI
+            thread processes whatever it can keep up with.
     """
 
     def __init__(
@@ -209,12 +244,25 @@ class BYTETracker:
         max_lost: int = 30,
         min_hits: int = 3,
         iou_thresh: float = 0.3,
+        max_lost_seconds: float | None = None,
     ) -> None:
         self.max_lost = max_lost
         self.min_hits = min_hits
         self.iou_thresh = iou_thresh
+        self.max_lost_seconds = max_lost_seconds
         self._confirmed: list[STrack] = []  # hits >= min_hits
         self._tentative: list[STrack] = []  # new, not yet confirmed
+
+    def flush(self) -> list[STrack]:
+        """Drop all state and return the confirmed tracks that were still open.
+
+        Used when a tracker is retired while people may still be mid-track, so
+        their visits are emitted instead of silently discarded.
+        """
+        pending = self._confirmed
+        self._confirmed = []
+        self._tentative = []
+        return pending
 
     # ── public API ────────────────────────────────────────────────────────────
 
@@ -258,32 +306,38 @@ class BYTETracker:
         unmatched_dets: list[int],
         det_to_track: dict[int, STrack],
     ) -> list[int]:
-        """Match remaining dets → tentative tracks. Returns still-unmatched det indices."""
+        """Match remaining dets → tentative tracks. Returns still-unmatched det indices.
+
+        Matching only. Ageing and promotion of tentative tracks used to live
+        here, but this method returns early whenever a frame leaves no
+        detection unmatched — so on those frames tentative tracks neither aged
+        nor got promoted. Stale tentative tracks then piled up forever and
+        could later capture a different person's box through IoU. Both now run
+        unconditionally in _step().
+        """
         if not unmatched_dets or not self._tentative:
             return unmatched_dets
         rem = dets[unmatched_dets]
         trk_arr = np.array([t.bbox for t in self._tentative], dtype=np.float32)
-        matches, still_unmatched, unmatched_tent_idx = _greedy_assign(
+        matches, still_unmatched, _unmatched_tent_idx = _greedy_assign(
             _iou_matrix(rem, trk_arr), 0.5
         )
         for di2, ti2 in matches:
             orig_di = unmatched_dets[di2]
             self._tentative[ti2].update_kalman(dets[orig_di])
             det_to_track[orig_di] = self._tentative[ti2]
-        unmatched_tent = set(unmatched_tent_idx)
-        new_tent: list[STrack] = []
-        for i, t in enumerate(self._tentative):
-            if t.hits >= self.min_hits:
-                self._confirmed.append(t)
-            else:
-                if i in unmatched_tent:
-                    t.lost_frames += 1  # pragma: no cover
-                new_tent.append(t)
-        self._tentative = new_tent
         return [unmatched_dets[i] for i in still_unmatched]
+
+    def _is_lost(self, track: STrack, now: float) -> bool:
+        if track.lost_frames > self.max_lost:
+            return True
+        if self.max_lost_seconds is not None:
+            return (now - track.last_update_ts) > self.max_lost_seconds
+        return False
 
     def _step(self, dets: np.ndarray) -> tuple[list[STrack], list[STrack]]:
         n = len(dets)
+        now = _time.monotonic()
 
         for t in self._confirmed + self._tentative:
             t.predict()
@@ -298,14 +352,29 @@ class BYTETracker:
             self._tentative.append(t)
             det_to_track[di] = t
 
-        # Increment lost_frames for unmatched confirmed tracks
+        # Age every track that received no detection this frame. Confirmed
+        # tracks are addressed by index into the pre-promotion list, so this
+        # has to happen before promotion below.
+        matched_ids = {id(t) for t in det_to_track.values()}
         for ti in unmatched_conf:
             self._confirmed[ti].lost_frames += 1
+        for t in self._tentative:
+            if id(t) not in matched_ids:
+                t.lost_frames += 1
 
-        # Expire tracks exceeding max_lost
-        expired = [t for t in self._confirmed if t.lost_frames > self.max_lost]
-        self._confirmed = [t for t in self._confirmed if t.lost_frames <= self.max_lost]
-        self._tentative = [t for t in self._tentative if t.lost_frames <= self.max_lost]
+        # Promote tentative tracks that have now been seen enough times.
+        still_tentative: list[STrack] = []
+        for t in self._tentative:
+            if t.hits >= self.min_hits:
+                self._confirmed.append(t)
+            else:
+                still_tentative.append(t)
+        self._tentative = still_tentative
+
+        # Expire tracks past the frame budget or the wall-clock grace period.
+        expired = [t for t in self._confirmed if self._is_lost(t, now)]
+        self._confirmed = [t for t in self._confirmed if not self._is_lost(t, now)]
+        self._tentative = [t for t in self._tentative if not self._is_lost(t, now)]
 
         # Per-detection result (pad with new STrack if mapping incomplete)
         active = [det_to_track.get(di) or STrack(dets[di]) for di in range(n)]
