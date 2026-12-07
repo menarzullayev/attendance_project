@@ -50,6 +50,7 @@ DROPIN=$A/.config/systemd/user/attendance@.service.d/20-release.conf
 echo "1) first deploy, good v1"; mkrel v1 good; run v1 /tmp/v1.tgz --first
 check "rc 0" '[ $RC = 0 ]'; check "current -> v1" '[ "$(readlink -f $A/attendance-current)" = $A/releases/v1 ]'
 check "drop-in installed" '[ -f $DROPIN ] && grep -q "ExecStart=$A/attendance-current/apps/backend/.venv/bin/python -m runner" $DROPIN'
+check "drop-in loads telegram.env" 'grep -qx "EnvironmentFile=-$A/.config/attendance/telegram.env" $DROPIN'
 check "checkpoint made" '[ -f $A/releases/v1/predeploy-in.db ]'
 
 echo "2) bad v2 with a migration -> rollback to v1, DB restored"; mkrel v2 bad; run v2 /tmp/v2.tgz

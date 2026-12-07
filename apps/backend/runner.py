@@ -21,6 +21,7 @@ from loguru import logger
 from config.settings import get_settings
 from infrastructure.logging import setup_logging
 from workers.ai_worker import ai_worker_loop
+from workers.alert_worker import alert_worker_loop
 from workers.camera import camera_loop
 from workers.enrollment_worker import enrollment_worker_loop
 from workers.sync_worker import sync_worker_loop
@@ -109,6 +110,9 @@ async def _run() -> int:
 
     # Sync worker: retry visits whose immediate push to sammu.uz failed.
     tasks.append(asyncio.create_task(sync_worker_loop(shutdown), name="sync-worker"))
+
+    # Alert worker: Telegram messages to the admins (no-op without a token).
+    tasks.append(asyncio.create_task(alert_worker_loop(shutdown), name="alert-worker"))
 
     logger.info("workers started", count=len(tasks))
 
