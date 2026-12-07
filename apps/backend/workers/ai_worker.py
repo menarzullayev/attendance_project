@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import queue as _queue
+import re
 import threading
 import time as _time
 from datetime import UTC, datetime
@@ -124,14 +125,16 @@ def _get_pipeline() -> FacePipeline:
 # ── Snapshot ───────────────────────────────────────────────────────────────────
 
 _RETENTION_PURGE_INTERVAL_S = 300.0
+_DAY_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class SnapshotManager:
     """Saves per-user snapshots and enforces retention/cap policies."""
 
     def __init__(self) -> None:
-        self._last_purge: float = 0.0
-        self._last_cap_check: float = 0.0
+        # monotonic() starts near 0 after a boot: -inf makes the first check run at once
+        self._last_purge: float = float("-inf")
+        self._last_cap_check: float = float("-inf")
 
     def save(self, frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
         """Store the capture exactly as the camera saw it.
@@ -244,6 +247,18 @@ class SnapshotManager:
                     path.unlink(missing_ok=True)
             except OSError:  # pragma: no cover
                 pass  # pragma: no cover
+        # Day folders (YYYY-MM-DD, UTC) past the cutoff are removed once empty;
+        # rmdir refuses a non-empty folder, so no file is ever deleted here.
+        cutoff_day = datetime.fromtimestamp(cutoff, UTC).strftime("%Y-%m-%d")
+        for day in storage_root.iterdir():
+            if not (day.is_dir() and _DAY_DIR.fullmatch(day.name) and day.name < cutoff_day):
+                continue
+            for sub in [*sorted(day.rglob("*"), reverse=True), day]:
+                if sub.is_dir():
+                    try:
+                        sub.rmdir()
+                    except OSError:
+                        pass
 
     def enforce_cap(self, storage_root: Path, cap: int) -> None:
         if not storage_root.exists():

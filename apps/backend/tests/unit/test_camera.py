@@ -52,7 +52,9 @@ class TestDrainFunction:
         frame = _fake_frame()
         q: queue.Queue = queue.Queue(maxsize=100)
 
-        _drain(iter([frame, frame, frame]), 1, q, asyncio.Event(), 0.001)
+        # monotonic() near 0 (runner booted seconds ago) must still emit the first frame
+        with patch("workers.camera.time.monotonic", return_value=5.0):
+            _drain(iter([frame, frame, frame]), 1, q, asyncio.Event(), 0.001)
         assert q.qsize() == 1  # the next two arrive inside the 1000 s interval
 
 

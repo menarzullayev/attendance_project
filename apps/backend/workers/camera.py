@@ -41,7 +41,7 @@ def _drain(
     Queue maxsize remains the second valve for when AI still cannot keep up.
     """
     min_interval = 1.0 / target_fps if target_fps > 0 else 0.0
-    last_emit = 0.0
+    last_emit = float("-inf")  # monotonic starts near 0 after boot: always emit the first frame
     for frame in grabber:
         if shutdown and shutdown.is_set():
             return True

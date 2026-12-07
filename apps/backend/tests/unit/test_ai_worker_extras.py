@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -163,8 +164,45 @@ class TestSnapshotManager:
             f = tmp_path / f"{i}.jpg"
             f.write_bytes(b"x")
             os.utime(str(f), (time.time() + i, time.time() + i))
-        snap.enforce_cap(tmp_path, cap=3)
-        assert len(list(tmp_path.glob("*.jpg"))) == 3
+        # a runner booted seconds ago has monotonic() near 0: the first check must still run
+        with patch("workers.ai_worker._time.monotonic", return_value=5.0):
+            snap.enforce_cap(tmp_path, cap=3)
+        assert sorted(p.name for p in tmp_path.glob("*.jpg")) == ["2.jpg", "3.jpg", "4.jpg"]
+
+    def test_enforce_retention_runs_first_purge_right_after_boot(self, tmp_path) -> None:
+        from workers.ai_worker import SnapshotManager
+
+        snap = SnapshotManager()
+        old = tmp_path / "old.jpg"
+        old.write_bytes(b"x")
+        os.utime(str(old), (time.time() - 60 * 86400, time.time() - 60 * 86400))
+        with patch("workers.ai_worker._time.monotonic", return_value=5.0):
+            snap.enforce_retention(tmp_path, retention_days=30)
+        assert not old.exists()
+
+    def test_enforce_retention_removes_only_empty_old_day_dirs(self, tmp_path) -> None:
+        from workers.ai_worker import SnapshotManager
+
+        snap = SnapshotManager()
+        snap._last_purge = float("-inf")
+        old_mtime = time.time() - 60 * 86400
+        (tmp_path / "2026-01-01" / "cam-1").mkdir(parents=True)  # old, empty -> removed
+        expired = tmp_path / "2026-01-02" / "cam-1" / "a.jpg"  # old file -> purged, then dir
+        expired.parent.mkdir(parents=True)
+        expired.write_bytes(b"x")
+        os.utime(str(expired), (old_mtime, old_mtime))
+        kept = tmp_path / "2026-01-03" / "cam-1" / "b.jpg"  # old dir, fresh file -> kept
+        kept.parent.mkdir(parents=True)
+        kept.write_bytes(b"x")
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        (tmp_path / today / "cam-1").mkdir(parents=True)  # recent, empty -> kept
+        (tmp_path / "notes").mkdir()  # not a day folder -> kept
+
+        snap.enforce_retention(tmp_path, retention_days=30)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == sorted(["2026-01-03", today, "notes"])
+        assert kept.exists()
+        assert (tmp_path / today / "cam-1").is_dir()
 
     def test_enforce_cap_no_op_when_under(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
