@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance — aniqlik tekshiruvi</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --line:#262b36; --fg:#e7eaf0; --dim:#98a2b3;
+    --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#3b82f6; --accent:#8b5cf6;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7f9; --panel:#fff; --line:#e3e6ec; --fg:#111827; --dim:#6b7280; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+  header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;flex-wrap:wrap}
+  h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+  select,button,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  button{cursor:pointer}
+  button:hover{border-color:var(--dim)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tabs{display:flex;gap:6px;margin-left:auto}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .wrap{padding:16px;max-width:1500px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stage{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:340px}
+  .stage img{max-width:100%;max-height:68vh;display:block}
+  .stage canvas{position:absolute;left:0;top:0;pointer-events:none}
+  .meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+  .meta dt{color:var(--dim)}
+  .meta dd{margin:0;font-variant-numeric:tabular-nums}
+  .hidden{display:none !important}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+  .pill.ok{background:rgba(34,197,94,.15);border-color:var(--ok);color:var(--ok)}
+  .pill.bad{background:rgba(239,68,68,.15);border-color:var(--bad);color:var(--bad)}
+  .pill.warn{background:rgba(245,158,11,.15);border-color:var(--warn);color:var(--warn)}
+  .pill.info{background:rgba(59,130,246,.15);border-color:var(--info);color:var(--info)}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .verdicts button{padding:12px 8px;font-weight:600}
+  .v-ok{border-color:var(--ok);color:var(--ok)}
+  .v-bad{border-color:var(--bad);color:var(--bad)}
+  .v-warn{border-color:var(--warn);color:var(--warn)}
+  .cands{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  /* Informational by default — only clickable while actually picking a person,
+     otherwise looking at a candidate photo silently files a verdict. */
+  .cand{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:default;background:var(--bg)}
+  .picking .cand{cursor:pointer}
+  .picking .cand:hover{border-color:var(--accent)}
+  .cand.self{opacity:.6}
+  .cand .tag{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap}
+  .cand img{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#222}
+  .ref{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+  .ref img{width:150px;border-radius:8px;background:#222}
+  .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
+  .bar span{display:block;height:100%;background:var(--ok)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--dim);font-weight:600}
+  .scroll{overflow-x:auto}
+  .kbd{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--dim)}
+  .muted{color:var(--dim)}
+  h3{margin:18px 0 8px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Aniqlik tekshiruvi</h1>
+  <select id="day"></select>
+  <select id="filter">
+    <option value="unreviewed">Tekshirilmagan</option>
+    <option value="all">Hammasi</option>
+    <option value="reviewed">Tekshirilgan</option>
+  </select>
+  <input id="reviewer" placeholder="Tekshiruvchi ismi" style="width:150px">
+  <label style="display:flex;gap:6px;align-items:center;white-space:nowrap">
+    <input type="checkbox" id="auto" checked> Javobni darhol ko'rsat
+  </label>
+  <div class="bar"><span id="prog" style="width:0%"></span></div>
+  <span id="progtext" class="muted"></span>
+  <div class="tabs">
+    <button class="tab active" data-tab="review">Tekshirish</button>
+    <button class="tab" data-tab="stats">Statistika</button>
+    <button class="tab" data-tab="recall">Recall</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ── REVIEW ── -->
+  <div id="tab-review">
+    <div class="grid">
+      <div class="card">
+        <div class="stage" id="stage">
+          <img id="shot" alt="">
+          <canvas id="ov"></canvas>
+          <div id="noimg" class="hidden" style="padding:40px;text-align:center;color:var(--dim)">
+            <div style="font-size:34px;margin-bottom:10px">🚫</div>
+            <b>Bu yozuv uchun rasm saqlanmagan</b>
+            <p style="margin:8px 0 0;max-width:420px">
+              Rasm saqlash 2026-07-28 19:47 da yoqilgan. Undan oldingi eventlarda rasm
+              sammu.uz'ga yuklangach o'chirib yuborilgan, shuning uchun tekshirib bo'lmaydi.
+              Yangi eventlar rasm va sifat ko'rsatkichlari bilan keladi.
+            </p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+          <button id="prev">← Oldingi</button>
+          <button id="next">Keyingi →</button>
+          <button id="revealBtn" class="primary">Kim ekanini ko'rsat <span class="kbd">space</span></button>
+          <span id="counter" class="muted"></span>
+        </div>
+        <p class="muted" style="margin:8px 0 0">
+          <span id="blindHint" class="hidden">Avval <b>xolis</b> qarang — tizim javobini ko'rmasdan. </span>
+          <span class="kbd">1</span> to'g'ri · <span class="kbd">2</span> noto'g'ri odam ·
+          <span class="kbd">3</span> yuz emas · <span class="kbd">4</span> aniq emas ·
+          <span class="kbd">←</span><span class="kbd">→</span> harakat
+        </p>
+      </div>
+
+      <div>
+        <div class="card">
+          <div id="answer" class="hidden">
+            <div style="font-size:17px;font-weight:650" id="who"></div>
+            <div class="muted" id="whoMeta"></div>
+            <div class="ref">
+              <div>
+                <div class="muted" style="font-size:12px;margin-bottom:4px">Bazadagi rasm</div>
+                <img id="refimg" alt="reference">
+              </div>
+            </div>
+            <div class="cands" id="cands"></div>
+          </div>
+          <div id="blind" class="muted">Javob yashirilgan — <span class="kbd">space</span> bilan oching.</div>
+
+          <div class="verdicts">
+            <button class="v-ok"   data-v="correct">1 · To'g'ri</button>
+            <button class="v-bad"  data-v="wrong_person">2 · Boshqa odam</button>
+            <button class="v-warn" data-v="not_a_face">3 · Yuz emas</button>
+            <button           data-v="unsure">4 · Aniq emas</button>
+          </div>
+          <input id="note" placeholder="Izoh (ixtiyoriy)" style="width:100%;margin-top:8px">
+          <div id="wrongPick" class="hidden" style="margin-top:10px">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+              <b style="color:var(--bad)">Aslida kim edi?</b>
+              <button id="cancelPick" style="margin-left:auto">Bekor qilish</button>
+            </div>
+            <p class="muted" style="margin:0 0 6px">
+              Yuqoridagi nomzodlardan tanlang yoki qidiring. Tanlanmaguncha hech narsa saqlanmaydi.
+            </p>
+            <input id="userq" placeholder="Ism bo'yicha qidiring" style="width:100%">
+            <div class="cands" id="userres"></div>
+            <button id="unknownPick" style="margin-top:8px;width:100%">
+              Kimligini bilmayman — shunchaki noto'g'ri
+            </button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px">Sifat ko'rsatkichlari</div>
+          <dl class="meta" id="metrics"></dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RECALL ── -->
+  <div id="tab-recall" class="hidden">
+    <div class="card"><div id="recall"></div></div>
+  </div>
+
+  <!-- ── STATS ── -->
+  <div id="tab-stats" class="hidden">
+    <div class="card">
+      <div id="overall"></div>
+      <div id="stats"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let events = [], idx = 0, revealed = false, pendingWrongUser = null, pickMode = false;
+
+const fmt = (v, d=3) => (v === null || v === undefined) ? '—' : (typeof v === 'number' ? v.toFixed(d) : v);
+
+async function j(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function loadDays() {
+  const days = await j('/api/days');
+  $('#day').innerHTML = days.map(d =>
+    `<option value="${d.day}">${d.day} — ${d.reviewed}/${d.total} tekshirildi</option>`).join('');
+  if (days.length) await loadDay();
+  else $('#counter').textContent = 'Ma\'lumot yo\'q';
+}
+
+async function loadDay() {
+  const day = $('#day').value, f = $('#filter').value;
+  if (!day) return;
+  events = await j(`/api/day/${day}?only=${f}`);
+  idx = 0;
+  render();
+  refreshProgress();
+}
+
+async function refreshProgress() {
+  const days = await j('/api/days');
+  const d = days.find(x => x.day === $('#day').value);
+  if (!d) return;
+  const pct = d.total ? Math.round(100 * d.reviewed / d.total) : 0;
+  $('#prog').style.width = pct + '%';
+  $('#progtext').textContent = `${d.reviewed}/${d.total} (${pct}%)`;
+}
+
+function drawOverlay(e) {
+  const img = $('#shot'), cv = $('#ov');
+  cv.width = img.clientWidth; cv.height = img.clientHeight;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!revealed || e.bbox_w == null || !img.naturalWidth) return;
+  const sx = img.clientWidth / img.naturalWidth, sy = img.clientHeight / img.naturalHeight;
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+  ctx.strokeRect(e.bbox_x * sx, e.bbox_y * sy, e.bbox_w * sx, e.bbox_h * sy);
+  const label = `${e.full_name || ''} ${(e.similarity ?? e.confidence ?? 0).toFixed(2)}`;
+  ctx.font = '600 15px system-ui'; const w = ctx.measureText(label).width + 12;
+  const ly = Math.max(20, e.bbox_y * sy - 8);
+  ctx.fillStyle = '#22c55e'; ctx.fillRect(e.bbox_x * sx, ly - 18, w, 22);
+  ctx.fillStyle = '#04140a'; ctx.fillText(label, e.bbox_x * sx + 6, ly - 2);
+}
+
+function render() {
+  const e = events[idx];
+  $('#counter').textContent = events.length ? `${idx + 1} / ${events.length}` : 'Bu filtrda yozuv yo\'q';
+  if (!e) { $('#shot').removeAttribute('src'); $('#metrics').innerHTML = ''; return; }
+
+  revealed = false; pendingWrongUser = null; pickMode = false;
+  $('#cands').classList.remove('picking');
+  $('#userres').classList.remove('picking');
+  $('#answer').classList.add('hidden');
+  $('#blind').classList.remove('hidden');
+  $('#wrongPick').classList.add('hidden');
+  $('#note').value = e.note || '';
+  $('#userres').innerHTML = ''; $('#userq').value = '';
+
+  const img = $('#shot');
+  if (e.has_image) {
+    $('#noimg').classList.add('hidden');
+    img.style.display = '';
+    img.src = `/img/snapshot/${e.id}`;
+    img.onload = () => drawOverlay(e);
+  } else {
+    // An empty <img> just renders as a black rectangle, which reads like a
+    // broken page rather than "this event has no capture".
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    $('#noimg').classList.remove('hidden');
+    const cv = $('#ov');
+    cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  }
+
+  const badge = e.verdict
+    ? `<span class="pill ${e.verdict==='correct'?'ok':e.verdict==='wrong_person'?'bad':'warn'}">${e.verdict}</span>`
+    : '<span class="pill info">tekshirilmagan</span>';
+
+  $('#metrics').innerHTML = `
+    <dt>Vaqt</dt><dd>${(e.seen_at||'').replace('T',' ').replace('Z','')}</dd>
+    <dt>Holat</dt><dd>${badge}</dd>
+    <dt>Yuz o'lchami</dt><dd>${e.face_px ?? '—'} px</dd>
+    <dt>Frontallik</dt><dd>${fmt(e.frontality)}</dd>
+    <dt>Detection</dt><dd>${fmt(e.detection_score)}</dd>
+    <dt>Similarity</dt><dd>${fmt(e.similarity ?? e.confidence)}</dd>
+    <dt>Margin</dt><dd>${fmt(e.margin)}</dd>
+    <dt>Trek</dt><dd>${e.track_frames ?? '—'} kadr / ${fmt(e.track_seconds,1)} s</dd>
+    <dt>Tanildi</dt><dd>${e.recognized_frames ?? '—'} kadr</dd>
+    <dt>Ball min/o'rt/max</dt><dd>${fmt(e.sim_min)} / ${fmt(e.sim_avg)} / ${fmt(e.sim_max)}</dd>
+    <dt>Kadrdagi yuzlar</dt><dd>${e.faces_in_frame ?? '—'}</dd>
+    <dt>Yorug'lik</dt><dd>${fmt(e.frame_brightness,1)}</dd>`;
+
+  if ($('#auto').checked) reveal();
+}
+
+function applyAutoMode() {
+  const on = $('#auto').checked;
+  localStorage.setItem('autoReveal', on ? '1' : '0');
+  // The reveal button is only meaningful while the answer starts hidden.
+  $('#revealBtn').classList.toggle('hidden', on);
+  $('#blindHint').classList.toggle('hidden', on);
+  const e = events[idx];
+  if (on && e) reveal();
+  else if (e) render();
+}
+
+function reveal() {
+  const e = events[idx]; if (!e) return;
+  revealed = true;
+  $('#answer').classList.remove('hidden');
+  $('#blind').classList.add('hidden');
+  $('#who').textContent = e.full_name || `user ${e.user_id}`;
+  $('#whoMeta').textContent = `id ${e.user_id} · ${e.role || ''} · similarity ${fmt(e.similarity ?? e.confidence)}`;
+  const ref = $('#refimg');
+  if (e.has_reference) { ref.src = `/img/reference/${e.user_id}`; ref.classList.remove('hidden'); }
+  else { ref.removeAttribute('src'); ref.classList.add('hidden'); }
+  $('#cands').innerHTML = (e.candidates || []).map(c => `
+    <div class="cand ${c.user_id === e.user_id ? 'self' : ''}" data-uid="${c.user_id}">
+      <img src="/img/reference/${c.user_id}" onerror="this.style.visibility='hidden'">
+      <div><b>#${c.rank}</b> ${c.full_name ?? c.user_id}<br>
+      <span class="muted">${c.similarity.toFixed(3)}</span></div>
+      ${c.user_id === e.user_id ? '<span class="tag">tizim javobi</span>' : ''}
+    </div>`).join('');
+  drawOverlay(e);
+}
+
+function startPicking() {
+  // "Wrong person" is not a verdict on its own — nothing is written until the
+  // reviewer names someone or explicitly says they cannot.
+  if (!revealed) reveal();
+  pickMode = true;
+  $('#wrongPick').classList.remove('hidden');
+  $('#cands').classList.add('picking');
+  $('#userres').classList.add('picking');
+  $('#userq').focus();
+}
+
+function stopPicking() {
+  pickMode = false;
+  pendingWrongUser = null;
+  $('#wrongPick').classList.add('hidden');
+  $('#cands').classList.remove('picking');
+  $('#userres').classList.remove('picking');
+}
+
+async function save(v, actualUserId) {
+  const e = events[idx]; if (!e) return;
+  await j('/api/verdict', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      event_id: e.id, verdict: v, actual_user_id: actualUserId ?? null,
+      reviewer: $('#reviewer').value || 'reviewer', note: $('#note').value || null,
+    })
+  });
+  e.verdict = v; e.actual_user_id = actualUserId ?? null;
+  stopPicking();
+  refreshProgress();
+  move(1);
+}
+
+async function verdict(v) {
+  const e = events[idx]; if (!e) return;
+  if (v === 'wrong_person') { startPicking(); return; }   // no write yet
+  await save(v, null);
+}
+
+// Choosing the identity the system already proposed means it was right.
+async function pickPerson(userId) {
+  const e = events[idx]; if (!e) return;
+  if (userId === e.user_id) {
+    if (!confirm(`Bu tizimning o'z javobi (${e.full_name}).\n\n"To'g'ri" deb yozaymi?`)) return;
+    await save('correct', null);
+    return;
+  }
+  await save('wrong_person', userId);
+}
+
+function move(d) {
+  if (!events.length) return;
+  idx = Math.min(events.length - 1, Math.max(0, idx + d));
+  render();
+}
+
+// ── stats ──
+async function loadStats() {
+  const s = await j('/api/stats');
+  const o = s.overall;
+  $('#overall').innerHTML = `
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+      <div><b style="font-size:22px">${o.precision === null ? '—' : (o.precision*100).toFixed(1) + '%'}</b>
+        <div class="muted">aniqlik (to'g'ri / hal qilingan)</div></div>
+      <div><b style="font-size:22px">${o.n}</b><div class="muted">tekshirilgan</div></div>
+      <div><span class="pill ok">${o.correct} to'g'ri</span></div>
+      <div><span class="pill bad">${o.wrong_person} boshqa odam</span></div>
+      <div><span class="pill warn">${o.not_a_face} yuz emas</span></div>
+      <div><span class="pill">${o.unsure} aniqmas</span></div>
+    </div>`;
+
+  const names = {similarity:'Similarity', face_px:"Yuz o'lchami (px)", frontality:'Frontallik', margin:'Margin'};
+  let html = '';
+  for (const k of Object.keys(s.breakdown)) {
+    html += `<h3>${names[k] || k} — oraliqlar bo'yicha aniqlik</h3><div class="scroll"><table>
+      <thead><tr><th>Oraliq</th><th>n</th><th>to'g'ri</th><th>boshqa odam</th><th>yuz emas</th><th>aniqlik</th></tr></thead><tbody>`;
+    for (const b of s.breakdown[k]) {
+      const label = b.label || `${b.from} – ${b.to}`;
+      html += `<tr><td>${label}</td><td>${b.n}</td><td>${b.correct}</td><td>${b.wrong_person}</td>
+        <td>${b.not_a_face}</td><td>${b.precision === null ? '—' : (b.precision*100).toFixed(1)+'%'}</td></tr>`;
+    }
+    html += '</tbody></table></div>';
+
+    html += `<h3 class="muted" style="font-size:13px">${names[k]||k} — chegara qo'ysak nima bo'ladi</h3><div class="scroll"><table>
+      <thead><tr><th>Chegara ≥</th><th>qoladi</th><th>qolganning aniqligi</th><th>tushadi</th>
+      <th>tushgan to'g'rilar</th><th>tushgan xatolar</th></tr></thead><tbody>`;
+    for (const t of s.thresholds[k]) {
+      html += `<tr><td>${t.cut}</td><td>${t.kept}</td>
+        <td>${t.kept_precision === null ? '—' : (t.kept_precision*100).toFixed(1)+'%'}</td>
+        <td>${t.dropped_total}</td><td>${t.dropped_correct}</td><td>${t.dropped_wrong}</td></tr>`;
+    }
+    html += '</tbody></table></div>';
+  }
+  $('#stats').innerHTML = html;
+}
+
+// ── wiring ──
+$('#day').onchange = loadDay;
+$('#filter').onchange = loadDay;
+$('#prev').onclick = () => move(-1);
+$('#next').onclick = () => move(1);
+$('#revealBtn').onclick = reveal;
+document.querySelectorAll('.verdicts button').forEach(b => b.onclick = () => verdict(b.dataset.v));
+
+$('#cands').onclick = ev => {
+  if (!pickMode) return;           // informational unless we are actually picking
+  const el = ev.target.closest('.cand'); if (!el) return;
+  pickPerson(Number(el.dataset.uid));
+};
+$('#cancelPick').onclick = stopPicking;
+$('#unknownPick').onclick = () => save('wrong_person', null);
+
+let searchTimer;
+$('#userq').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = $('#userq').value.trim();
+    if (q.length < 2) { $('#userres').innerHTML = ''; return; }
+    const users = await j('/api/users?q=' + encodeURIComponent(q));
+    $('#userres').innerHTML = users.map(u =>
+      `<div class="cand" data-uid="${u.id}"><img src="/img/reference/${u.id}" onerror="this.style.visibility='hidden'">
+       <div>${u.full_name}<br><span class="muted">id ${u.id} · ${u.role}</span></div></div>`).join('');
+  }, 250);
+};
+$('#userres').onclick = ev => {
+  if (!pickMode) return;
+  const el = ev.target.closest('.cand'); if (!el) return;
+  pickPerson(Number(el.dataset.uid));
+};
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  const which = t.dataset.tab;
+  $('#tab-review').classList.toggle('hidden', which !== 'review');
+  $('#tab-stats').classList.toggle('hidden', which !== 'stats');
+  $('#tab-recall').classList.toggle('hidden', which !== 'recall');
+  if (which === 'stats') loadStats();
+  if (which === 'recall') loadRecall();
+});
+
+async function loadRecall() {
+  const r = await j('/api/recall');
+  if (!r.enabled) {
+    $('#recall').innerHTML = `
+      <h3 style="margin-top:0">Recall o'lchash yoqilmagan</h3>
+      <p class="muted">${r.reason}</p>
+      <p class="muted">Filtrlar rad etgan yuz hech qayerda qolmaydi, shuning uchun
+      <b>nechta odam umuman yozilmagani</b> noma'lum. Yoqilsa, rad etilganlarning bir
+      qismi baribir tanib ko'riladi — visit yaratilmaydi, HEMIS'ga hech narsa ketmaydi.</p>
+      <pre style="background:var(--bg);padding:10px;border-radius:8px;overflow-x:auto">echo "AI_LOG_REJECTIONS=true" >> in.env
+systemctl --user restart attendance@in</pre>`;
+    return;
+  }
+  const pct = r.recall === null ? '—' : (r.recall * 100).toFixed(1) + '%';
+  let h = `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+      <div><b style="font-size:22px">${pct}</b><div class="muted">taxminiy recall</div></div>
+      <div><b style="font-size:22px">${r.recorded_people}</b><div class="muted">yozilgan odam</div></div>
+      <div><b style="font-size:22px;color:var(--bad)">${r.missed_people}</b><div class="muted">yo'qotilgan odam</div></div>
+      <div><b style="font-size:22px">${(r.estimated_total_rejections||0).toLocaleString()}</b><div class="muted">taxminiy rad etilgan yuz</div></div>
+      <div class="muted">${r.day} · namuna ${(r.sample_rate*100).toFixed(0)}% (${r.sampled} ta)</div>
+    </div>`;
+
+  h += `<h3>Sabab bo'yicha</h3><div class="scroll"><table><thead><tr>
+    <th>Sabab</th><th>n</th><th>o'rt. px</th><th>o'rt. frontallik</th><th>o'rt. similarity</th>
+    </tr></thead><tbody>`;
+  for (const x of r.reasons) h += `<tr><td>${x.reason}</td><td>${x.n}</td>
+    <td>${(x.avg_px??0).toFixed(0)}</td><td>${(x.avg_front??0).toFixed(2)}</td>
+    <td>${(x.avg_sim??0).toFixed(3)}</td></tr>`;
+  h += '</tbody></table></div>';
+
+  h += `<h3>Chegarani pasaytirsak nechta odam qaytadi</h3><div class="scroll"><table><thead><tr>
+    <th>Sozlama</th><th>Chegara</th><th>Qaytadigan odam</th></tr></thead><tbody>`;
+  for (const x of r.thresholds) h += `<tr><td>${x.gate}</td><td>${x.cut}</td><td>${x.recovers}</td></tr>`;
+  h += '</tbody></table></div>';
+
+  if (r.missed.length) {
+    h += `<h3>Yo'qotilgan odamlar</h3><div class="scroll"><table><thead><tr>
+      <th>Ism</th><th>necha marta</th><th>eng yaxshi similarity</th>
+      <th>eng kichik px</th><th>eng yaxshi frontallik</th></tr></thead><tbody>`;
+    for (const m of r.missed) h += `<tr><td>${m.name ?? m.uid}</td><td>${m.hits}</td>
+      <td>${m.best.toFixed(3)}</td><td>${m.min_px}</td><td>${(m.best_front??0).toFixed(2)}</td></tr>`;
+    h += '</tbody></table></div>';
+  }
+  $('#recall').innerHTML = h;
+}
+
+document.addEventListener('keydown', ev => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(ev.target.tagName)) return;
+  if (ev.code === 'Space') { ev.preventDefault(); reveal(); }
+  else if (ev.key === '1') verdict('correct');
+  else if (ev.key === '2') verdict('wrong_person');
+  else if (ev.key === '3') verdict('not_a_face');
+  else if (ev.key === '4') verdict('unsure');
+  else if (ev.key === 'ArrowRight') move(1);
+  else if (ev.key === 'ArrowLeft') move(-1);
+});
+
+window.addEventListener('resize', () => { const e = events[idx]; if (e) drawOverlay(e); });
+$('#reviewer').value = localStorage.getItem('reviewer') || '';
+$('#reviewer').onchange = () => localStorage.setItem('reviewer', $('#reviewer').value);
+
+// Auto-reveal defaults ON, per operator request.
+$('#auto').checked = localStorage.getItem('autoReveal') !== '0';
+$('#auto').onchange = applyAutoMode;
+$('#revealBtn').classList.toggle('hidden', $('#auto').checked);
+$('#blindHint').classList.toggle('hidden', $('#auto').checked);
+
+loadDays();
+</script>
+</body>
+</html>
