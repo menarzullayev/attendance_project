@@ -64,6 +64,14 @@
   .kbd{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--dim)}
   .muted{color:var(--dim)}
   h3{margin:18px 0 8px;font-size:14px}
+  .qlist{display:flex;flex-direction:column;gap:6px;max-height:72vh;overflow-y:auto}
+  .qitem{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+  .qitem.sel{border-color:var(--accent)}
+  .qitem img{width:56px;height:56px;object-fit:cover;border-radius:6px;background:#222;flex:none}
+  .faces{display:flex;flex-wrap:wrap;gap:8px}
+  .faces figure{margin:0;width:120px;font-size:11px}
+  .faces img{width:120px;height:120px;object-fit:cover;border-radius:8px;background:#222;display:block}
+  .big{font-size:22px;font-weight:650}
 </style>
 </head>
 <body>
@@ -85,6 +93,9 @@
     <button class="tab active" data-tab="review">Tekshirish</button>
     <button class="tab" data-tab="stats">Statistika</button>
     <button class="tab" data-tab="recall">Recall</button>
+    <button class="tab" data-tab="susp">Shubhali</button>
+    <button class="tab" data-tab="clusters">Klasterlar</button>
+    <button class="tab" data-tab="report">Hisobot</button>
   </div>
 </header>
 
@@ -169,6 +180,50 @@
   <!-- ── RECALL ── -->
   <div id="tab-recall" class="hidden">
     <div class="card"><div id="recall"></div></div>
+  </div>
+
+  <!-- ── SUSPICIOUS QUEUE (0001.A7) ── -->
+  <div id="tab-susp" class="hidden">
+    <div class="card" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="skind"></select>
+      <select id="sonly">
+        <option value="unreviewed">Tekshirilmagan</option>
+        <option value="all">Hammasi</option>
+        <option value="reviewed">Tekshirilgan</option>
+      </select>
+      <span id="scount" class="muted"></span>
+      <span class="muted" style="margin-left:auto"><span class="kbd">1</span>-<span class="kbd">4</span> javob ·
+        <span class="kbd">↑</span><span class="kbd">↓</span> harakat</span>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="stage"><img id="sshot" alt=""></div>
+        <div class="ref" id="sref"></div>
+      </div>
+      <div>
+        <div class="card">
+          <div id="sinfo"></div>
+          <div class="verdicts" id="sbtns"></div>
+          <div id="sdone" class="muted" style="margin-top:8px"></div>
+        </div>
+        <div class="card" style="margin-top:12px"><div class="qlist" id="slist"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CLUSTERS ── -->
+  <div id="tab-clusters" class="hidden">
+    <div class="card">
+      <p class="muted" style="margin-top:0">Model bitta odam deb hisoblagan yuzlar guruhi. Bir guruhda bir necha
+        xil odam nomiga yozilgan visitlar bo'lsa — o'sha joyda shaxslar chalkashyapti.</p>
+      <div id="clist"></div>
+      <div id="cdetail" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- ── REPORT ── -->
+  <div id="tab-report" class="hidden">
+    <div class="card"><div id="report"></div></div>
   </div>
 
   <!-- ── STATS ── -->
@@ -454,8 +509,13 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   $('#tab-review').classList.toggle('hidden', which !== 'review');
   $('#tab-stats').classList.toggle('hidden', which !== 'stats');
   $('#tab-recall').classList.toggle('hidden', which !== 'recall');
+  for (const k of ['susp', 'clusters', 'report']) $('#tab-' + k).classList.toggle('hidden', which !== k);
+  currentTab = which;
   if (which === 'stats') loadStats();
   if (which === 'recall') loadRecall();
+  if (which === 'susp') loadSusp();
+  if (which === 'clusters') loadClusters();
+  if (which === 'report') loadReport();
 });
 
 async function loadRecall() {
@@ -506,6 +566,13 @@ systemctl --user restart attendance@in</pre>`;
 
 document.addEventListener('keydown', ev => {
   if (['INPUT','TEXTAREA','SELECT'].includes(ev.target.tagName)) return;
+  if (currentTab === 'susp') {
+    if (['1','2','3','4'].includes(ev.key)) { const b = document.querySelectorAll('#sbtns button')[Number(ev.key) - 1]; if (b) b.click(); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); sMove(1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); sMove(-1); }
+    return;
+  }
+  if (currentTab !== 'review') return;
   if (ev.code === 'Space') { ev.preventDefault(); reveal(); }
   else if (ev.key === '1') verdict('correct');
   else if (ev.key === '2') verdict('wrong_person');
@@ -524,6 +591,149 @@ $('#auto').checked = localStorage.getItem('autoReveal') !== '0';
 $('#auto').onchange = applyAutoMode;
 $('#revealBtn').classList.toggle('hidden', $('#auto').checked);
 $('#blindHint').classList.toggle('hidden', $('#auto').checked);
+
+// ── 0001.A7: suspicious queue, clusters, report (data from the nightly analysis job) ──
+let currentTab = 'review', cases = [], sIdx = 0;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (v, d=1) => v === null || v === undefined ? '—' : (v * 100).toFixed(d) + '%';
+const KIND = {
+  low_margin: ['Zaif dalil', 'Yozilgan, lekin ikkinchi nomzod juda yaqin yoki similarity chegaraga yaqin'],
+  likely_wrong_person: ['Ehtimol boshqa odam', "Yuz qayta tahlil qilinganda boshqa odamga ko'proq o'xshadi"],
+  duplicate: ['Takror', "Shu odam shu kamerada qisqa vaqt ichida yana yozilgan"],
+  broken_track: ["Bir yuz — ikki ism", "Bir xil yuz ketma-ket ikki xil odam nomiga yozilgan"],
+  missed: ["Yo'qotilgan", "Kadrda bazadagi odam aniq ko'rinadi, lekin uning visiti yozilmagan"],
+  unknown_face: ["Noma'lum yuz", "Kadrdagi yuz bazadagi hech kimga o'xshamadi"],
+};
+const FACE_CASE = k => k === 'missed' || k === 'unknown_face';
+const nm = (c, uid) => uid === null || uid === undefined ? '—' : `${esc(c.names[String(uid)] ?? 'id ' + uid)} <span class="muted">#${uid}</span>`;
+
+async function loadSusp() {
+  if (!$('#skind').options.length) {
+    $('#skind').innerHTML = '<option value="all">Barcha turlar</option>' +
+      Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  }
+  let r;
+  try { r = await j(`/api/suspicious?kind=${$('#skind').value}&only=${$('#sonly').value}`); }
+  catch (e) { $('#sinfo').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  cases = r.cases; sIdx = 0;
+  $('#scount').textContent = Object.entries(r.counts).map(([k, n]) => `${KIND[k]?.[0] ?? k}: ${n}`).join(' · ');
+  $('#slist').innerHTML = cases.map((c, i) => `<div class="qitem" data-i="${i}">
+      <img src="${c.face_id ? `/img/face/${c.face_id}` : `/img/snapshot/${c.event_id}`}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div><b>${KIND[c.kind][0]}</b> <span class="muted">${esc(c.seen_at)}</span><br>${nm(c, c.user_id)}</div>
+      <span class="pill" style="margin-left:auto">${c.score.toFixed(2)}</span></div>`).join('') || '<p class="muted">Navbat bo\'sh.</p>';
+  sRender();
+}
+
+function sMove(d) { if (!cases.length) return; sIdx = Math.min(cases.length - 1, Math.max(0, sIdx + d)); sRender(); }
+
+function sRender() {
+  document.querySelectorAll('.qitem').forEach(x => x.classList.toggle('sel', Number(x.dataset.i) === sIdx));
+  const c = cases[sIdx];
+  if (!c) { $('#sinfo').innerHTML = ''; $('#sbtns').innerHTML = ''; $('#sshot').removeAttribute('src'); $('#sref').innerHTML = ''; return; }
+  document.querySelector(`.qitem[data-i="${sIdx}"]`)?.scrollIntoView({block: 'nearest'});
+  $('#sshot').src = `/img/snapshot/${c.event_id}`;
+  const d = c.detail, other = d.offline_uid ?? d.other_uid ?? d.matched_uid ?? null;
+  let info = `<div class="big">${KIND[c.kind][0]}</div><div class="muted">${KIND[c.kind][1]}</div>
+    <dl class="meta" style="margin-top:8px"><dt>Vaqt</dt><dd>${esc(c.seen_at)} · kamera ${c.camera_id}</dd>
+    <dt>${FACE_CASE(c.kind) ? 'Kadrdagi visit' : 'Yozilgan odam'}</dt><dd>${nm(c, c.user_id)}</dd>`;
+  for (const [k, v] of Object.entries(d)) if (!['user_id'].includes(k)) info += `<dt>${esc(k)}</dt><dd>${k.endsWith('uid') ? nm(c, v) : esc(v)}</dd>`;
+  info += '</dl>';
+  $('#sinfo').innerHTML = info;
+  const refs = [];
+  if (c.face_id) refs.push(`<div><div class="muted" style="font-size:12px">Shu yuz</div><img src="/img/face/${c.face_id}"></div>`);
+  if (!FACE_CASE(c.kind)) refs.push(`<div><div class="muted" style="font-size:12px">Yozilgan: ${esc(c.names[String(c.user_id)] ?? '')}</div><img src="/img/reference/${c.user_id}" onerror="this.style.visibility='hidden'"></div>`);
+  if (other !== null) refs.push(`<div><div class="muted" style="font-size:12px">Nomzod: ${esc(c.names[String(other)] ?? '')}</div><img src="/img/reference/${other}" onerror="this.style.visibility='hidden'"></div>`);
+  $('#sref').innerHTML = refs.join('');
+  if (FACE_CASE(c.kind)) {
+    const who = c.kind === 'missed' ? `Ha, bu ${esc(c.names[String(d.matched_uid)] ?? '')}` : 'Bazadagi odam (tanlash)';
+    $('#sbtns').innerHTML = `<button class="v-bad" data-a="missed_user">1 · ${who}</button>
+      <button class="v-ok" data-a="stranger">2 · Begona / bazada yo'q</button>
+      <button class="v-warn" data-a="not_a_face">3 · Yuz emas</button><button data-a="unsure">4 · Aniq emas</button>`;
+  } else {
+    const alt = other !== null && c.kind !== 'duplicate' ? ` (${esc(c.names[String(other)] ?? other)})` : '';
+    $('#sbtns').innerHTML = `<button class="v-ok" data-a="correct">1 · To'g'ri yozilgan</button>
+      <button class="v-bad" data-a="wrong_person">2 · Boshqa odam${alt}</button>
+      <button class="v-warn" data-a="not_a_face">3 · Yuz emas</button><button data-a="unsure">4 · Aniq emas</button>`;
+  }
+  $('#sdone').textContent = c.review ? `Javob: ${c.review}` : '';
+  document.querySelectorAll('#sbtns button').forEach(b => b.onclick = () => sAnswer(c, b.dataset.a, other));
+}
+
+async function sAnswer(c, a, other) {
+  const reviewer = $('#reviewer').value || 'reviewer';
+  if (FACE_CASE(c.kind)) {
+    let uid = null;
+    if (a === 'missed_user') {
+      uid = c.kind === 'missed' ? c.detail.matched_uid : Number(prompt('Bazadagi odamning id raqami (Tekshirish oynasidagi qidiruvdan):'));
+      if (!uid) return;
+    }
+    await j('/api/face-label', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({face_id: c.face_id, label: a, actual_user_id: uid, reviewer})});
+  } else {
+    const actual = a === 'wrong_person' && other !== null && c.kind !== 'duplicate' ? other : null;
+    await j('/api/verdict', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({event_id: c.event_id, verdict: a, actual_user_id: actual, reviewer})});
+  }
+  c.review = a;
+  sMove(1);
+}
+
+$('#skind').onchange = loadSusp;
+$('#sonly').onchange = loadSusp;
+$('#slist').onclick = ev => { const el = ev.target.closest('.qitem'); if (el) { sIdx = Number(el.dataset.i); sRender(); } };
+
+async function loadClusters() {
+  let rows;
+  try { rows = await j('/api/clusters?mixed=true'); }
+  catch (e) { $('#clist').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  $('#clist').innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Klaster</th><th>yuz</th><th>visit</th>
+      <th>xil odam</th><th>asosiy odam</th><th>ulushi</th><th>namuna</th></tr></thead><tbody>${rows.map(r => `
+      <tr data-c="${r.cluster_id}" style="cursor:pointer"><td>#${r.cluster_id}</td><td>${r.size}</td><td>${r.n_events}</td>
+      <td>${r.n_users}</td><td>${esc(r.top_name ?? r.top_uid ?? '—')}</td><td>${pct(r.top_share, 0)}</td>
+      <td style="text-align:left">${r.sample_faces.map(f => `<img src="/img/face/${f}" loading="lazy" style="width:36px;height:36px;object-fit:cover;border-radius:4px">`).join(' ')}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">Aralash klaster topilmadi.</p>';
+  document.querySelectorAll('#clist tr[data-c]').forEach(tr => tr.onclick = () => loadCluster(tr.dataset.c));
+}
+
+async function loadCluster(id) {
+  const faces = await j(`/api/cluster/${id}`);
+  $('#cdetail').innerHTML = `<h3>Klaster #${esc(id)} — ${faces.length} yuz</h3><div class="faces">${faces.map(f => `
+    <figure><img src="/img/face/${f.face_id}" loading="lazy"><figcaption>${esc(f.seen_at.slice(0, 16))}<br>
+    ${f.is_event_face ? `<b>${esc(f.recorded_name ?? f.user_id)}</b>` : '<span class="muted">visitsiz yuz</span>'}<br>
+    <span class="muted">model: ${esc(f.top1_name ?? f.top1_uid ?? '—')} ${(f.top1_sim ?? 0).toFixed(2)}</span></figcaption></figure>`).join('')}</div>`;
+}
+
+async function loadReport() {
+  let r;
+  try { r = await j('/api/analysis/report'); }
+  catch (e) { $('#report').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  const x = r.report, ci = v => v ? ` <span class="muted">(95%: ${pct(v[0])}–${pct(v[1])})</span>` : '';
+  let h = `<div style="display:flex;gap:28px;flex-wrap:wrap">
+    <div><div class="big">${pct(x.precision)}</div><div class="muted">aniqlik (precision)${ci(x.precision_ci95)}</div></div>
+    <div><div class="big" style="color:var(--bad)">${pct(x.far, 2)}</div><div class="muted">FAR — noto'g'ri qabul${ci(x.far_ci95)}</div></div>
+    <div><div class="big" style="color:var(--warn)">${pct(x.frr_estimated, 2)}</div><div class="muted">FRR — taxminiy rad (yo'qotish)</div></div>
+    <div><div class="big">${pct(x.recall_estimated)}</div><div class="muted">recall (taxminiy)</div></div></div>
+    <p class="muted">Oyna: ${esc(x.window_from)} dan · ${x.frames} kadr · ${x.faces} yuz · ${x.clusters} klaster
+    (${x.mixed_clusters} aralash) · tayyorlangan ${esc(x.generated_at)} UTC</p>
+    <p>Takroriy yozuvlar: <b>${pct(x.duplicate_share)}</b> <span class="muted">— oynadagi ${x.events_in_window} visitdan
+    shu odam shu kamerada 5 daqiqa ichida yana yozilganlari (AI_DEDUPE_WINDOW_SECONDS dan keyin)</span></p>
+    <h3>Qanday hisoblanadi</h3><p class="muted">Aniqlik va FAR — inson javoblaridan (to'g'ri / boshqa odam), butun davrdagi
+    ${x.reviewed} ta tekshirilgan visit bo'yicha. FRR — kadrlarda bazadagi odam aniq ko'rinib (similarity ≥
+    ${x.thresholds.missed_sim}, margin ≥ ${x.thresholds.missed_margin}, sifat filtrlaridan o'tgan), lekin ±${x.thresholds.missed_window_s / 60}
+    daqiqada visiti yozilmagan odam-kunlar ulushi: ${x.missed_person_days_estimated} / (${x.recorded_person_days} + ${x.missed_person_days_estimated}).
+    Tasdiqlangan yo'qotishlar: ${x.missed_confirmed} ta (belgilangan ${x.missed_cases_labelled} tadan).</p>
+    <p class="muted"><b>Cheklov:</b> kadr faqat kimdir tanilgan paytda saqlanadi, shuning uchun FRR faqat o'sha kadrlarda
+    yonida turgan odamlar bo'yicha o'lchanadi — umuman tanilmay o'tib ketganlar bu yerda ko'rinmaydi. To'liq recall uchun
+    "Recall" oynasidagi AI_LOG_REJECTIONS namunasi kerak.</p>
+    <h3>Shubhali holatlar</h3><div class="scroll"><table><thead><tr><th>Tur</th><th>soni</th></tr></thead><tbody>
+    ${Object.entries(x.cases).map(([k, n]) => `<tr><td>${KIND[k]?.[0] ?? esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Javoblar</h3><p class="muted">Butun davr: ${esc(JSON.stringify(x.verdicts))} · oynada: ${esc(JSON.stringify(x.window_verdicts))}
+    · yuz belgilari: ${esc(JSON.stringify(x.face_labels))}</p>
+    <h3>Tarix</h3><div class="scroll"><table><thead><tr><th>Kun</th><th>aniqlik</th><th>FAR</th><th>FRR</th><th>tekshirilgan</th></tr></thead><tbody>
+    ${r.history.map(d => `<tr><td>${esc(d.day)}</td><td>${pct(d.precision)}</td><td>${pct(d.far, 2)}</td><td>${pct(d.frr_estimated, 2)}</td><td>${d.reviewed ?? '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#report').innerHTML = h;
+}
 
 loadDays();
 </script>
