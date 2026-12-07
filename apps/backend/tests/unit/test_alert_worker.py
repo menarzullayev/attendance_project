@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from collections import namedtuple
 from unittest.mock import patch
 
@@ -38,13 +39,19 @@ def env(tmp_path, monkeypatch):
 
 
 class FakeSender:
+    """Delivers to chat 1; while `down` is set nothing gets through and every chat is retried."""
+
     def __init__(self) -> None:
         self.chat_ids = [1]
         self.sent: list[str] = []
+        self.down = False
 
-    async def send(self, text: str) -> int:
+    async def send(self, text: str, chat_ids: list[int] | None = None) -> list[int]:
+        chats = self.chat_ids if chat_ids is None else chat_ids
+        if self.down:
+            return list(chats)
         self.sent.append(text)
-        return 1
+        return []
 
 
 def test_admin_ids_parses_comma_list() -> None:
@@ -90,22 +97,28 @@ class TestAlertState:
 
 
 class TestTelegramSender:
-    def test_counts_accepted_and_survives_refusals_and_errors(self) -> None:
+    def test_returns_only_chats_worth_retrying(self) -> None:
         def handler(req: httpx.Request) -> httpx.Response:
             chat = json.loads(req.content)["chat_id"]
             if chat == 1:
                 return httpx.Response(200, json={"ok": True})
-            if chat == 2:
+            if chat == 2:  # never pressed /start: final, not retried
                 return httpx.Response(
-                    403, json={"ok": False, "description": "Forbidden: bot can't initiate"}
+                    400, json={"ok": False, "description": "Bad Request: chat not found"}
                 )
+            if chat == 4:
+                return httpx.Response(502, text="bad gateway")
+            if chat == 5:
+                return httpx.Response(429, json={"ok": False, "description": "Too Many Requests"})
             raise httpx.ConnectError("down")
 
-        async def run() -> int:
+        async def run() -> list[int]:
             async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-                return await aw.TelegramSender("123:SECRET", [1, 2, 3], client=c).send("hi")
+                sender = aw.TelegramSender("123:SECRET", [1, 2, 3, 4, 5], client=c)
+                assert await sender.send("x", [1]) == []  # explicit chat list
+                return await sender.send("hi")
 
-        assert asyncio.run(run()) == 1
+        assert asyncio.run(run()) == [3, 4, 5]
 
     def test_posts_plain_text_to_send_message(self) -> None:
         seen = []
@@ -224,3 +237,73 @@ class TestLoop:
             "⚠️ disk full",
             "✅ disk ok",
         ]
+
+
+class TestRetryQueue:
+    def _run(self, env, monkeypatch, sender, rounds, wait_calls=None):
+        monkeypatch.setenv("ALERT_CHECK_INTERVAL_SECONDS", "5")
+        get_settings.cache_clear()
+        script = iter(rounds)
+
+        async def fast_wait(aw_, timeout):
+            aw_.close()
+            raise TimeoutError
+
+        async def run() -> None:
+            shutdown = asyncio.Event()
+
+            def checks(*_a):
+                try:
+                    step = next(script)
+                except StopIteration:
+                    shutdown.set()
+                    return []
+                sender.down = step["down"]
+                return step["checks"]
+
+            with (
+                patch("workers.alert_worker.collect_checks", side_effect=checks),
+                patch("workers.alert_worker.asyncio.wait_for", side_effect=fast_wait),
+            ):
+                await aw.alert_worker_loop(shutdown, sender=sender)
+
+        asyncio.run(run())
+
+    def test_alerts_raised_during_an_outage_arrive_later(self, env, monkeypatch) -> None:
+        sender = FakeSender()
+        sender.down = True  # the start message is lost too
+        cam_down = [("camera_1", True, "kamera uzildi", "kamera tiklandi")]
+        cam_up = [("camera_1", False, "kamera uzildi", "kamera tiklandi")]
+        self._run(
+            env,
+            monkeypatch,
+            sender,
+            [
+                {"down": True, "checks": cam_down},  # alert raised, network down: queued
+                {"down": True, "checks": cam_up},  # recovery raised, still down: queued
+                {"down": False, "checks": []},  # network back: both delivered, in order
+                {"down": False, "checks": []},  # nothing left to resend
+            ],
+        )
+        bodies = [m.split("\n") for m in sender.sent]
+        assert [b[0] for b in bodies] == ["⏱ Kechikkan xabar"] * 3
+        assert [b[-1] for b in bodies] == [
+            "Worker ishga tushdi.",
+            "⚠️ kamera uzildi",
+            "✅ kamera tiklandi",
+        ]
+        state = json.loads((env / "alert-state-in.json").read_text(encoding="utf-8"))
+        assert state["_pending"] == []
+
+    def test_undelivered_alerts_expire_after_a_day(self, env, monkeypatch) -> None:
+        state_file = env / "alert-state-in.json"
+        old = {
+            "text": "old alert",
+            "chats": [1],
+            "created": time.time() - aw.PENDING_MAX_AGE_S - 60,
+        }
+        fresh = {"text": "fresh alert", "chats": [1], "created": time.time() - 60}
+        state_file.write_text(json.dumps({"_pending": [old, fresh]}), encoding="utf-8")
+        sender = FakeSender()
+        self._run(env, monkeypatch, sender, [{"down": False, "checks": []}])
+        assert [m.split("\n")[-1] for m in sender.sent] == ["Worker ishga tushdi.", "fresh alert"]
