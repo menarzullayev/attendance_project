@@ -109,17 +109,15 @@ class TestBasics:
 
 
 class TestSuspicious:
-    def test_low_margin_and_low_sim(self) -> None:
-        cases = rules.find_suspicious(
-            [ev("e1", 0, 1, margin=0.06), ev("e2", 10_000, 2, sim=0.47), ev("e3", 20_000, 3)],
-            [],
-            {},
-            T,
-        )
-        assert sorted((c["kind"], c["event_id"]) for c in cases) == [
-            ("low_margin", "e1"),
-            ("low_margin", "e2"),
+    def test_thin_evidence_needs_close_runner_up_and_low_similarity(self) -> None:
+        evs = [
+            ev("e1", 0, 1, sim=0.48, margin=0.06),  # both thin: flagged
+            ev("e2", 10_000, 2, sim=0.47, margin=0.30),  # clear runner-up gap: not flagged
+            ev("e3", 20_000, 3, sim=0.70, margin=0.05),  # strong match: not flagged
+            ev("e4", 30_000, 4),
         ]
+        cases = rules.find_suspicious(evs, [], {}, T)
+        assert [(c["kind"], c["event_id"]) for c in cases] == [("low_margin", "e1")]
 
     def test_likely_wrong_person(self) -> None:
         e = ev("e1", 0, uid=1)
@@ -132,7 +130,14 @@ class TestSuspicious:
 
     def test_duplicate_same_user_same_camera(self) -> None:
         cases = rules.find_suspicious(
-            [ev("e1", 0, 1), ev("e2", 300, 1), ev("e3", 2000, 1), ev("e4", 2100, 1, cam=2)],
+            # e5 comes 400 s after e3: outside the 300 s window
+            [
+                ev("e1", 0, 1),
+                ev("e2", 290, 1),
+                ev("e3", 2000, 1),
+                ev("e4", 2100, 1, cam=2),
+                ev("e5", 2400, 1),
+            ],
             [],
             {},
             T,
@@ -166,14 +171,29 @@ class TestSuspicious:
         tiny = face(4, "e1", unit(4), False, top1=(7, 0.70), top2=(8, 0.1), px=30)  # gated out
         assert rules.find_suspicious(evs, [weak, close, tiny], {}, T) == []
 
-    def test_unknown_face_once_per_cluster(self) -> None:
-        evs = [ev("e1", 0, 1), ev("e2", 5000, 1)]
+    def test_unknown_face_once_per_repeat_visitor(self) -> None:
+        evs = [ev("e1", 0, 1), ev("e2", 5000, 1), ev("e3", 9000, 1)]
         fs = [
             face(2, "e1", unit(2), False, top1=(9, 0.20)),
             face(3, "e2", unit(3), False, top1=(9, 0.25)),
+            face(4, "e3", unit(4), False, top1=(9, 0.22)),
         ]
-        assert kinds(rules.find_suspicious(evs, fs, {2: 77, 3: 77}, T)).count("unknown_face") == 1
-        assert kinds(rules.find_suspicious(evs, fs, {2: 77, 3: 78}, T)).count("unknown_face") == 2
+        # seen three times (one cluster): one case for the person, with the count
+        cases = [
+            c
+            for c in rules.find_suspicious(evs, fs, {2: 77, 3: 77, 4: 77}, T)
+            if c["kind"] == "unknown_face"
+        ]
+        assert len(cases) == 1 and cases[0]["detail"]["sightings"] == 3
+        # a one-off passer-by and a pair are noise, not cases
+        assert "unknown_face" not in kinds(rules.find_suspicious(evs, fs, {2: 77, 3: 77, 4: 78}, T))
+
+    def test_unknown_face_needs_a_clear_face(self) -> None:
+        evs = [ev(f"e{i}", i * 5000, 1) for i in range(3)]
+        blurry = [
+            face(10 + i, f"e{i}", unit(10 + i), False, top1=(9, 0.2), px=50) for i in range(3)
+        ]
+        assert rules.find_suspicious(evs, blurry, {10: 1, 11: 1, 12: 1}, T) == []
 
 
 class TestReport:

@@ -715,14 +715,19 @@ async function loadReport() {
     <div><div class="big">${pct(x.recall_estimated)}</div><div class="muted">recall (taxminiy)</div></div></div>
     <p class="muted">Oyna: ${esc(x.window_from)} dan · ${x.frames} kadr · ${x.faces} yuz · ${x.clusters} klaster
     (${x.mixed_clusters} aralash) · tayyorlangan ${esc(x.generated_at)} UTC</p>
-    <h3>Qanday hisoblanadi</h3><p class="muted">Aniqlik va FAR — inson javoblaridan (to'g'ri / boshqa odam), oynadagi
+    <p>Takroriy yozuvlar: <b>${pct(x.duplicate_share)}</b> <span class="muted">— oynadagi ${x.events_in_window} visitdan
+    shu odam shu kamerada 5 daqiqa ichida yana yozilganlari (AI_DEDUPE_WINDOW_SECONDS dan keyin)</span></p>
+    <h3>Qanday hisoblanadi</h3><p class="muted">Aniqlik va FAR — inson javoblaridan (to'g'ri / boshqa odam), butun davrdagi
     ${x.reviewed} ta tekshirilgan visit bo'yicha. FRR — kadrlarda bazadagi odam aniq ko'rinib (similarity ≥
     ${x.thresholds.missed_sim}, margin ≥ ${x.thresholds.missed_margin}, sifat filtrlaridan o'tgan), lekin ±${x.thresholds.missed_window_s / 60}
     daqiqada visiti yozilmagan odam-kunlar ulushi: ${x.missed_person_days_estimated} / (${x.recorded_person_days} + ${x.missed_person_days_estimated}).
     Tasdiqlangan yo'qotishlar: ${x.missed_confirmed} ta (belgilangan ${x.missed_cases_labelled} tadan).</p>
+    <p class="muted"><b>Cheklov:</b> kadr faqat kimdir tanilgan paytda saqlanadi, shuning uchun FRR faqat o'sha kadrlarda
+    yonida turgan odamlar bo'yicha o'lchanadi — umuman tanilmay o'tib ketganlar bu yerda ko'rinmaydi. To'liq recall uchun
+    "Recall" oynasidagi AI_LOG_REJECTIONS namunasi kerak.</p>
     <h3>Shubhali holatlar</h3><div class="scroll"><table><thead><tr><th>Tur</th><th>soni</th></tr></thead><tbody>
     ${Object.entries(x.cases).map(([k, n]) => `<tr><td>${KIND[k]?.[0] ?? esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Javoblar</h3><p class="muted">Oynada: ${esc(JSON.stringify(x.verdicts))} · butun davr: ${esc(JSON.stringify(x.all_time_verdicts))}
+    <h3>Javoblar</h3><p class="muted">Butun davr: ${esc(JSON.stringify(x.verdicts))} · oynada: ${esc(JSON.stringify(x.window_verdicts))}
     · yuz belgilari: ${esc(JSON.stringify(x.face_labels))}</p>
     <h3>Tarix</h3><div class="scroll"><table><thead><tr><th>Kun</th><th>aniqlik</th><th>FAR</th><th>FRR</th><th>tekshirilgan</th></tr></thead><tbody>
     ${r.history.map(d => `<tr><td>${esc(d.day)}</td><td>${pct(d.precision)}</td><td>${pct(d.far, 2)}</td><td>${pct(d.frr_estimated, 2)}</td><td>${d.reviewed ?? '—'}</td></tr>`).join('')}

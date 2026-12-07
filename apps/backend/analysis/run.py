@@ -21,6 +21,7 @@ import os
 import sqlite3
 import sys
 import time
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -138,7 +139,9 @@ def extract(
 
     with store.connect(db) as c:
         done = {r[0] for r in c.execute("SELECT event_id FROM frames")}
-    todo = [e for e in events if e["event_id"] not in done and e["snapshot_url"]]
+    # newest first: the oldest days are the next to be purged, and an interrupted or
+    # --limit run should cover the most recent data
+    todo = [e for e in reversed(events) if e["event_id"] not in done and e["snapshot_url"]]
     if limit is not None:
         todo = todo[:limit]
     total = len(todo)
@@ -329,8 +332,13 @@ def analyse(
         ]
         verdicts_all = [r[0] for r in c.execute("SELECT verdict FROM review_verdicts")]
     person_days = len({(e["day"], e["user_id"]) for e in evs})
-    report = rules.accuracy_report(verdicts, cases, flabels, person_days)
-    report["all_time_verdicts"] = rules.accuracy_report(verdicts_all, [], [], 0)["verdicts"]
+    # Precision and FAR use every verdict ever given: verdicts are not purged with the
+    # snapshots, and the window alone usually holds too few of them to mean anything.
+    report = rules.accuracy_report(verdicts_all, cases, flabels, person_days)
+    report["window_verdicts"] = dict(Counter(verdicts))
+    report["events_in_window"] = len(evs)
+    dups = sum(1 for k in cases if k["kind"] == "duplicate")
+    report["duplicate_share"] = round(dups / len(evs), 4) if evs else None
     report["window_from"] = cutoff_day
     report["frames"] = len(processed)
     report["faces"] = len(faces)

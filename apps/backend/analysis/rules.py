@@ -27,15 +27,25 @@ class Thresholds:
     match_sim: float = 0.45
     match_margin: float = 0.05
     # review rules
-    low_margin: float = 0.08  # recorded, but the runner-up was this close
-    low_sim: float = 0.50  # recorded, but barely above the match threshold
+    # thin evidence = margin < low_margin AND similarity < low_sim. Calibrated 2026-12-08 on the
+    # 1 066 human verdicts: flags 42 (4 %) and catches 8 of the 9 wrong-person verdicts.
+    low_margin: float = 0.13
+    low_sim: float = 0.52
     wrong_person_gap: float = 0.03  # offline best match beats the recorded user by this much
-    duplicate_window_s: float = 600.0  # same person recorded again on the same camera
+    # same person recorded again on the same camera; 2026-12-08: 967 of the repeats in the last
+    # 30 days fell 60-120 s after the first visit, just past AI_DEDUPE_WINDOW_SECONDS=60
+    duplicate_window_s: float = 300.0
     broken_track_window_s: float = 120.0
     same_person_sim: float = 0.60  # two faces are the same person (clustering too)
     missed_window_s: float = 120.0  # no event for the matched user this close in time
     missed_sim: float = 0.55  # stricter than match_sim: a missed person must be a clear match
     missed_margin: float = 0.08
+    # unknown person = a face matching nobody, seen in >= 3 frames (one cluster) with good quality.
+    # 2026-12-08, 30 days: 4 464 of 5 250 unmatched faces were one-off passers-by; this keeps ~227.
+    unknown_min_sightings: int = 3
+    unknown_min_px: int = 56
+    unknown_min_det: float = 0.6
+    unknown_min_front: float = 0.25
 
 
 def normalise(m: npt.NDArray[Any]) -> Vec:
@@ -134,13 +144,13 @@ def find_suspicious(
 
 
 def _thin_evidence(events: list[dict[str, Any]], t: Thresholds) -> list[dict[str, Any]]:
-    """Recorded, but the runner-up was close or the match barely cleared the threshold."""
+    """Recorded with both a close runner-up and a similarity barely over the threshold."""
     out = []
     for e in events:
         sim, margin = e.get("similarity"), e.get("margin")
-        if sim is None or margin is None or (margin >= t.low_margin and sim >= t.low_sim):
+        if sim is None or margin is None or margin >= t.low_margin or sim >= t.low_sim:
             continue
-        score = min(margin / t.low_margin, sim / t.low_sim)
+        score = (margin / t.low_margin + sim / t.low_sim) / 2
         out.append(
             _case(
                 "low_margin",
@@ -263,6 +273,7 @@ def _unrecorded_faces(
     out = []
     seen_missed: set[tuple[int, int, int]] = set()
     seen_unknown: set[int] = set()
+    sightings = Counter(face_cluster.values())
     for f in faces:
         fe = ev.get(f["event_id"])
         if f["is_event_face"] or fe is None or not passes_gates(f, t):
@@ -288,21 +299,31 @@ def _unrecorded_faces(
                         margin=round(margin, 4),
                     )
                 )
-        elif sim < t.match_sim:
-            cid = face_cluster.get(f["id"], -f["id"])
-            if cid not in seen_unknown:  # one case per unknown person (cluster), not per frame
-                seen_unknown.add(cid)
+        elif sim < t.match_sim and _clear_face(f, t):
+            cid = face_cluster.get(f["id"])
+            seen_n = sightings[cid] if cid is not None else 1
+            if cid is not None and seen_n >= t.unknown_min_sightings and cid not in seen_unknown:
+                seen_unknown.add(cid)  # one case per unknown person (cluster), not per frame
                 out.append(
                     _case(
                         "unknown_face",
                         e,
                         f["id"],
-                        1.0 - sim,
+                        min(1.0, seen_n / 20),
                         best_sim=round(sim, 4),
                         cluster_id=cid,
+                        sightings=seen_n,
                     )
                 )
     return out
+
+
+def _clear_face(f: dict[str, Any], t: Thresholds) -> bool:
+    return (
+        (f.get("face_px") or 0) >= t.unknown_min_px
+        and f.get("det_score", 1.0) >= t.unknown_min_det
+        and (f.get("frontality") or 0.0) >= t.unknown_min_front
+    )
 
 
 def _case(
