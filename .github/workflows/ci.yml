@@ -270,6 +270,14 @@ jobs:
             done
           done
 
+  deploy-script-test:
+    name: Deploy script self-test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: activate.sh scenarios (fake systemd, real uv + SQLite)
+        run: docker run --rm -v "$PWD/deploy/release:/t:ro" python:3.12 bash /t/test_activate.sh
+
   ci-passed:
     name: CI Status
     if: always()
@@ -280,6 +288,7 @@ jobs:
       - test-backend
       - security-trivy
       - docker-build
+      - deploy-script-test
     runs-on: ubuntu-24.04
     steps:
       # The required check: green only if every job above succeeded.
