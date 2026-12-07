@@ -128,3 +128,6 @@ docker-compose.override.yml
 
 # Local symlink to dist/binary/attendance-server (binary build artifact)
 /attendance-server
+
+# Instance env files hold secrets; only *.env.example is tracked (decision 0001.A12)
+*.env
