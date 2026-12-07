@@ -23,7 +23,7 @@ RUN pip install --no-cache-dir --user \
         numpy==2.4.6 \
         opencv-python-headless==4.10.0.84 \
         insightface==0.7.3 \
-        python-multipart==0.0.20 \
+        python-multipart==0.0.30 \
         matplotlib==3.10.9 \
         "${ONNX_PKG}"
 
