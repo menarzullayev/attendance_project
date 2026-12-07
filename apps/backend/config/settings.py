@@ -187,9 +187,18 @@ class Settings(BaseSettings):
     SNAPSHOT_RETENTION_DAYS: int = 7  # auto-delete after 7 days
     LOG_RETENTION_DAYS: int = 30
 
-    # ─── Alerting (optional — Alertmanager → Telegram) ───
+    # ─── Alerting: Telegram from inside the worker (decisions 0001.A9, 0002.B7) ───
+    # Empty token disables alerts. Admin ids are private chats (each must /start the bot).
     TELEGRAM_BOT_TOKEN: SecretStr = SecretStr("")
-    TELEGRAM_CHAT_ID: str = ""
+    TELEGRAM_ADMIN_IDS: str = ""  # comma-separated Telegram user ids
+    ALERT_CHECK_INTERVAL_SECONDS: int = Field(default=30, ge=5)
+    ALERT_COOLDOWN_SECONDS: int = Field(default=1800, ge=0)
+    ALERT_CAMERA_STALE_SECONDS: int = Field(default=300, ge=30)
+    ALERT_INFERENCE_ERRORS: int = Field(default=10, ge=1)  # consecutive failed frames
+    ALERT_DISK_PERCENT: float = Field(default=85.0, gt=0, le=100)
+    # Off while the sammu.uz visit endpoint answers 503 on purpose (0001.A4).
+    ALERT_OUTBOX_ENABLED: bool = False
+    ALERT_OUTBOX_THRESHOLD: int = Field(default=100, ge=1)
 
     # ─── Derived ───
     @property

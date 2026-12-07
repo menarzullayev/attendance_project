@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from loguru import logger
 
 from config.settings import get_settings
+from infrastructure import health
 from pipeline import build_grabber
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ def _drain(
     for frame in grabber:
         if shutdown and shutdown.is_set():
             return True
+        health.frame_seen(camera_id)
         now = time.monotonic()
         if min_interval and (now - last_emit) < min_interval:
             continue

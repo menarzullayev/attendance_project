@@ -26,6 +26,7 @@ import numpy as np
 from loguru import logger
 
 from config.settings import get_settings
+from infrastructure import health
 from infrastructure.ai_db import (
     exists_recent_event,
     insert_event_review_data,
@@ -729,11 +730,13 @@ def ai_worker_loop(
 
             try:
                 events = _process_frame(camera_id, frame)
+                health.inference_ok()
 
                 for event in events:
                     if event.get("outbox_id") and not loop.is_closed():
                         asyncio.run_coroutine_threadsafe(_push_to_sammu_now(event), loop)
-            except Exception:
+            except Exception as exc:
+                health.inference_failed(exc)
                 logger.exception("AI frame processing failed")
     finally:
         logger.info("AI worker stopped")

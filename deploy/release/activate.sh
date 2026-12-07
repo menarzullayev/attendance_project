@@ -67,20 +67,21 @@ switch_to() {  # $1 = release dir or "legacy"
         rm -f "$UNIT_DIR"/attendance@.service.d/$DROPIN_NAME "$CURRENT"
     else
         as_app ln -sfn "$1" "$CURRENT.tmp" && as_app mv -T "$CURRENT.tmp" "$CURRENT"
-        if [ ! -f "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" ]; then
-            as_app mkdir -p "$UNIT_DIR/attendance@.service.d"
-            B=$CURRENT/apps/backend; S=$B/.venv/lib/python3.12/site-packages/nvidia
-            LD=$(printf "$S/%s/lib:" cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
-            as_app tee "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" >/dev/null <<EOF
+        # rewritten on every switch so it always matches this script
+        as_app mkdir -p "$UNIT_DIR/attendance@.service.d"
+        B=$CURRENT/apps/backend; S=$B/.venv/lib/python3.12/site-packages/nvidia
+        LD=$(printf "$S/%s/lib:" cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
+        as_app tee "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" >/dev/null <<EOF
 # Installed by deploy/release/activate.sh: run the release behind the attendance-current symlink.
 [Service]
 WorkingDirectory=$B
 Environment=PYTHONPATH=$B
 Environment=LD_LIBRARY_PATH=$LD
+# Telegram alerts (0001.A9): token and admin ids, file kept 600 by the owner; optional
+EnvironmentFile=-$AH/.config/attendance/telegram.env
 ExecStart=
 ExecStart=$B/.venv/bin/python -m runner
 EOF
-        fi
     fi
     uctl daemon-reload
 }
