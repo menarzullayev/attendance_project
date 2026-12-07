@@ -23,6 +23,7 @@ from infrastructure.logging import setup_logging
 from workers.ai_worker import ai_worker_loop
 from workers.camera import camera_loop
 from workers.enrollment_worker import enrollment_worker_loop
+from workers.sync_worker import sync_worker_loop
 
 
 async def _run() -> int:
@@ -105,6 +106,9 @@ async def _run() -> int:
 
     # Enrollment worker: pull users + generate embeddings from sammu.uz Yii2.
     tasks.append(asyncio.create_task(enrollment_worker_loop(shutdown), name="enrollment-worker"))
+
+    # Sync worker: retry visits whose immediate push to sammu.uz failed.
+    tasks.append(asyncio.create_task(sync_worker_loop(shutdown), name="sync-worker"))
 
     logger.info("workers started", count=len(tasks))
 

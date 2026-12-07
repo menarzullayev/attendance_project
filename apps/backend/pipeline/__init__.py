@@ -1,6 +1,6 @@
 """CV pipeline modules."""
 
-from .face_pipeline import BBox, FaceDetection, FacePipeline
+from .face_pipeline import BBox, FaceDetection, FacePipeline, RejectedFace
 from .grabber import (
     IFrameGrabber,
     RTSPGrabber,
@@ -13,5 +13,6 @@ __all__ = [
     "FacePipeline",
     "IFrameGrabber",
     "RTSPGrabber",
+    "RejectedFace",
     "build_grabber",
 ]

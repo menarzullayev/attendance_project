@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -163,8 +164,45 @@ class TestSnapshotManager:
             f = tmp_path / f"{i}.jpg"
             f.write_bytes(b"x")
             os.utime(str(f), (time.time() + i, time.time() + i))
-        snap.enforce_cap(tmp_path, cap=3)
-        assert len(list(tmp_path.glob("*.jpg"))) == 3
+        # a runner booted seconds ago has monotonic() near 0: the first check must still run
+        with patch("workers.ai_worker._time.monotonic", return_value=5.0):
+            snap.enforce_cap(tmp_path, cap=3)
+        assert sorted(p.name for p in tmp_path.glob("*.jpg")) == ["2.jpg", "3.jpg", "4.jpg"]
+
+    def test_enforce_retention_runs_first_purge_right_after_boot(self, tmp_path) -> None:
+        from workers.ai_worker import SnapshotManager
+
+        snap = SnapshotManager()
+        old = tmp_path / "old.jpg"
+        old.write_bytes(b"x")
+        os.utime(str(old), (time.time() - 60 * 86400, time.time() - 60 * 86400))
+        with patch("workers.ai_worker._time.monotonic", return_value=5.0):
+            snap.enforce_retention(tmp_path, retention_days=30)
+        assert not old.exists()
+
+    def test_enforce_retention_removes_only_empty_old_day_dirs(self, tmp_path) -> None:
+        from workers.ai_worker import SnapshotManager
+
+        snap = SnapshotManager()
+        snap._last_purge = float("-inf")
+        old_mtime = time.time() - 60 * 86400
+        (tmp_path / "2026-01-01" / "cam-1").mkdir(parents=True)  # old, empty -> removed
+        expired = tmp_path / "2026-01-02" / "cam-1" / "a.jpg"  # old file -> purged, then dir
+        expired.parent.mkdir(parents=True)
+        expired.write_bytes(b"x")
+        os.utime(str(expired), (old_mtime, old_mtime))
+        kept = tmp_path / "2026-01-03" / "cam-1" / "b.jpg"  # old dir, fresh file -> kept
+        kept.parent.mkdir(parents=True)
+        kept.write_bytes(b"x")
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        (tmp_path / today / "cam-1").mkdir(parents=True)  # recent, empty -> kept
+        (tmp_path / "notes").mkdir()  # not a day folder -> kept
+
+        snap.enforce_retention(tmp_path, retention_days=30)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == sorted(["2026-01-03", today, "notes"])
+        assert kept.exists()
+        assert (tmp_path / today / "cam-1").is_dir()
 
     def test_enforce_cap_no_op_when_under(self, tmp_path) -> None:
         from workers.ai_worker import SnapshotManager
@@ -201,9 +239,24 @@ def _make_strack(**kwargs):
     t.best_sim = 0.0
     t.best_frame = None
     t.best_bbox = None
+    t.recognized_frames = 0
+    t.sim_sum = 0.0
+    t.sim_min = None
+    t.sim_max = None
     for k, v in kwargs.items():
         setattr(t, k, v)
     return t
+
+
+def _fake_det():
+    from pipeline.face_pipeline import BBox, FaceDetection
+
+    return FaceDetection(
+        bbox=BBox(10, 20, 90, 120),
+        landmarks=None,
+        detection_score=0.7,
+        embedding=np.zeros(512, dtype=np.float32),
+    )
 
 
 class TestUpdateRecognition:
@@ -219,7 +272,6 @@ class TestUpdateRecognition:
             role="staff",
         )
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -233,7 +285,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.confidence == pytest.approx(0.95)
 
     def test_local_only_false_when_has_sammu_mapping(self) -> None:
@@ -241,7 +293,6 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -255,7 +306,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.local_only is False
 
     def test_local_only_true_when_no_sammu_mapping(self) -> None:
@@ -263,7 +314,6 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -277,7 +327,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.local_only is True
 
     def test_best_frame_updated_on_higher_sim(self) -> None:
@@ -297,15 +347,14 @@ class TestUpdateRecognition:
             "similarity": 0.7,
         }
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, frame1, camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), frame1, camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.7)
         first_best = track.best_frame.copy()
 
         match["similarity"] = 0.9
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, frame2, camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), frame2, camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.9)
         assert not np.array_equal(track.best_frame, first_best)  # replaced with frame2
 
@@ -322,9 +371,8 @@ class TestUpdateRecognition:
             "similarity": 0.6,
         }
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.8)  # unchanged
 
     def test_no_op_when_no_matches(self) -> None:
@@ -332,9 +380,8 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[]):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert not track.recognized
 
 

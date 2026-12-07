@@ -123,6 +123,10 @@ jobs:
           cd apps/backend
           PYTHONPATH=. ../../.venv/bin/pytest tests/unit -v --tb=short \
             --cov=. --cov-report=html:htmlcov --cov-report=term-missing
+      - name: Production fix checks (verify_fixes.py)
+        run: |
+          cd apps/backend
+          ../../.venv/bin/python verify_fixes.py
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
         if: always()
@@ -187,15 +191,17 @@ jobs:
           cache-from: type=gha,scope=cpu
           cache-to: type=gha,scope=cpu,mode=max
       - name: Smoke test
+        # Headless image (no web stack): import the real entrypoint and every worker,
+        # and open both ONNX models with the CPU runtime.
         run: |
           docker run --rm sammu-attendance:ci python -c "
-          import insightface, onnxruntime, fastapi, sqlalchemy, cv2
+          import runner, insightface, onnxruntime as ort, sqlalchemy, cv2
           from pathlib import Path
-          assert Path('/app/models/detection/yolov11n-face.onnx').exists(), 'detection model missing'
-          assert Path('/root/.insightface/models/buffalo_l/w600k_r50.onnx').exists(), 'recognition model missing'
-          print('insightface:', insightface.__version__)
-          print('onnxruntime:', onnxruntime.__version__)
-          print('All OK')
+          for m in ('/app/models/detection/yolov11n-face.onnx',
+                    '/root/.insightface/models/buffalo_l/w600k_r50.onnx'):
+              assert Path(m).exists(), m + ' missing'
+              ort.InferenceSession(m, providers=['CPUExecutionProvider'])
+          print('insightface', insightface.__version__, 'onnxruntime', ort.__version__, 'OK')
           "
       - name: Push to GHCR (main only)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -264,6 +270,14 @@ jobs:
             done
           done
 
+  deploy-script-test:
+    name: Deploy script self-test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: activate.sh scenarios (fake systemd, real uv + SQLite)
+        run: docker run --rm -v "$PWD/deploy/release:/t:ro" python:3.12 bash /t/test_activate.sh
+
   ci-passed:
     name: CI Status
     if: always()
@@ -274,7 +288,16 @@ jobs:
       - test-backend
       - security-trivy
       - docker-build
+      - deploy-script-test
     runs-on: ubuntu-24.04
     steps:
-      - run: |
-          echo "All CI gates passed (hard-fail enabled)."
+      # The required check: green only if every job above succeeded.
+      - name: All gates passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || { echo "::error::a CI gate did not succeed ($r)"; exit 1; }
+          done
+          echo "All CI gates passed."

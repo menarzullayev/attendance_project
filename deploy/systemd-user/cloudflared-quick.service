@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare quick tunnel for the review dashboard
+After=network-online.target attendance-dashboard.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/attendance/dashboard/run_tunnel.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

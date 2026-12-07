@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import queue as _queue
+import re
 import threading
 import time as _time
 from datetime import UTC, datetime
@@ -27,13 +28,15 @@ from loguru import logger
 from config.settings import get_settings
 from infrastructure.ai_db import (
     exists_recent_event,
+    insert_event_review_data,
     insert_recognition_events_batch,
+    insert_rejected_faces,
     mark_failed,
     mark_synced,
     search_face,
     upsert_user_embedding,
 )
-from pipeline import FacePipeline
+from pipeline import FaceDetection, FacePipeline, RejectedFace
 from pipeline.bytetrack import BYTETracker, STrack
 
 # ── Per-camera BYTETracker registry ───────────────────────────────────────────
@@ -42,23 +45,43 @@ _tracker_last_active: dict[int, float] = {}
 _TRACKER_TTL_S = 300  # remove after 5 min idle
 
 
-def _cleanup_stale_trackers() -> None:
+def _cleanup_stale_trackers() -> list[tuple[int, list[STrack]]]:
+    """Retire idle per-camera trackers, handing back their still-open tracks.
+
+    Dropping the tracker outright discarded any confirmed track that had not
+    expired yet, so a recognised person whose camera then went quiet never got
+    a visit recorded. Their tracks are flushed out here and emitted by the
+    caller instead.
+    """
     now = _time.monotonic()
     stale = [cid for cid, ts in _tracker_last_active.items() if now - ts > _TRACKER_TTL_S]
+    harvested: list[tuple[int, list[STrack]]] = []
     for cid in stale:
-        _trackers.pop(cid, None)
+        tracker = _trackers.pop(cid, None)
         _tracker_last_active.pop(cid, None)
-        logger.info("stale tracker removed", camera_id=cid)
+        pending = tracker.flush() if tracker is not None else []
+        if pending:
+            harvested.append((cid, pending))
+        logger.info("stale tracker removed", camera_id=cid, flushed_tracks=len(pending))
+    return harvested
 
 
 def _get_tracker(camera_id: int) -> BYTETracker:
     if camera_id not in _trackers:
-        fps = get_settings().TARGET_FPS
+        settings = get_settings()
+        fps = settings.TARGET_FPS
+        grace_s = settings.AI_TRACK_MAX_LOST_SECONDS
+        min_hits = settings.AI_TRACK_MIN_HITS or max(1, round(0.5 * fps))
         _trackers[camera_id] = BYTETracker(
-            # max_lost ~ 6s of absence before a track expires (was 2s — too eager
-            # when a face is briefly occluded or turned away).
-            max_lost=max(5, round(6.0 * fps)),
-            min_hits=max(1, round(0.5 * fps)),
+            # Frame budget assumes the camera feed really runs at TARGET_FPS;
+            # max_lost_seconds is what actually bounds the grace period when
+            # the AI thread processes slower than that.
+            max_lost=max(5, round(grace_s * fps)),
+            min_hits=min_hits,
+            max_lost_seconds=grace_s,
+        )
+        logger.bind(camera_id=camera_id, min_hits=min_hits, max_lost_s=grace_s).info(
+            "tracker created"
         )
     _tracker_last_active[camera_id] = _time.monotonic()
     return _trackers[camera_id]
@@ -102,23 +125,25 @@ def _get_pipeline() -> FacePipeline:
 # ── Snapshot ───────────────────────────────────────────────────────────────────
 
 _RETENTION_PURGE_INTERVAL_S = 300.0
+_DAY_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class SnapshotManager:
     """Saves per-user snapshots and enforces retention/cap policies."""
 
     def __init__(self) -> None:
-        self._last_purge: float = 0.0
+        # monotonic() starts near 0 after a boot: -inf makes the first check run at once
+        self._last_purge: float = float("-inf")
+        self._last_cap_check: float = float("-inf")
 
-    def save(
-        self,
-        frame: np.ndarray,
-        user_id: int,
-        camera_id: int,
-        bbox: tuple[float, float, float, float] | None = None,
-        full_name: str | None = None,
-        confidence: float | None = None,
-    ) -> str | None:
+    def save(self, frame: np.ndarray, user_id: int, camera_id: int) -> str | None:
+        """Store the capture exactly as the camera saw it.
+
+        Deliberately un-annotated. A reviewer judging identity must not be shown
+        the name the system guessed — seeing it first turns the check into
+        confirmation rather than verification. The dashboard draws the box and
+        label on demand from event_metrics instead, so the reveal is a choice.
+        """
         settings = get_settings()
         if not settings.SAVE_SNAPSHOTS:
             return None
@@ -131,21 +156,19 @@ class SnapshotManager:
             sub.mkdir(parents=True, exist_ok=True)
 
             self.enforce_retention(storage_root, settings.SNAPSHOT_RETENTION_DAYS)
-            self.enforce_cap(storage_root, cap=10_000)
+            self.enforce_cap(storage_root, cap=20_000)
 
-            out = self._annotate(frame, camera_id, now, bbox, full_name, confidence)
             filename = f"user-{user_id}-{now:%H%M%S%f}.jpg"
-            cv2.imwrite(str(sub / filename), out, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            cv2.imwrite(str(sub / filename), frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
             return f"/storage/snapshots/{now:%Y-%m-%d}/cam-{camera_id}/{filename}"
         except Exception:  # pragma: no cover
             logger.exception("snapshot save failed")  # pragma: no cover
             return None  # pragma: no cover
 
     @staticmethod
-    def _annotate(
+    def annotate(
         frame: np.ndarray,
         camera_id: int,
-        now: datetime,
         bbox: tuple[float, float, float, float] | None,
         full_name: str | None,
         confidence: float | None,
@@ -155,53 +178,42 @@ class SnapshotManager:
 
         # Scale font/thickness proportionally to frame height (baseline: 720p)
         scale = max(fh / 720.0, 1.0)
-        lbl_scale = round(scale * 1.0, 1)
-        ts_scale = round(scale * 0.7, 1)
         cam_scale = round(scale * 0.8, 1)
         thick = max(int(scale * 2), 2)
         txt_thick = max(int(scale * 1.5), 2)
 
+        # Box stays on the face so it is obvious who was matched.
         if bbox is not None:
             x, y, w, h = int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3])
             cv2.rectangle(out, (x, y), (x + w, y + h), (0, 220, 0), thick)
-            if full_name or confidence is not None:
-                label = full_name or ""
-                if confidence is not None:
-                    label = f"{label} {confidence:.0%}".strip()
-                pad = int(scale * 6)
-                (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, lbl_scale, txt_thick)
-                # Center label over face, clamp to frame edges
-                lx = max(0, min(x + w // 2 - (tw + pad * 2) // 2, fw - tw - pad * 2))
-                ly = max(y - pad, th + pad)
-                cv2.rectangle(
-                    out, (lx, ly - th - pad), (lx + tw + pad * 2, ly + pad // 2), (0, 200, 0), -1
-                )
-                cv2.putText(
-                    out,
-                    label,
-                    (lx + pad, ly),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    lbl_scale,
-                    (0, 0, 0),
-                    txt_thick,
-                    cv2.LINE_AA,
-                )
 
-        # timestamp — bottom right
-        ts = f"{now:%Y-%m-%d %H:%M:%S}"
-        pad = int(scale * 8)
-        (tw, th), _ = cv2.getTextSize(ts, cv2.FONT_HERSHEY_SIMPLEX, ts_scale, txt_thick)
-        cv2.rectangle(out, (fw - tw - pad * 2, fh - th - pad * 2), (fw, fh), (0, 0, 0), -1)
-        cv2.putText(
-            out,
-            ts,
-            (fw - tw - pad, fh - pad),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            ts_scale,
-            (255, 255, 255),
-            txt_thick,
-            cv2.LINE_AA,
-        )
+        # Name + confidence go to the bottom-right, smaller than the old
+        # over-the-face label. Each uploaded image is a single recognised
+        # person, so a detached corner label is never ambiguous — and it no
+        # longer covers the face.
+        if full_name or confidence is not None:
+            name_scale = round(scale * 0.7, 1)
+            name_thick = max(int(scale), 1)
+            label = full_name or ""
+            if confidence is not None:
+                label = f"{label} {confidence:.0%}".strip()
+            pad = int(scale * 6)
+            # Lift above the Hikvision "Camera NN" OSD burned into that corner.
+            bottom_margin = int(scale * 40)
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, name_scale, name_thick)
+            bx2, by2 = fw - pad, fh - bottom_margin
+            bx1, by1 = bx2 - (tw + pad * 2), by2 - (th + pad * 2)
+            cv2.rectangle(out, (bx1, by1), (bx2, by2), (0, 200, 0), -1)
+            cv2.putText(
+                out,
+                label,
+                (bx1 + pad, by2 - pad),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                name_scale,
+                (0, 0, 0),
+                name_thick,
+                cv2.LINE_AA,
+            )
 
         # camera id — top left
         cam_label = f"CAM-{camera_id}"
@@ -235,10 +247,28 @@ class SnapshotManager:
                     path.unlink(missing_ok=True)
             except OSError:  # pragma: no cover
                 pass  # pragma: no cover
+        # Day folders (YYYY-MM-DD, UTC) past the cutoff are removed once empty;
+        # rmdir refuses a non-empty folder, so no file is ever deleted here.
+        cutoff_day = datetime.fromtimestamp(cutoff, UTC).strftime("%Y-%m-%d")
+        for day in storage_root.iterdir():
+            if not (day.is_dir() and _DAY_DIR.fullmatch(day.name) and day.name < cutoff_day):
+                continue
+            for sub in [*sorted(day.rglob("*"), reverse=True), day]:
+                if sub.is_dir():
+                    try:
+                        sub.rmdir()
+                    except OSError:
+                        pass
 
     def enforce_cap(self, storage_root: Path, cap: int) -> None:
         if not storage_root.exists():
             return
+        # rglob + stat over the whole snapshot tree on every single saved visit
+        # is O(files) per recognition; throttle it like enforce_retention.
+        now = _time.monotonic()
+        if now - self._last_cap_check < _RETENTION_PURGE_INTERVAL_S:
+            return
+        self._last_cap_check = now
         files = sorted(storage_root.rglob("*.jpg"), key=lambda p: p.stat().st_mtime)
         if len(files) > cap:
             for f in files[: len(files) - cap]:
@@ -258,16 +288,51 @@ _snap = SnapshotManager()
 
 def _update_recognition(
     track: STrack,
-    embedding_bytes: bytes,
+    det: FaceDetection,
     frame: np.ndarray,
     camera_id: int,
     threshold: float,
+    margin: float = 0.0,
+    faces_in_frame: int = 0,
+    frame_brightness: float = 0.0,
 ) -> None:
-    matches = search_face(embedding_bytes, threshold=threshold, top_k=1)
+    """Match one detection against the gallery and fold the result into the track.
+
+    Also accumulates everything the accuracy review needs: the shortlist behind
+    the decision, the quality of the frame it was made on, and how the score
+    behaved across the whole track. Recomputing any of that afterwards from a
+    stored JPEG is impossible, so it is captured at the moment of the decision.
+    """
+    # Search unfiltered, then apply the acceptance threshold ourselves. Letting
+    # search_face filter first hid the runner-up whenever it fell below the
+    # threshold — which is precisely the near-tie case the margin check exists
+    # to catch, and the one a reviewer most needs to see.
+    if det.embedding is None:
+        return
+    matches = search_face(det.embedding.tobytes(), threshold=0.0, top_k=3)
     if not matches:
         return
     m = matches[0]
     sim = float(m["similarity"])
+    gap = sim - float(matches[1]["similarity"]) if len(matches) > 1 else None
+    if sim < threshold:
+        return
+    # Reject near-ties: over a ~1900-identity gallery, two people scoring within
+    # a hair of each other means the top hit carries no real evidence, and
+    # attributing the visit to it writes someone else's attendance.
+    if margin > 0.0 and gap is not None and gap < margin:
+        # INFO, not DEBUG: this drops a visit that would otherwise be
+        # recorded, so its rate has to be measurable at the production log
+        # level before anyone tunes AI_MATCH_MARGIN.
+        logger.bind(
+            camera_id=camera_id,
+            top_user_id=m["user_id"],
+            runner_up_user_id=matches[1]["user_id"],
+            similarity=round(sim, 4),
+            gap=round(gap, 4),
+        ).info("ambiguous match rejected — margin too small")
+        return
+
     if not track.recognized:
         track.user_id = int(m["user_id"])
         track.sammu_user_id = int(m["sammu_user_id"])
@@ -276,14 +341,34 @@ def _update_recognition(
         track.recognized = True
         # local_only: no real sammu_user_id in DB (NULL, fell back to user_id via COALESCE)
         track.local_only = not m.get("has_sammu_mapping", True)
+
+    # Running score statistics over the whole track — a single lucky frame
+    # looks very different from a match that held steady while the person
+    # walked through, and only the stats can tell them apart later.
+    track.recognized_frames += 1
+    track.sim_sum += sim
+    track.sim_min = sim if track.sim_min is None else min(track.sim_min, sim)
+    track.sim_max = sim if track.sim_max is None else max(track.sim_max, sim)
+
     # Track best-confidence frame across all frames (snapshot saved at expire time)
     if sim > track.best_sim:
         track.best_sim = sim
         track.best_frame = frame.copy()
-        try:
-            track.best_bbox = track.bbox
-        except Exception:
-            track.best_bbox = None
+        track.best_bbox = (det.bbox.x, det.bbox.y, det.bbox.w, det.bbox.h)
+        track.best_frontality = det.frontality
+        track.best_det_score = det.detection_score
+        track.best_margin = gap
+        track.best_faces_in_frame = faces_in_frame
+        track.best_frame_brightness = frame_brightness
+        track.best_candidates = [
+            {
+                "rank": i + 1,
+                "user_id": int(c["user_id"]),
+                "full_name": c.get("full_name"),
+                "similarity": float(c["similarity"]),
+            }
+            for i, c in enumerate(matches)
+        ]
     track.confidence = max(track.confidence, sim)
 
 
@@ -292,13 +377,26 @@ def _update_recognition(
 
 def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
     """Blocking: detect → BYTETrack → recognize → emit events for expired tracks."""
-    _cleanup_stale_trackers()
     settings = get_settings()
-    # Sample every 16th pixel — ~0.1ms on 4K vs 12.5ms for full frame.mean()
-    if float(frame[::16, ::16].mean()) < settings.AI_MIN_FRAME_BRIGHTNESS:
-        return []
 
-    detections = _get_pipeline().analyze(frame)
+    # Tracks flushed from retired trackers still owe a visit — emit them even
+    # when this frame itself is skipped below.
+    events: list[dict[str, Any]] = []
+    for stale_camera_id, pending in _cleanup_stale_trackers():
+        events.extend(_events_from_expired(pending, stale_camera_id))
+
+    # Sample every 16th pixel — ~0.1ms on 4K vs 12.5ms for full frame.mean()
+    brightness = float(frame[::16, ::16].mean())
+    if brightness < settings.AI_MIN_FRAME_BRIGHTNESS:
+        return events
+
+    # Recall sample: gated faces are normally invisible, so a fraction of them
+    # is put through recognition anyway to record who was turned away.
+    rejected: list[RejectedFace] | None = [] if settings.AI_LOG_REJECTIONS else None
+    detections = _get_pipeline().analyze(frame, collect_rejected=rejected)
+    if rejected:
+        _record_rejected(rejected, camera_id, brightness)
+
     tracker = _get_tracker(camera_id)
 
     bboxes = [(d.bbox.x, d.bbox.y, d.bbox.w, d.bbox.h) for d in detections]
@@ -309,13 +407,90 @@ def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
         if det.embedding is not None:
             _update_recognition(
                 track,
-                det.embedding.tobytes(),
+                det,
                 frame,
                 camera_id,
                 settings.AI_CONFIDENCE_THRESHOLD,
+                settings.AI_MATCH_MARGIN,
+                faces_in_frame=len(detections),
+                frame_brightness=brightness,
             )
 
-    return _events_from_expired(expired_tracks, camera_id)
+    events.extend(_events_from_expired(expired_tracks, camera_id))
+    return events
+
+
+def _record_rejected(
+    rejected: list[RejectedFace],
+    camera_id: int,
+    brightness: float,
+) -> None:
+    """Resolve each sampled gated face to an identity and store it."""
+    settings = get_settings()
+    seen_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows: list[dict[str, Any]] = []
+    for rf in rejected:
+        matched_id = matched_name = similarity = margin = None
+        if rf.embedding is not None:
+            # No threshold here on purpose: the question is who this face
+            # resembles at all, not whether it would have cleared the bar.
+            matches = search_face(rf.embedding.tobytes(), threshold=0.0, top_k=2)
+            if matches:
+                matched_id = int(matches[0]["user_id"])
+                matched_name = matches[0]["full_name"]
+                similarity = round(float(matches[0]["similarity"]), 4)
+                if len(matches) > 1:
+                    margin = round(similarity - float(matches[1]["similarity"]), 4)
+        rows.append(
+            {
+                "seen_at": seen_at,
+                "camera_id": camera_id,
+                "reason": rf.reason,
+                "face_px": rf.face_px,
+                "bbox_x": rf.bbox[0],
+                "bbox_y": rf.bbox[1],
+                "bbox_w": rf.bbox[2],
+                "bbox_h": rf.bbox[3],
+                "frontality": round(rf.frontality, 4),
+                "detection_score": round(rf.detection_score, 4),
+                "frame_brightness": round(brightness, 2),
+                "matched_user_id": matched_id,
+                "matched_name": matched_name,
+                "similarity": similarity,
+                "margin": margin,
+                "sample_rate": settings.AI_REJECTION_SAMPLE_RATE,
+            }
+        )
+    insert_rejected_faces(rows)
+
+
+def _review_metrics(track: STrack, event_id: str) -> dict[str, Any]:
+    """Flatten a finished track into one accuracy-review metrics row."""
+    bbox = track.best_bbox or (None, None, None, None)
+    face_px = min(bbox[2], bbox[3]) if bbox[2] is not None and bbox[3] is not None else None
+    return {
+        "event_id": event_id,
+        "bbox_x": bbox[0],
+        "bbox_y": bbox[1],
+        "bbox_w": bbox[2],
+        "bbox_h": bbox[3],
+        "face_px": face_px,
+        "frontality": round(track.best_frontality, 4),
+        "detection_score": round(track.best_det_score, 4),
+        "similarity": round(track.best_sim, 4),
+        "margin": round(track.best_margin, 4) if track.best_margin is not None else None,
+        "track_frames": track.hits,
+        "track_seconds": round(track.last_update_ts - track.first_seen_ts, 2),
+        "recognized_frames": track.recognized_frames,
+        "sim_min": round(track.sim_min, 4) if track.sim_min is not None else None,
+        "sim_max": round(track.sim_max, 4) if track.sim_max is not None else None,
+        "sim_avg": (
+            round(track.sim_sum / track.recognized_frames, 4) if track.recognized_frames else None
+        ),
+        "faces_in_frame": track.best_faces_in_frame,
+        "frame_brightness": round(track.best_frame_brightness, 2),
+        "snapshot_path": track.snapshot_url,
+    }
 
 
 def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[dict[str, Any]]:
@@ -357,14 +532,7 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
         _mark_seen(t.user_id, camera_id)
         snapshot_url = None
         if t.best_frame is not None and t.user_id is not None:
-            snapshot_url = _snap.save(
-                t.best_frame,
-                t.user_id,
-                camera_id,
-                bbox=t.best_bbox,
-                full_name=t.full_name,
-                confidence=t.best_sim,
-            )
+            snapshot_url = _snap.save(t.best_frame, t.user_id, camera_id)
             t.best_frame = None  # free memory immediately
         t.snapshot_url = snapshot_url  # carry to event dict
         batch.append(
@@ -384,6 +552,16 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
         return []
     results = insert_recognition_events_batch(batch, seen_at)
 
+    insert_event_review_data(
+        [
+            {
+                "metrics": _review_metrics(track, str(event_id)),
+                "candidates": track.best_candidates,
+            }
+            for track, (event_id, _outbox_id) in zip(inserted_tracks, results, strict=True)
+        ]
+    )
+
     events: list[dict[str, Any]] = []
     for track, (event_id, outbox_id) in zip(inserted_tracks, results, strict=True):
         logger.bind(
@@ -401,6 +579,9 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
                 "camera_id": camera_id,
                 "confidence": track.confidence,
                 "snapshot_url": track.snapshot_url,
+                # Carried so the upload path can re-draw the label that is no
+                # longer burned into the stored file.
+                "metrics": {"bbox": track.best_bbox},
                 "data": {
                     "event_id": str(event_id),
                     "user_id": track.user_id,
@@ -430,6 +611,65 @@ def _resolve_snapshot_path(snapshot_url: str | None) -> Path | None:
     return Path(get_settings().STORAGE_LOCAL_PATH).resolve() / relative
 
 
+def _render_annotated_copy(source: Path, event: dict[str, Any]) -> Path | None:
+    """Write a labelled copy of a stored capture next to it, for upload only.
+
+    HEMIS has always received a photo with the box and name burned in, so that
+    is preserved — but the stored file itself stays clean for blind review. The
+    caller deletes the copy once it has been sent.
+    """
+    try:
+        frame = cv2.imread(str(source))
+        if frame is None:  # pragma: no cover
+            return None  # pragma: no cover
+        data = event.get("data") or {}
+        metrics = event.get("metrics") or {}
+        bbox = metrics.get("bbox")
+        out = SnapshotManager.annotate(
+            frame,
+            int(event["camera_id"]),
+            bbox,
+            data.get("full_name"),
+            event.get("confidence"),
+        )
+        target = source.with_name(f".upload-{source.name}")
+        cv2.imwrite(str(target), out, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        return target
+    except Exception:  # pragma: no cover
+        logger.exception("failed to render annotated copy")  # pragma: no cover
+        return None  # pragma: no cover
+
+
+async def _upload_snapshot(event: dict[str, Any], token: str, visit_id: int) -> None:
+    """Send the visit photo to sammu.uz, keeping the clean local original."""
+    from infrastructure.yii2.visit_sync import push_photo_async
+
+    settings = get_settings()
+    photo_path = _resolve_snapshot_path(event["snapshot_url"])
+    if not photo_path or not photo_path.exists():
+        return
+
+    upload_path = _render_annotated_copy(photo_path, event) or photo_path
+    try:
+        photo_ok, result = await push_photo_async(
+            url=settings.YII2_API_BASE_URL,
+            token=token,
+            visit_id=visit_id,
+            camera_id=event["camera_id"],
+            photo_path=upload_path,
+        )
+    finally:
+        if upload_path != photo_path:
+            upload_path.unlink(missing_ok=True)
+
+    if photo_ok:
+        # The original is deliberately NOT deleted any more: the accuracy review
+        # needs the image, and retention now ages it out instead.
+        logger.bind(visit_id=visit_id, photo_url=result).info("photo uploaded to sammu.uz")
+    else:
+        logger.warning("photo upload failed", error=result[:120])
+
+
 async def _push_to_sammu_now(event: dict[str, Any]) -> None:
     """POST recognized face to sammu.uz immediately. Marks outbox synced/failed."""
     settings = get_settings()
@@ -440,7 +680,6 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 
     from infrastructure.yii2.visit_sync import (
         build_visit_form,
-        push_photo_async,
         push_visit_async,
         visit_api_params,
     )
@@ -464,22 +703,7 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
         logger.bind(user_id=event["sammu_user_id"]).info("visit pushed to sammu.uz")
 
         if visit_id and event.get("snapshot_url"):
-            photo_path = _resolve_snapshot_path(event["snapshot_url"])
-            if photo_path and photo_path.exists():
-                photo_ok, result = await push_photo_async(
-                    url=settings.YII2_API_BASE_URL,
-                    token=token,
-                    visit_id=visit_id,
-                    camera_id=event["camera_id"],
-                    photo_path=photo_path,
-                )
-                if photo_ok:
-                    photo_path.unlink(missing_ok=True)
-                    logger.bind(visit_id=visit_id, photo_url=result).info(
-                        "photo uploaded to sammu.uz"
-                    )
-                else:
-                    logger.warning("photo upload failed, keeping local copy", error=result[:120])
+            await _upload_snapshot(event, token, visit_id)
     else:
         mark_failed([outbox_id], msg)
         if "network" in msg:
