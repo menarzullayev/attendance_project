@@ -62,7 +62,9 @@ def test_p0_2_ok_false() -> None:
     check("ok:true → success", ok is True)
     check("visit_id parsed", visit_id == 4242, f"visit_id={visit_id}")
 
-    ok, msg, _ = interpret_visit_response(resp(200, "<!DOCTYPE html><html>maintenance</html>", False))
+    ok, msg, _ = interpret_visit_response(
+        resp(200, "<!DOCTYPE html><html>maintenance</html>", False)
+    )
     check("HTML body on 200 → failure", ok is False, f"msg={msg!r}")
 
     ok, msg, _ = interpret_visit_response(resp(503, "<html>unavailable</html>", False))
@@ -148,7 +150,9 @@ def test_p2_10_audit_trail() -> None:
     mark_synced([__import__("uuid").UUID(ob_id)])
 
     conn = sqlite3.connect(db)
-    outbox_left = conn.execute("SELECT COUNT(*) FROM sync_outbox WHERE id=?", (ob_id,)).fetchone()[0]
+    outbox_left = conn.execute("SELECT COUNT(*) FROM sync_outbox WHERE id=?", (ob_id,)).fetchone()[
+        0
+    ]
     row = conn.execute(
         "SELECT status, synced_at FROM recognition_events WHERE id=?", (ev_id,)
     ).fetchone()
@@ -279,14 +283,32 @@ def test_p1_4_margin() -> None:
     )
     original = ai_worker.search_face
 
-    def fake(_emb, threshold=0.0, top_k=1):  # noqa: ARG001
+    def fake(_emb, threshold=0.0, top_k=1):
         return [
-            {"user_id": 1, "sammu_user_id": 1, "full_name": "A", "role": "staff",
-             "has_sammu_mapping": True, "similarity": 0.46},
-            {"user_id": 2, "sammu_user_id": 2, "full_name": "B", "role": "staff",
-             "has_sammu_mapping": True, "similarity": 0.44},
-            {"user_id": 3, "sammu_user_id": 3, "full_name": "C", "role": "staff",
-             "has_sammu_mapping": True, "similarity": 0.41},
+            {
+                "user_id": 1,
+                "sammu_user_id": 1,
+                "full_name": "A",
+                "role": "staff",
+                "has_sammu_mapping": True,
+                "similarity": 0.46,
+            },
+            {
+                "user_id": 2,
+                "sammu_user_id": 2,
+                "full_name": "B",
+                "role": "staff",
+                "has_sammu_mapping": True,
+                "similarity": 0.44,
+            },
+            {
+                "user_id": 3,
+                "sammu_user_id": 3,
+                "full_name": "C",
+                "role": "staff",
+                "has_sammu_mapping": True,
+                "similarity": 0.41,
+            },
         ]
 
     def new_track() -> STrack:
@@ -318,12 +340,24 @@ def test_p1_4_margin() -> None:
         # A runner-up *under* the threshold must still register as a near-tie.
         # The old threshold-filtered search hid it, so the margin check never
         # fired on exactly the most ambiguous matches.
-        def fake_low_runner_up(_emb, threshold=0.0, top_k=1):  # noqa: ARG001
+        def fake_low_runner_up(_emb, threshold=0.0, top_k=1):
             return [
-                {"user_id": 1, "sammu_user_id": 1, "full_name": "A", "role": "staff",
-                 "has_sammu_mapping": True, "similarity": 0.46},
-                {"user_id": 2, "sammu_user_id": 2, "full_name": "B", "role": "staff",
-                 "has_sammu_mapping": True, "similarity": 0.44},
+                {
+                    "user_id": 1,
+                    "sammu_user_id": 1,
+                    "full_name": "A",
+                    "role": "staff",
+                    "has_sammu_mapping": True,
+                    "similarity": 0.46,
+                },
+                {
+                    "user_id": 2,
+                    "sammu_user_id": 2,
+                    "full_name": "B",
+                    "role": "staff",
+                    "has_sammu_mapping": True,
+                    "similarity": 0.44,
+                },
             ]
 
         ai_worker.search_face = fake_low_runner_up
@@ -352,13 +386,24 @@ def test_p1_4_margin() -> None:
 
         # A second, weaker frame must extend the stats without stealing "best".
         weaker = FaceDetection(
-            bbox=BBox(0, 0, 10, 10), landmarks=None, detection_score=0.5,
-            embedding=np.ones(512, dtype=np.float32), frontality=0.1,
+            bbox=BBox(0, 0, 10, 10),
+            landmarks=None,
+            detection_score=0.5,
+            embedding=np.ones(512, dtype=np.float32),
+            frontality=0.1,
         )
 
-        def fake_low(_emb, threshold=0.0, top_k=1):  # noqa: ARG001
-            return [{"user_id": 1, "sammu_user_id": 1, "full_name": "A", "role": "staff",
-                     "has_sammu_mapping": True, "similarity": 0.41}]
+        def fake_low(_emb, threshold=0.0, top_k=1):
+            return [
+                {
+                    "user_id": 1,
+                    "sammu_user_id": 1,
+                    "full_name": "A",
+                    "role": "staff",
+                    "has_sammu_mapping": True,
+                    "similarity": 0.41,
+                }
+            ]
 
         ai_worker.search_face = fake_low
         ai_worker._update_recognition(track, weaker, frame, 1, 0.40, margin=0.0)
@@ -369,7 +414,9 @@ def test_p1_4_margin() -> None:
 
         metrics = ai_worker._review_metrics(track, "evt-1")
         check("metrics row: face_px = min(w,h)", metrics["face_px"] == 90, f"{metrics['face_px']}")
-        check("metrics row: sim_avg", abs(metrics["sim_avg"] - 0.435) < 1e-3, f"{metrics['sim_avg']}")
+        check(
+            "metrics row: sim_avg", abs(metrics["sim_avg"] - 0.435) < 1e-3, f"{metrics['sim_avg']}"
+        )
         check("metrics row: recognized_frames", metrics["recognized_frames"] == 2)
         check("metrics row: event_id", metrics["event_id"] == "evt-1")
     finally:
@@ -386,15 +433,29 @@ def test_p1_5_incremental_index() -> None:
     from infrastructure import ai_db
 
     store = ai_db.FAISSStore()
-    store._meta = [{"user_id": 1, "sammu_user_id": 1, "has_sammu_mapping": True,
-                    "full_name": "A", "role": "staff", "group_id": None}]
+    store._meta = [
+        {
+            "user_id": 1,
+            "sammu_user_id": 1,
+            "has_sammu_mapping": True,
+            "full_name": "A",
+            "role": "staff",
+            "group_id": None,
+        }
+    ]
     store._index = np.eye(1, 512, dtype=np.float32)
     store._dirty = False
 
     vec = np.zeros(512, dtype=np.float32)
     vec[5] = 1.0
-    new_meta = {"user_id": 2, "sammu_user_id": 2, "has_sammu_mapping": True,
-                "full_name": "B", "role": "staff", "group_id": None}
+    new_meta = {
+        "user_id": 2,
+        "sammu_user_id": 2,
+        "has_sammu_mapping": True,
+        "full_name": "B",
+        "role": "staff",
+        "group_id": None,
+    }
 
     check("new user appended in place", store.add_user(new_meta, vec.tobytes()) is True)
     check("index grew by one", len(store._meta) == 2)
@@ -403,13 +464,19 @@ def test_p1_5_incremental_index() -> None:
     hits = store.search(vec.tobytes(), threshold=0.5, top_k=1)
     check("appended vector is searchable", bool(hits) and hits[0]["user_id"] == 2, f"hits={hits}")
 
-    check("re-enrolling an existing user falls back", store.add_user(new_meta, vec.tobytes()) is False)
+    check(
+        "re-enrolling an existing user falls back", store.add_user(new_meta, vec.tobytes()) is False
+    )
     store._dirty = True
-    check("dirty index defers to the pending rebuild",
-          store.add_user({**new_meta, "user_id": 3}, vec.tobytes()) is False)
-    check("wrong-dimension vector rejected",
-          store.add_user({**new_meta, "user_id": 4}, np.zeros(8, dtype=np.float32).tobytes())
-          is False)
+    check(
+        "dirty index defers to the pending rebuild",
+        store.add_user({**new_meta, "user_id": 3}, vec.tobytes()) is False,
+    )
+    check(
+        "wrong-dimension vector rejected",
+        store.add_user({**new_meta, "user_id": 4}, np.zeros(8, dtype=np.float32).tobytes())
+        is False,
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -521,11 +588,25 @@ def test_review_data_write() -> None:
     conn.close()
 
     metrics = {
-        "event_id": "rev-1", "bbox_x": 5, "bbox_y": 6, "bbox_w": 70, "bbox_h": 90,
-        "face_px": 70, "frontality": 0.77, "detection_score": 0.66, "similarity": 0.52,
-        "margin": 0.08, "track_frames": 12, "track_seconds": 1.4, "recognized_frames": 9,
-        "sim_min": 0.47, "sim_max": 0.52, "sim_avg": 0.5, "faces_in_frame": 2,
-        "frame_brightness": 91.3, "snapshot_path": "/storage/snapshots/x/cam-1/a.jpg",
+        "event_id": "rev-1",
+        "bbox_x": 5,
+        "bbox_y": 6,
+        "bbox_w": 70,
+        "bbox_h": 90,
+        "face_px": 70,
+        "frontality": 0.77,
+        "detection_score": 0.66,
+        "similarity": 0.52,
+        "margin": 0.08,
+        "track_frames": 12,
+        "track_seconds": 1.4,
+        "recognized_frames": 9,
+        "sim_min": 0.47,
+        "sim_max": 0.52,
+        "sim_avg": 0.5,
+        "faces_in_frame": 2,
+        "frame_brightness": 91.3,
+        "snapshot_path": "/storage/snapshots/x/cam-1/a.jpg",
     }
     candidates = [
         {"rank": 1, "user_id": 7, "full_name": "X", "similarity": 0.52},
@@ -598,9 +679,9 @@ def test_recall_sampling() -> None:
         )
 
     dets = [
-        DetectionResult(0, 0, 200, 200, 0.9, lmk(50)),   # keep
-        DetectionResult(0, 0, 30, 30, 0.8, lmk(50)),     # too_small
-        DetectionResult(0, 0, 200, 200, 0.7, lmk(8)),    # not_frontal
+        DetectionResult(0, 0, 200, 200, 0.9, lmk(50)),  # keep
+        DetectionResult(0, 0, 30, 30, 0.8, lmk(50)),  # too_small
+        DetectionResult(0, 0, 200, 200, 0.7, lmk(8)),  # not_frontal
     ]
 
     def build():
@@ -635,8 +716,11 @@ def test_recall_sampling() -> None:
         check("reasons recorded", reasons == ["not_frontal", "too_small"], f"{reasons}")
         check("gated faces carry an embedding", all(r.embedding is not None for r in collected))
         check("small face size captured", any(r.face_px == 30 for r in collected))
-        check("extra embeddings = 1 kept + 2 sampled", _FakeRecognizer.calls == 3,
-              f"{_FakeRecognizer.calls}")
+        check(
+            "extra embeddings = 1 kept + 2 sampled",
+            _FakeRecognizer.calls == 3,
+            f"{_FakeRecognizer.calls}",
+        )
 
         # Rate 0 must behave like off even when a list is supplied.
         fp.get_settings = lambda: _Stub(
@@ -650,11 +734,22 @@ def test_recall_sampling() -> None:
 
     # ── DB round-trip against the migrated schema ──
     row = {
-        "seen_at": "2026-07-31T06:00:00Z", "camera_id": 1, "reason": "too_small",
-        "face_px": 31, "bbox_x": 1, "bbox_y": 2, "bbox_w": 31, "bbox_h": 40,
-        "frontality": 0.42, "detection_score": 0.61, "frame_brightness": 100.0,
-        "matched_user_id": 77, "matched_name": "Q", "similarity": 0.33,
-        "margin": 0.04, "sample_rate": 0.05,
+        "seen_at": "2026-07-31T06:00:00Z",
+        "camera_id": 1,
+        "reason": "too_small",
+        "face_px": 31,
+        "bbox_x": 1,
+        "bbox_y": 2,
+        "bbox_w": 31,
+        "bbox_h": 40,
+        "frontality": 0.42,
+        "detection_score": 0.61,
+        "frame_brightness": 100.0,
+        "matched_user_id": 77,
+        "matched_name": "Q",
+        "similarity": 0.33,
+        "margin": 0.04,
+        "sample_rate": 0.05,
     }
     insert_rejected_faces([row, {**row, "reason": "not_frontal"}])
     conn = sqlite3.connect(os.environ["DB_PATH"])
@@ -664,8 +759,10 @@ def test_recall_sampling() -> None:
     if got:
         mismatched = [k for k, v in row.items() if got[0][k] != v]
         check("every column round-trips", not mismatched, f"differs: {mismatched}")
-    check("no visit created from a rejection",
-          conn.execute("SELECT COUNT(*) FROM recognition_events WHERE user_id=77").fetchone()[0] == 0)
+    check(
+        "no visit created from a rejection",
+        conn.execute("SELECT COUNT(*) FROM recognition_events WHERE user_id=77").fetchone()[0] == 0,
+    )
     conn.close()
 
 

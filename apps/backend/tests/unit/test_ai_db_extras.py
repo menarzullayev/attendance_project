@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS recognition_events (
     camera_id    INTEGER,
     confidence   REAL,
     snapshot_url TEXT,
-    status       TEXT NOT NULL DEFAULT 'pending'
+    status       TEXT NOT NULL DEFAULT 'pending',
+    synced_at    TEXT
 );
 CREATE TABLE IF NOT EXISTS sync_outbox (
     id           TEXT    PRIMARY KEY,
@@ -175,7 +176,7 @@ class TestPublicWrappers:
 
         assert mark_failed([], "error") == 0
 
-    def test_mark_synced_deletes_event(self, db) -> None:
+    def test_mark_synced_drops_outbox_keeps_event(self, db) -> None:
         from infrastructure.ai_db import mark_synced
 
         # Insert outbox row manually
@@ -197,6 +198,16 @@ class TestPublicWrappers:
 
         deleted = mark_synced([UUID(oid)])
         assert deleted == 1
+
+        conn = sqlite3.connect(str(db))
+        outbox = conn.execute("SELECT 1 FROM sync_outbox WHERE id = ?", (oid,)).fetchone()
+        event = conn.execute(
+            "SELECT status, synced_at FROM recognition_events WHERE id = ?", (eid,)
+        ).fetchone()
+        conn.close()
+        assert outbox is None
+        assert event[0] == "synced"
+        assert event[1]
 
     def test_mark_failed_increments_retry(self, db) -> None:
         from infrastructure.ai_db import mark_failed

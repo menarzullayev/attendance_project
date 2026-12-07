@@ -22,7 +22,7 @@ class TestDrainFunction:
         q: queue.Queue = queue.Queue(maxsize=100)
         shutdown = asyncio.Event()
 
-        _drain(iter([frame, frame, frame]), 1, q, shutdown)
+        _drain(iter([frame, frame, frame]), 1, q, shutdown, 0.0)
         assert q.qsize() == 3
 
     def test_drain_stops_on_shutdown(self) -> None:
@@ -33,7 +33,7 @@ class TestDrainFunction:
         shutdown = asyncio.Event()
         shutdown.set()
 
-        result = _drain(iter([frame, frame]), 1, q, shutdown)
+        result = _drain(iter([frame, frame]), 1, q, shutdown, 0.0)
         assert result is True
 
     def test_drain_drops_on_full_queue(self) -> None:
@@ -43,8 +43,17 @@ class TestDrainFunction:
         q: queue.Queue = queue.Queue(maxsize=1)
         shutdown = asyncio.Event()
 
-        _drain(iter([frame, frame, frame]), 1, q, shutdown)
+        _drain(iter([frame, frame, frame]), 1, q, shutdown, 0.0)
         assert q.qsize() == 1  # only first fits, rest dropped
+
+    def test_drain_throttles_to_target_fps(self) -> None:
+        from workers.camera import _drain
+
+        frame = _fake_frame()
+        q: queue.Queue = queue.Queue(maxsize=100)
+
+        _drain(iter([frame, frame, frame]), 1, q, asyncio.Event(), 0.001)
+        assert q.qsize() == 1  # the next two arrive inside the 1000 s interval
 
 
 class TestOpenAndDrain:
@@ -58,7 +67,7 @@ class TestOpenAndDrain:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", return_value=mock_grabber):
-            done = _open_and_drain(1, "rtsp://fake", q, None)
+            done = _open_and_drain(1, "rtsp://fake", q, None, 0.0)
         # stream ended → not shutdown → should reconnect
         assert done is False
 
@@ -67,7 +76,7 @@ class TestOpenAndDrain:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", side_effect=RuntimeError("no cam")):
-            done = _open_and_drain(1, "rtsp://fake", q, None)
+            done = _open_and_drain(1, "rtsp://fake", q, None, 0.0)
         assert done is False  # error → reconnect
 
 
@@ -80,7 +89,7 @@ class TestRunCamera:
 
         q: queue.Queue = queue.Queue(maxsize=100)
         with patch("workers.camera.build_grabber", side_effect=RuntimeError("no cam")):
-            _run_camera(1, "rtsp://x", q, shutdown)
+            _run_camera(1, "rtsp://x", q, shutdown, 5.0)
 
 
 class TestCameraLoop:

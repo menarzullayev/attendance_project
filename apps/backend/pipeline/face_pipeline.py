@@ -230,7 +230,7 @@ class FacePipeline:
             # identify never costs an embedding.
             if min_px > 0 and min(d.width, d.height) < min_px:
                 self._rejected_size += 1
-                if sample_rate and random.random() < sample_rate:
+                if collect_rejected is not None and random.random() < sample_rate:  # noqa: S311
                     self._sample_rejected(frame, d, "too_small", None, 0.0, collect_rejected)
                 continue
 
@@ -245,7 +245,7 @@ class FacePipeline:
             face_frontality = frontality(lmk5)
             if min_frontality > 0.0 and face_frontality < min_frontality:
                 self._rejected_pose += 1
-                if sample_rate and random.random() < sample_rate:
+                if collect_rejected is not None and random.random() < sample_rate:  # noqa: S311
                     self._sample_rejected(
                         frame, d, "not_frontal", lmk5, face_frontality, collect_rejected
                     )
@@ -292,7 +292,7 @@ class FacePipeline:
                 continue
             try:
                 providers = get_providers()
-            except Exception:  # pragma: no cover
+            except Exception:  # noqa: S112  # pragma: no cover
                 continue  # pragma: no cover
             if providers:
                 return str(providers[0])

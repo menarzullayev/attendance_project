@@ -18,11 +18,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from config.settings import get_settings  # noqa: E402
-from pipeline.detector_registry import build_detector  # noqa: E402
-from pipeline.face_pipeline import frontality  # noqa: E402
-from pipeline.landmark_estimator import build_landmark_estimator  # noqa: E402
-from pipeline.model_paths import insightface_models_dir  # noqa: E402
+from config.settings import get_settings
+from pipeline.detector_registry import build_detector
+from pipeline.face_pipeline import frontality
+from pipeline.landmark_estimator import build_landmark_estimator
+from pipeline.model_paths import insightface_models_dir
 
 
 def percentiles(values: list[float], label: str, fmt: str = "{:.0f}") -> None:
@@ -32,7 +32,9 @@ def percentiles(values: list[float], label: str, fmt: str = "{:.0f}") -> None:
     arr = np.array(values)
     pcts = [1, 5, 10, 25, 50, 75, 90, 99]
     cells = "  ".join(f"p{p}={fmt.format(np.percentile(arr, p))}" for p in pcts)
-    print(f"  {label}  n={len(arr)}  min={fmt.format(arr.min())}  {cells}  max={fmt.format(arr.max())}")
+    print(
+        f"  {label}  n={len(arr)}  min={fmt.format(arr.min())}  {cells}  max={fmt.format(arr.max())}"
+    )
 
 
 def main() -> int:
@@ -69,7 +71,10 @@ def main() -> int:
         d = max(dets, key=lambda x: min(x.width, x.height))
         sizes.append(float(min(d.width, d.height)))
         scores.append(float(d.score))
-        lmk = d.landmarks if d.landmarks is not None else lmk_est.estimate(img, d.bbox)
+        lmk = d.landmarks
+        if lmk is None:
+            assert lmk_est is not None, "detector has no landmarks and no estimator was built"
+            lmk = lmk_est.estimate(img, d.bbox)
         fronts.append(frontality(np.asarray(lmk, dtype=np.float32)))
 
     print(f"\nframe resolutions seen: {sorted(frame_shapes)}")

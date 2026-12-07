@@ -18,6 +18,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+from itertools import pairwise
 from pathlib import Path
 
 LIVE_HOME = Path("/home/attendance/attendance-university-2026-06-12")
@@ -58,8 +59,8 @@ os.environ.setdefault("AI_PROVIDERS", "CUDAExecutionProvider")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import numpy as np  # noqa: E402
 import cv2  # noqa: E402
+import numpy as np  # noqa: E402
 
 FAILURES: list[str] = []
 PASSED = 0
@@ -86,6 +87,7 @@ def run_once(image: np.ndarray, min_px: int, frontality: float, label: str) -> l
     get_settings.cache_clear()
     settings = get_settings()
 
+    from infrastructure.ai_db import search_face
     from workers import ai_worker
 
     ai_worker._trackers.clear()
@@ -100,7 +102,8 @@ def run_once(image: np.ndarray, min_px: int, frontality: float, label: str) -> l
     dets = ai_worker._get_pipeline().analyze(image)
     print(f"   faces passing the gates: {len(dets)}")
     for d in dets:
-        hits = ai_worker.search_face(d.embedding.tobytes(), threshold=0.0, top_k=3)
+        assert d.embedding is not None  # analyze() always populates it
+        hits = search_face(d.embedding.tobytes(), threshold=0.0, top_k=3)
         top = [(h["user_id"], round(h["similarity"], 4)) for h in hits]
         print(
             f"   face {d.bbox.w}x{d.bbox.h}px front={d.frontality:.3f}"
@@ -188,7 +191,9 @@ def main() -> int:
         cands = [dict(r) for r in conn.execute("SELECT * FROM event_candidates ORDER BY rank")]
         ev = conn.execute("SELECT user_id, full_name FROM recognition_events").fetchone()
         conn.close()
-        print(f"   candidates: {[(c['rank'], c['user_id'], round(c['similarity'], 4)) for c in cands]}")
+        print(
+            f"   candidates: {[(c['rank'], c['user_id'], round(c['similarity'], 4)) for c in cands]}"
+        )
         check("candidate shortlist stored", len(cands) >= 1, f"{len(cands)} rows")
         check(
             "rank 1 is the recorded identity",
@@ -196,7 +201,7 @@ def main() -> int:
         )
         check(
             "candidates are ordered by descending similarity",
-            all(a["similarity"] >= b["similarity"] for a, b in zip(cands, cands[1:], strict=False)),
+            all(a["similarity"] >= b["similarity"] for a, b in pairwise(cands)),
         )
         if m["margin"] is not None and len(cands) > 1:
             expected = round(cands[0]["similarity"] - cands[1]["similarity"], 4)

@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from config.settings import get_settings  # noqa: E402
+from config.settings import get_settings
 
 # A gated face has to look like *someone* before it counts as a missed person;
 # below this it is more likely a bystander, a poster or a bad crop.
@@ -43,14 +43,19 @@ def main() -> int:
     print(f"RECALL HISOBOTI — {day}")
     print("=" * 70)
 
-    total = c.execute("SELECT COUNT(*) n FROM rejected_faces WHERE seen_at LIKE ?", (like,)).fetchone()["n"]
+    total = c.execute(
+        "SELECT COUNT(*) n FROM rejected_faces WHERE seen_at LIKE ?", (like,)
+    ).fetchone()["n"]
     if not total:
         print(f"{day} uchun namuna yo'q")
         return 1
 
-    rate = c.execute(
-        "SELECT AVG(sample_rate) r FROM rejected_faces WHERE seen_at LIKE ?", (like,)
-    ).fetchone()["r"] or 1.0
+    rate = (
+        c.execute(
+            "SELECT AVG(sample_rate) r FROM rejected_faces WHERE seen_at LIKE ?", (like,)
+        ).fetchone()["r"]
+        or 1.0
+    )
 
     print(f"\nnamunadagi rad etilgan yuzlar : {total}")
     print(f"namuna ulushi                 : {rate:.1%}")
@@ -59,17 +64,21 @@ def main() -> int:
     print("\nsabab bo'yicha:")
     for r in c.execute(
         "SELECT reason, COUNT(*) n, AVG(face_px) px, AVG(frontality) f, AVG(similarity) s"
-        " FROM rejected_faces WHERE seen_at LIKE ? GROUP BY reason ORDER BY n DESC", (like,)
+        " FROM rejected_faces WHERE seen_at LIKE ? GROUP BY reason ORDER BY n DESC",
+        (like,),
     ):
-        print(f"  {r['reason']:<12s} {r['n']:>6d}   o'rt: px={r['px']:.0f}"
-              f" front={r['f']:.2f} sim={r['s']:.3f}")
+        print(
+            f"  {r['reason']:<12s} {r['n']:>6d}   o'rt: px={r['px']:.0f}"
+            f" front={r['f']:.2f} sim={r['s']:.3f}"
+        )
 
     # People a gated face pointed at, split by whether they were recorded that day.
     rows = c.execute(
         "SELECT matched_user_id uid, matched_name nm, COUNT(*) n, MAX(similarity) best"
         " FROM rejected_faces"
         " WHERE seen_at LIKE ? AND matched_user_id IS NOT NULL AND similarity >= ?"
-        " GROUP BY uid, nm ORDER BY n DESC", (like, MATCH_FLOOR)
+        " GROUP BY uid, nm ORDER BY n DESC",
+        (like, MATCH_FLOOR),
     ).fetchall()
 
     recorded = {
@@ -91,16 +100,20 @@ def main() -> int:
 
     denom = len(recorded) + len(missed)
     if denom:
-        print(f"\n  TAXMINIY RECALL: {100.0*len(recorded)/denom:.1f}%"
-              f"   ({len(recorded)} / {denom})")
+        print(
+            f"\n  TAXMINIY RECALL: {100.0 * len(recorded) / denom:.1f}%"
+            f"   ({len(recorded)} / {denom})"
+        )
         print("  (namuna asosida — haqiqiy raqam biroz pastroq, chunki namunaga")
         print("   tushmagan odamlar hisobga olinmagan)")
 
     if missed:
         print("\n  yo'qotilgan odamlar (eng ko'p uchraganlari):")
         for r in missed[:15]:
-            print(f"    {(r['nm'] or str(r['uid']))[:34]:<34} {r['n']:>3d} marta,"
-                  f" eng yaxshi sim={r['best']:.3f}")
+            print(
+                f"    {(r['nm'] or str(r['uid']))[:34]:<34} {r['n']:>3d} marta,"
+                f" eng yaxshi sim={r['best']:.3f}"
+            )
 
     print("\n" + "-" * 70)
     print("QAYSI CHEGARA QANCHA ODAMNI QAYTARADI")

@@ -17,9 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from config.settings import get_settings  # noqa: E402
-from infrastructure.yii2 import Yii2HttpClient  # noqa: E402
-from workers.enrollment_worker import (  # noqa: E402
+from config.settings import get_settings
+from infrastructure.yii2 import Yii2HttpClient
+from workers.enrollment_worker import (
     _decode_photo,
     cache_reference_photo,
     reference_photo_dir,

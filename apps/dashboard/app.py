@@ -16,14 +16,14 @@ and the snapshot directory, so it cannot disturb recognition. Binds to
 from __future__ import annotations
 
 import os
+import secrets
 import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from itertools import pairwise
 from pathlib import Path
-from typing import Any
-
-import secrets
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -53,7 +53,9 @@ DASH_PASS = os.environ.get("DASH_PASS", "")
 _basic = HTTPBasic(auto_error=False)
 
 
-def require_auth(credentials: HTTPBasicCredentials | None = Depends(_basic)) -> None:
+def require_auth(
+    credentials: Annotated[HTTPBasicCredentials | None, Depends(_basic)],
+) -> None:
     if not DASH_PASS:
         return
     ok = credentials is not None and (
@@ -94,7 +96,7 @@ def _resolve_snapshot(url: str | None) -> Path | None:
     if not url:
         return None
     prefix = "/storage/snapshots/"
-    rel = url[len(prefix):] if url.startswith(prefix) else url
+    rel = url[len(prefix) :] if url.startswith(prefix) else url
     candidate = (SNAPSHOT_ROOT / rel).resolve()
     # Never serve outside the snapshot tree, whatever the DB contains.
     if not candidate.is_relative_to(SNAPSHOT_ROOT) or not candidate.is_file():
@@ -303,7 +305,7 @@ def stats(day_from: str | None = None, day_to: str | None = None):
     for name, (_col, edges) in BUCKETS.items():
         key = name
         out = []
-        for lo, hi in zip(edges, edges[1:], strict=False):
+        for lo, hi in pairwise(edges):
             subset = [r for r in rows if r[key] is not None and lo <= r[key] < hi]
             out.append({"from": lo, "to": hi, **tally(subset)})
         missing = [r for r in rows if r[key] is None]
@@ -363,23 +365,27 @@ def recall(day: str | None = None):
             return {
                 "enabled": False,
                 "reason": "namuna yo'q — in.env da AI_LOG_REJECTIONS=true qiling va "
-                          "attendance@in ni qayta ishga tushiring",
+                "attendance@in ni qayta ishga tushiring",
             }
 
         like = day + "%"
         total = conn.execute(
             "SELECT COUNT(*) n FROM rejected_faces WHERE seen_at LIKE ?", (like,)
         ).fetchone()["n"]
-        rate = conn.execute(
-            "SELECT AVG(sample_rate) r FROM rejected_faces WHERE seen_at LIKE ?", (like,)
-        ).fetchone()["r"] or 1.0
+        rate = (
+            conn.execute(
+                "SELECT AVG(sample_rate) r FROM rejected_faces WHERE seen_at LIKE ?", (like,)
+            ).fetchone()["r"]
+            or 1.0
+        )
 
         reasons = [
             dict(r)
             for r in conn.execute(
                 "SELECT reason, COUNT(*) n, AVG(face_px) avg_px, AVG(frontality) avg_front,"
                 " AVG(similarity) avg_sim FROM rejected_faces WHERE seen_at LIKE ?"
-                " GROUP BY reason ORDER BY n DESC", (like,)
+                " GROUP BY reason ORDER BY n DESC",
+                (like,),
             )
         ]
 

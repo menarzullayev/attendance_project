@@ -201,9 +201,24 @@ def _make_strack(**kwargs):
     t.best_sim = 0.0
     t.best_frame = None
     t.best_bbox = None
+    t.recognized_frames = 0
+    t.sim_sum = 0.0
+    t.sim_min = None
+    t.sim_max = None
     for k, v in kwargs.items():
         setattr(t, k, v)
     return t
+
+
+def _fake_det():
+    from pipeline.face_pipeline import BBox, FaceDetection
+
+    return FaceDetection(
+        bbox=BBox(10, 20, 90, 120),
+        landmarks=None,
+        detection_score=0.7,
+        embedding=np.zeros(512, dtype=np.float32),
+    )
 
 
 class TestUpdateRecognition:
@@ -219,7 +234,6 @@ class TestUpdateRecognition:
             role="staff",
         )
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -233,7 +247,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.confidence == pytest.approx(0.95)
 
     def test_local_only_false_when_has_sammu_mapping(self) -> None:
@@ -241,7 +255,6 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -255,7 +268,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.local_only is False
 
     def test_local_only_true_when_no_sammu_mapping(self) -> None:
@@ -263,7 +276,6 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch(
             "workers.ai_worker.search_face",
             return_value=[
@@ -277,7 +289,7 @@ class TestUpdateRecognition:
                 }
             ],
         ):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.local_only is True
 
     def test_best_frame_updated_on_higher_sim(self) -> None:
@@ -297,15 +309,14 @@ class TestUpdateRecognition:
             "similarity": 0.7,
         }
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, frame1, camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), frame1, camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.7)
         first_best = track.best_frame.copy()
 
         match["similarity"] = 0.9
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, frame2, camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), frame2, camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.9)
         assert not np.array_equal(track.best_frame, first_best)  # replaced with frame2
 
@@ -322,9 +333,8 @@ class TestUpdateRecognition:
             "similarity": 0.6,
         }
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[match]):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.8)  # unchanged
 
     def test_no_op_when_no_matches(self) -> None:
@@ -332,9 +342,8 @@ class TestUpdateRecognition:
 
         track = _make_strack()
 
-        fake_embed = np.zeros(512, dtype=np.float32).tobytes()
         with patch("workers.ai_worker.search_face", return_value=[]):
-            _update_recognition(track, fake_embed, _fake_frame(), camera_id=1, threshold=0.5)
+            _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert not track.recognized
 
 

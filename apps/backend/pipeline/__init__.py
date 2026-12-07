@@ -11,8 +11,8 @@ __all__ = [
     "BBox",
     "FaceDetection",
     "FacePipeline",
-    "RejectedFace",
     "IFrameGrabber",
     "RTSPGrabber",
+    "RejectedFace",
     "build_grabber",
 ]

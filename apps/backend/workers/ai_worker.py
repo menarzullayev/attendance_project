@@ -292,6 +292,8 @@ def _update_recognition(
     # search_face filter first hid the runner-up whenever it fell below the
     # threshold — which is precisely the near-tie case the margin check exists
     # to catch, and the one a reviewer most needs to see.
+    if det.embedding is None:
+        return
     matches = search_face(det.embedding.tobytes(), threshold=0.0, top_k=3)
     if not matches:
         return
@@ -663,7 +665,6 @@ async def _push_to_sammu_now(event: dict[str, Any]) -> None:
 
     from infrastructure.yii2.visit_sync import (
         build_visit_form,
-        push_photo_async,
         push_visit_async,
         visit_api_params,
     )
