@@ -15,18 +15,23 @@ and the snapshot directory, so it cannot disturb recognition. Binds to
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import hmac
 import json
 import os
 import secrets
 import sqlite3
+import time
 import uuid
+from collections import deque
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
@@ -51,24 +56,60 @@ VERDICTS = ("correct", "wrong_person", "not_a_face", "unsure")
 DASH_USER = os.environ.get("DASH_USER", "review")
 DASH_PASS = os.environ.get("DASH_PASS", "")
 
+# Browser sign-in is a form and a signed session cookie: no Basic-auth popup.
+# Basic credentials are still accepted (scripts, curl), but a 401 never carries
+# WWW-Authenticate, so the browser never shows its own dialog.
+SESSION_COOKIE = "review_session"
+SESSION_TTL_S = int(os.environ.get("DASH_SESSION_HOURS", "12")) * 3600
+# A restart without DASH_SESSION_SECRET signs everybody out, which is acceptable.
+_SECRET = (os.environ.get("DASH_SESSION_SECRET") or secrets.token_hex(32)).encode()
+# Every VPN client reaches us as the same NAT address, so the limit is global.
+LOGIN_MAX_FAILS = 10
+LOGIN_WINDOW_S = 600
+_login_fails: deque[float] = deque()
+PUBLIC_PATHS = {"/", "/api/login", "/api/logout"}
+
 _basic = HTTPBasic(auto_error=False)
 
 
+def _sign(user: str, exp: int) -> str:
+    mac = hmac.new(_SECRET, f"{user}|{exp}".encode(), hashlib.sha256).hexdigest()
+    return f"{user}|{exp}|{mac}"
+
+
+def session_user(request: Request) -> str | None:
+    raw = request.cookies.get(SESSION_COOKIE, "")
+    try:
+        user, exp_s, _mac = raw.rsplit("|", 2)
+        exp = int(exp_s)
+    except ValueError:
+        return None
+    if exp < time.time() or not hmac.compare_digest(_sign(user, exp), raw):
+        return None
+    return user
+
+
+def _credentials_ok(username: str, password: str) -> bool:
+    # both compared every time: no early exit that would leak which one was wrong
+    user_ok = secrets.compare_digest(username.encode(), DASH_USER.encode())
+    pass_ok = secrets.compare_digest(password.encode(), DASH_PASS.encode())
+    return user_ok and pass_ok
+
+
+def authenticated(request: Request, credentials: HTTPBasicCredentials | None) -> bool:
+    if not DASH_PASS or session_user(request) is not None:
+        return True
+    return credentials is not None and _credentials_ok(credentials.username, credentials.password)
+
+
 def require_auth(
+    request: Request,
     credentials: Annotated[HTTPBasicCredentials | None, Depends(_basic)],
 ) -> None:
-    if not DASH_PASS:
-        return
-    ok = credentials is not None and (
-        secrets.compare_digest(credentials.username, DASH_USER)
-        and secrets.compare_digest(credentials.password, DASH_PASS)
-    )
-    if not ok:
-        raise HTTPException(
-            status_code=401,
-            detail="unauthorized",
-            headers={"WWW-Authenticate": 'Basic realm="attendance review"'},
-        )
+    if request.url.path in PUBLIC_PATHS:
+        return  # the page itself decides between the app and the sign-in form
+    if not authenticated(request, credentials):
+        raise HTTPException(status_code=401, detail="login kerak")
 
 
 app = FastAPI(
@@ -668,11 +709,56 @@ def face_crop(face_id: int):
 
 
 @app.get("/", response_class=HTMLResponse)
-def index():
-    page = STATIC_DIR / "index.html"
+def index(request: Request, credentials: Annotated[HTTPBasicCredentials | None, Depends(_basic)]):
+    page = STATIC_DIR / ("index.html" if authenticated(request, credentials) else "login.html")
     if not page.is_file():
-        return JSONResponse({"error": "index.html missing"}, status_code=500)
-    return HTMLResponse(page.read_text(encoding="utf-8"))
+        return JSONResponse({"error": f"{page.name} missing"}, status_code=500)
+    return HTMLResponse(page.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+class LoginIn(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+@app.post("/api/login")
+async def login(payload: LoginIn, request: Request):
+    now = time.time()
+    while _login_fails and now - _login_fails[0] > LOGIN_WINDOW_S:
+        _login_fails.popleft()
+    if len(_login_fails) >= LOGIN_MAX_FAILS:
+        wait = int(LOGIN_WINDOW_S - (now - _login_fails[0])) + 1
+        raise HTTPException(
+            429, f"Juda ko'p urinish. {wait // 60 + 1} daqiqadan keyin qayta urining."
+        )
+    if not DASH_PASS or not _credentials_ok(payload.username, payload.password):
+        _login_fails.append(now)
+        await asyncio.sleep(1.0)  # slows guessing; the event loop keeps serving others
+        raise HTTPException(401, "Login yoki parol noto'g'ri")
+    exp = int(now) + SESSION_TTL_S
+    resp = JSONResponse({"ok": True, "user": payload.username})
+    resp.set_cookie(
+        SESSION_COOKIE,
+        _sign(payload.username, exp),
+        max_age=SESSION_TTL_S,
+        httponly=True,
+        samesite="strict",
+        secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",
+        path="/",
+    )
+    return resp
+
+
+@app.post("/api/logout")
+def logout():
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(SESSION_COOKIE, path="/")
+    return resp
+
+
+@app.get("/api/me")
+def me(request: Request):
+    return {"user": session_user(request) or DASH_USER}
 
 
 @app.get("/healthz")
