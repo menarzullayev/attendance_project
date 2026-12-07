@@ -31,6 +31,11 @@ from infrastructure.ai_db import count_outbox_pending
 
 _TASHKENT = timezone(timedelta(hours=5))  # no DST in Uzbekistan
 _TELEGRAM_API = "https://api.telegram.org"
+# A message that could not be delivered (no network, Telegram 5xx/429) is retried on every
+# check for this long; outages are exactly when alerts fire (2026-12-08 02:29: camera and
+# recovery alerts were both lost while the server's network was down).
+PENDING_MAX_AGE_S = 24 * 3600
+PENDING_MAX = 50
 
 
 def admin_ids(raw: str) -> list[int]:
@@ -44,7 +49,7 @@ class AlertState:
         self.path = path
         self.cooldown_s = cooldown_s
         try:
-            self.data: dict[str, dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+            self.data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             self.data = {}
 
@@ -74,6 +79,14 @@ class AlertState:
         self._save()
         return result
 
+    def pending(self) -> list[dict[str, Any]]:
+        return list(self.data.get("_pending", []))
+
+    def set_pending(self, items: list[dict[str, Any]]) -> None:
+        if items or self.data.get("_pending"):
+            self.data["_pending"] = items[-PENDING_MAX:]
+            self._save()
+
     def started(self, now: float) -> int | None:
         """Count a worker start; return the number of starts to announce, or None inside the cooldown."""
         st = self.data.setdefault("worker_start", {"last_sent": 0.0, "count": 0})
@@ -93,35 +106,42 @@ class TelegramSender:
         self.chat_ids = chat_ids
         self._client = client
 
-    async def send(self, text: str) -> int:
-        """Send to every admin; returns how many accepted. Never raises."""
-        ok = 0
+    async def send(self, text: str, chat_ids: list[int] | None = None) -> list[int]:
+        """Send to the admins (all by default). Never raises.
+
+        Returns the chat ids worth retrying: network errors, Telegram 5xx and 429.
+        A 400/403 (the admin never pressed /start, or blocked the bot) is final.
+        """
+        retry: list[int] = []
         client = self._client or httpx.AsyncClient(timeout=10.0)
         try:
-            for chat_id in self.chat_ids:
+            for chat_id in self.chat_ids if chat_ids is None else chat_ids:
                 try:
                     r = await client.post(
                         self._url,
                         json={"chat_id": chat_id, "text": text, "disable_web_page_preview": True},
                     )
                     if r.status_code == 200:
-                        ok += 1
-                    else:  # 403: the admin has not pressed /start yet
-                        desc = r.json().get("description", "") if r.content else ""
-                        logger.bind(chat_id=chat_id, status=r.status_code).warning(
-                            f"telegram send refused: {desc}"
-                        )
-                except (
-                    httpx.HTTPError,
-                    ValueError,
-                ) as exc:  # never log the URL: it holds the token
+                        continue
+                    if r.status_code == 429 or r.status_code >= 500:
+                        retry.append(chat_id)
+                    # 403 / 400 "chat not found": the admin has not pressed /start yet
+                    try:
+                        desc = r.json().get("description", "")
+                    except ValueError:  # a proxy's HTML error page
+                        desc = r.text[:100]
+                    logger.bind(chat_id=chat_id, status=r.status_code).warning(
+                        f"telegram send refused: {desc}"
+                    )
+                except httpx.HTTPError as exc:  # never log the URL: it holds the token
+                    retry.append(chat_id)
                     logger.bind(chat_id=chat_id).warning(
                         f"telegram send failed: {type(exc).__name__}"
                     )
         finally:
             if self._client is None:
                 await client.aclose()
-        return ok
+        return retry
 
 
 def _cameras() -> list[int]:
@@ -201,10 +221,29 @@ async def alert_worker_loop(shutdown: asyncio.Event, sender: TelegramSender | No
     started_at = time.monotonic()
     logger.bind(admins=len(sender.chat_ids)).info("telegram alerts enabled")
 
+    async def notify(text: str) -> None:
+        retry = await sender.send(text)
+        if retry:
+            state.set_pending(
+                [*state.pending(), {"text": text, "chats": retry, "created": time.time()}]
+            )
+
+    async def flush_pending() -> None:
+        items, keep = state.pending(), []
+        for item in items:
+            if time.time() - item["created"] > PENDING_MAX_AGE_S:
+                logger.warning("dropping an undelivered alert older than 24 h")
+                continue
+            left = await sender.send("⏱ Kechikkan xabar\n" + item["text"], item["chats"])
+            if left:
+                keep.append({**item, "chats": left})
+        if items:
+            state.set_pending(keep)
+
     starts = state.started(time.time())
     if starts is not None:
         extra = f" (oxirgi xabardan beri {starts} marta)" if starts > 1 else ""
-        await sender.send(_header() + f"Worker ishga tushdi{extra}.")
+        await notify(_header() + f"Worker ishga tushdi{extra}.")
 
     while not shutdown.is_set():
         try:
@@ -213,12 +252,13 @@ async def alert_worker_loop(shutdown: asyncio.Event, sender: TelegramSender | No
         except TimeoutError:
             pass
         try:
+            await flush_pending()
             now_m, now_t = time.monotonic(), time.time()
             for key, failing, fail_text, ok_text in collect_checks(started_at, now_m):
                 verdict = state.update(key, failing, now_t)
                 if verdict == "fail":
-                    await sender.send(_header() + "⚠️ " + fail_text)
+                    await notify(_header() + "⚠️ " + fail_text)
                 elif verdict == "ok":
-                    await sender.send(_header() + "✅ " + ok_text)
+                    await notify(_header() + "✅ " + ok_text)
         except Exception:
             logger.exception("alert check failed")
