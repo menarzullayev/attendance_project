@@ -28,8 +28,11 @@ git archive --format=tar.gz -o "$TB" "$TAG" apps/backend deploy/release || exit 
 echo "    $(du -h "$TB" | cut -f1) $TB"
 
 step 3 "upload to $HOST"
-REMOTE=/tmp/attendance-deploy-$TAG
-ssh -o BatchMode=yes "$HOST" "rm -rf $REMOTE && mkdir -p $REMOTE" && scp -q "$TB" "$HOST:$REMOTE/release.tgz" || exit 1
+# Unpredictable dir created atomically: a fixed /tmp name let another local user race in and swap
+# the script that root runs below (RPT-3 S6). 755 so the app user can read the tarball, not write.
+REMOTE=$(ssh -o BatchMode=yes "$HOST" 'd=$(mktemp -d /tmp/attendance-deploy.XXXXXXXXXX) && chmod 755 "$d" && echo "$d"') || exit 1
+case $REMOTE in /tmp/attendance-deploy.??????????) ;; *) echo "bad remote dir: $REMOTE"; exit 1 ;; esac
+scp -q "$TB" "$HOST:$REMOTE/release.tgz" || exit 1
 
 step 4 "activate on $HOST (build venv, checkpoint, switch, health check, auto-rollback)"
 ssh -o BatchMode=yes "$HOST" "cd $REMOTE && tar -xzf release.tgz deploy/release/activate.sh && chmod 644 release.tgz && sudo bash deploy/release/activate.sh '$TAG' $REMOTE/release.tgz $FIRST; rc=\$?; rm -rf $REMOTE; exit \$rc"
