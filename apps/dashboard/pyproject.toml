@@ -1,0 +1,27 @@
+[project]
+name = "attendance-dashboard"
+version = "1.0.0"
+description = "Sammu Attendance System — accuracy review dashboard (FastAPI, served by uvicorn)"
+requires-python = ">=3.12"
+dependencies = [
+    # Pins below record the versions actually running on faceid.sammu.uz (~/dashboard/.venv,
+    # read 2026-12-16). This dashboard previously had no pinned dependency file at all — its
+    # venv was built by hand and had drifted from every version pinned elsewhere in the repo.
+    # This PR only records reality; it changes no version.
+    "fastapi==0.140.11",
+    "uvicorn[standard]==0.51.0",
+    "pydantic==2.13.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "httpx==0.29.0",  # fastapi.testclient.TestClient dependency
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
