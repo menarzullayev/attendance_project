@@ -5,7 +5,7 @@
 set -u
 pip install -q --root-user-action=ignore uv >/dev/null 2>&1 || { echo "uv install failed"; exit 2; }
 useradd -m attendance
-A=/home/attendance; H=$A/attendance-university-2026-06-12
+A=/home/attendance; H=$A/data
 install -d -o attendance "$H/data" "$H/logs/attendance-in" "$A/releases" "$A/releases/v0/apps/backend" "$A/.local/bin"
 ln -s $A/releases/v0 $A/attendance-current; chown -h attendance $A/attendance-current  # the release already live
 ln -s "$(command -v uv)" $A/.local/bin/uv; ln -s "$(command -v python3)" $A/.local/bin/python3.12
@@ -17,7 +17,7 @@ touch "$H/logs/attendance-in/app.log"; chown attendance "$H/logs/attendance-in/a
 cat > /usr/bin/systemctl <<'EOF'
 #!/bin/bash
 S=/tmp/fake-systemd; mkdir -p $S; [ "$1" = --user ] && shift
-A=/home/attendance; H=$A/attendance-university-2026-06-12; LOG=$H/logs/attendance-in/app.log
+A=/home/attendance; H=$A/data; LOG=$H/logs/attendance-in/app.log
 tree() { readlink -f $A/attendance-current; }
 case $1 in
   daemon-reload) ;;

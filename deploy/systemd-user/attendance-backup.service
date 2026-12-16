@@ -3,7 +3,7 @@ Description=Attendance DB backup (online sqlite backup, integrity-checked)
 
 [Service]
 Type=oneshot
-Environment=ATTENDANCE_HOME=%h/attendance-university-2026-06-12
+Environment=ATTENDANCE_HOME=%h/data
 ExecStart=/bin/bash %h/attendance-current/deploy/release/backup-db.sh
 Nice=19
 IOSchedulingClass=idle

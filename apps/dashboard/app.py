@@ -40,7 +40,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
-HOME = Path(os.environ.get("ATTENDANCE_HOME", "/home/attendance/attendance-university-2026-06-12"))
+HOME = Path(os.environ.get("ATTENDANCE_HOME", "/home/attendance/data"))
 DB_PATH = Path(os.environ.get("ATTENDANCE_DB", HOME / "data" / "attendance-in.db"))
 SNAPSHOT_ROOT = Path(os.environ.get("SNAPSHOT_ROOT", HOME / "data" / "snapshots")).resolve()
 REFERENCE_ROOT = Path(os.environ.get("REFERENCE_ROOT", HOME / "data" / "reference")).resolve()

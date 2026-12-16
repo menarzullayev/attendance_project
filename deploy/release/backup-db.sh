@@ -4,7 +4,7 @@
 # Output: $BACKUP_DIR/attendance-in-YYYYMMDD-HHMMSS.db.gz (default ~/backups/db), integrity-checked, 14 newest kept.
 # Off-host copy is NOT done here (separate owner decision, RPT-2 E06).
 set -eu -o pipefail
-AH=${ATTENDANCE_HOME:-$HOME/attendance-university-2026-06-12}
+AH=${ATTENDANCE_HOME:-$HOME/data}
 ENVF=${1:-$AH/in.env}
 BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/db}
 KEEP=${KEEP:-14}
