@@ -191,7 +191,7 @@ jobs:
           load: true
           push: false
           tags: sammu-attendance:ci
-          build-args: ONNX_PKG=onnxruntime==1.20.1
+          build-args: ONNX_PKG=onnxruntime==1.22.0  # same version as onnxruntime-gpu in apps/backend/uv.lock
           cache-from: type=gha,scope=cpu
           cache-to: type=gha,scope=cpu,mode=max
       - name: Smoke test
@@ -259,7 +259,7 @@ jobs:
           load: true
           push: false
           tags: sammu-attendance:gpu-ci
-          build-args: ONNX_PKG=onnxruntime-gpu==1.20.1
+          build-args: ONNX_PKG=onnxruntime-gpu==1.22.0  # apps/backend/uv.lock
           cache-from: type=gha,scope=gpu
           cache-to: type=gha,scope=gpu,mode=max
       - name: Push GPU image to GHCR
@@ -282,6 +282,16 @@ jobs:
       - name: activate.sh scenarios (fake systemd, real uv + SQLite)
         run: docker run --rm -v "$PWD/deploy/release:/t:ro" python:3.12 bash /t/test_activate.sh
 
+  lock-check:
+    name: Backend lock matches its pins
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install --user uv==0.11.21
+      # Standalone copy: inside the repo uv resolves against the root workspace lock and misses a stale
+      # apps/backend/uv.lock, which is the one the release tarball ships (v1.3.0 deploy, 2026-12-17).
+      - run: cp -r apps/backend /tmp/backend && cd /tmp/backend && ~/.local/bin/uv lock --check --python 3.12
+
   ci-passed:
     name: CI Status
     if: always()
@@ -293,6 +303,7 @@ jobs:
       - security-trivy
       - docker-build
       - deploy-script-test
+      - lock-check
     runs-on: ubuntu-24.04
     steps:
       # The required check: green only if every job above succeeded.

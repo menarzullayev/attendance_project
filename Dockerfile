@@ -9,23 +9,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # GPU build: docker build --build-arg ONNX_PKG="onnxruntime-gpu==1.22.0" .
 ARG ONNX_PKG="onnxruntime==1.22.0"
 
-# Headless worker: no fastapi/uvicorn — only runner-side deps.
-# matplotlib is included because insightface/skimage import it at module load
-# (the actual rendering path is never called at runtime).
-RUN pip install --no-cache-dir --user \
-        pydantic==2.10.3 \
-        pydantic-settings==2.7.0 \
-        sqlalchemy==2.0.36 \
-        alembic==1.14.0 \
-        aiosqlite==0.20.0 \
-        loguru==0.7.3 \
-        "httpx[http2]==0.28.1" \
-        numpy==2.4.6 \
-        opencv-python-headless==4.10.0.84 \
-        insightface==0.7.3 \
-        python-multipart==0.0.30 \
-        matplotlib==3.10.9 \
-        "${ONNX_PKG}"
+# Every version comes from apps/backend/uv.lock, the lock production is built from: hand-written pins
+# here drifted from it until onnxruntime-gpu 1.20.1 left PyPI and the GPU image stopped building.
+# Only the onnxruntime flavour is chosen here; the CUDA wheels are left out because the GPU runtime
+# stage installs CUDA from NVIDIA's apt repository.
+COPY apps/backend/pyproject.toml apps/backend/uv.lock /tmp/lock/
+RUN pip install --no-cache-dir uv==0.11.21 \
+    && cd /tmp/lock \
+    && uv export --frozen --no-dev --no-hashes --no-emit-project \
+         --no-emit-package onnxruntime-gpu \
+         --no-emit-package nvidia-cublas-cu12 --no-emit-package nvidia-cuda-nvrtc-cu12 \
+         --no-emit-package nvidia-cuda-runtime-cu12 --no-emit-package nvidia-cudnn-cu12 \
+         --no-emit-package nvidia-cufft-cu12 --no-emit-package nvidia-curand-cu12 \
+         --no-emit-package nvidia-cusparse-cu12 --no-emit-package nvidia-nvjitlink-cu12 \
+         -o /tmp/requirements.txt \
+    && pip install --no-cache-dir --user -r /tmp/requirements.txt "${ONNX_PKG}"
 
 # ─── Stage 2: runtime ───────────────────────────────────────────────────────────
 # bookworm (Debian 12) is pinned explicitly:

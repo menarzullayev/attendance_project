@@ -14,6 +14,8 @@ Environment=PYTHONPATH=/home/attendance/attendance-current/apps/backend
 EnvironmentFile=/home/attendance/.config/attendance/telegram.env
 # Read-only: the nightly accuracy job's output for the report's accuracy part.
 Environment=REVIEW_DATA_DIR=/home/attendance/review-data
+# Link buttons in reports point at the public review dashboard (RPT-6 14.5, 0007.G1)
+Environment=TELEGRAM_REVIEW_URL=https://review.bugvector.uz
 ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m workers.telegram_bot
 Restart=always
 RestartSec=10
