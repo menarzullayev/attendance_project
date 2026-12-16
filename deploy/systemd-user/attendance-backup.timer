@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily attendance DB backup
+
+[Timer]
+# 05:30 local: before the workday traffic (events peak 07:00-17:00 local)
+OnCalendar=*-*-* 05:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
