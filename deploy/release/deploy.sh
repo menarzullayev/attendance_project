@@ -1,14 +1,14 @@
 #!/bin/bash
 # Deploy a release tag to the faceid server (decision 0001.A11 / 0002.B5). Run from a clone of this repo:
-#   bash deploy/release/deploy.sh <tag> [--first] [--host <ssh-host>]
+#   bash deploy/release/deploy.sh <tag> [--host <ssh-host>]
 # Gate: the tag's commit must have a green "CI Status" check on GitHub. The server side
 # (activate.sh) builds the venv from apps/backend/uv.lock (uv sync --locked), checkpoints the DB, switches the
 # symlink, health-checks and rolls back automatically on failure.
 set -u -o pipefail
-TAG=${1:?usage: deploy.sh <tag> [--first] [--host <ssh-host>]}; shift
-FIRST=""; HOST=ai
+TAG=${1:?usage: deploy.sh <tag> [--host <ssh-host>]}; shift
+HOST=ai
 while [ $# -gt 0 ]; do
-    case $1 in --first) FIRST=--first ;; --host) HOST=$2; shift ;; *) echo "unknown arg $1"; exit 2 ;; esac
+    case $1 in --host) HOST=$2; shift ;; *) echo "unknown arg $1"; exit 2 ;; esac
     shift
 done
 REPO=menarzullayev/attendance_project
@@ -35,7 +35,7 @@ case $REMOTE in /tmp/attendance-deploy.??????????) ;; *) echo "bad remote dir: $
 scp -q "$TB" "$HOST:$REMOTE/release.tgz" || exit 1
 
 step 4 "activate on $HOST (build venv, checkpoint, switch, health check, auto-rollback)"
-ssh -o BatchMode=yes "$HOST" "cd $REMOTE && tar -xzf release.tgz deploy/release/activate.sh && chmod 644 release.tgz && sudo bash deploy/release/activate.sh '$TAG' $REMOTE/release.tgz $FIRST; rc=\$?; rm -rf $REMOTE; exit \$rc"
+ssh -o BatchMode=yes "$HOST" "cd $REMOTE && tar -xzf release.tgz deploy/release/activate.sh && chmod 644 release.tgz && sudo bash deploy/release/activate.sh '$TAG' $REMOTE/release.tgz; rc=\$?; rm -rf $REMOTE; exit \$rc"
 rc=$?
 rm -rf "$(dirname "$TB")"
 echo "deploy.sh finished rc=$rc (elapsed $(( $(date +%s)-T0 ))s)"
