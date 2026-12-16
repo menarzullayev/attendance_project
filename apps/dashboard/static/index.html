@@ -13,22 +13,36 @@
     :root{ --bg:#f6f7f9; --panel:#fff; --line:#e3e6ec; --fg:#111827; --dim:#6b7280; }
   }
   *{box-sizing:border-box}
-  body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-  header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;flex-wrap:wrap}
+  /* App shell: the page itself never scrolls; long tabs scroll inside their own area. */
+  html,body{height:100%}
+  body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);
+    display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+  header select,header input,header button{padding:4px 8px}
   h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
   select,button,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
   button{cursor:pointer}
   button:hover{border-color:var(--dim)}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .tabs{display:flex;gap:6px;margin-left:auto}
+  .tabs{display:flex;gap:4px;margin-left:auto}
   .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
-  .wrap{padding:16px;max-width:1500px;margin:0 auto}
-  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
-  @media (max-width:1000px){ .grid{grid-template-columns:1fr} }
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-  .stage{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:340px}
-  .stage img{max-width:100%;max-height:68vh;display:block}
+  .wrap{flex:1;min-height:0;width:100%;padding:12px}
+  .wrap > div{height:100%;overflow:auto}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px}
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr} #tab-review{overflow:auto !important} #tab-review .grid{height:auto} #tab-review .stage{height:50vh;flex:none} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stage{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;height:62vh;min-height:240px}
+  /* the image fills the stage (letterboxed); drawOverlay maps boxes onto the same rectangle */
+  .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .stage canvas{position:absolute;left:0;top:0;pointer-events:none}
+  #tab-review{overflow:hidden}
+  #tab-review .grid{height:100%}
+  #tab-review .grid > .card{display:flex;flex-direction:column;min-height:0}
+  #tab-review .stage{flex:1;height:auto;min-height:0}
+  #tab-review .grid > div:last-child{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+  .metrics-box{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);flex:none}
+  #tab-review .meta{grid-template-columns:repeat(4,auto minmax(0,1fr));font-size:12px;gap:1px 10px}
+  @media (max-height:800px){ .ref img{width:80px} .verdicts button{padding:6px 8px} .cand img{width:30px;height:30px} .cand{padding:3px 6px} }
   .meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
   .meta dt{color:var(--dim)}
   .meta dd{margin:0;font-variant-numeric:tabular-nums}
@@ -38,8 +52,8 @@
   .pill.bad{background:rgba(239,68,68,.15);border-color:var(--bad);color:var(--bad)}
   .pill.warn{background:rgba(245,158,11,.15);border-color:var(--warn);color:var(--warn)}
   .pill.info{background:rgba(59,130,246,.15);border-color:var(--info);color:var(--info)}
-  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-  .verdicts button{padding:12px 8px;font-weight:600}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .verdicts button{padding:9px 8px;font-weight:600}
   .v-ok{border-color:var(--ok);color:var(--ok)}
   .v-bad{border-color:var(--bad);color:var(--bad)}
   .v-warn{border-color:var(--warn);color:var(--warn)}
@@ -51,9 +65,9 @@
   .picking .cand:hover{border-color:var(--accent)}
   .cand.self{opacity:.6}
   .cand .tag{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap}
-  .cand img{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#222}
-  .ref{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
-  .ref img{width:150px;border-radius:8px;background:#222}
+  .cand img{width:38px;height:38px;object-fit:cover;border-radius:6px;background:#222}
+  .ref{display:flex;gap:12px;align-items:flex-start;margin-top:8px}
+  .ref img{width:120px;border-radius:8px;background:#222}
   .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
   .bar span{display:block;height:100%;background:var(--ok)}
   table{border-collapse:collapse;width:100%;font-size:13px}
@@ -71,7 +85,7 @@
   .faces{display:flex;flex-wrap:wrap;gap:8px}
   .faces figure{margin:0;width:120px;font-size:11px}
   .faces img{width:120px;height:120px;object-fit:cover;border-radius:8px;background:#222;display:block}
-  .gwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:8px;background:#000}
+  .gwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:8px;background:#000}
   .gwrap img{display:block;image-rendering:pixelated;cursor:crosshair}
   .gpeople{display:flex;gap:12px;flex-wrap:wrap}
   .gpeople figure{margin:0;width:150px}
@@ -138,6 +152,10 @@
           <span class="kbd">3</span> yuz emas · <span class="kbd">4</span> aniq emas ·
           <span class="kbd">←</span><span class="kbd">→</span> harakat
         </p>
+        <div class="metrics-box">
+          <div class="muted" style="font-size:12px;margin-bottom:4px">Sifat ko'rsatkichlari</div>
+          <dl class="meta" id="metrics"></dl>
+        </div>
       </div>
 
       <div>
@@ -176,11 +194,6 @@
               Kimligini bilmayman — shunchaki noto'g'ri
             </button>
           </div>
-        </div>
-
-        <div class="card" style="margin-top:12px">
-          <div class="muted" style="font-size:12px;margin-bottom:6px">Sifat ko'rsatkichlari</div>
-          <dl class="meta" id="metrics"></dl>
         </div>
       </div>
     </div>
@@ -308,14 +321,17 @@ function drawOverlay(e) {
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!revealed || e.bbox_w == null || !img.naturalWidth) return;
-  const sx = img.clientWidth / img.naturalWidth, sy = img.clientHeight / img.naturalHeight;
+  // object-fit: contain — one scale for both axes, picture centred inside the element
+  const k = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
+  const ox = (img.clientWidth - img.naturalWidth * k) / 2, oy = (img.clientHeight - img.naturalHeight * k) / 2;
+  const x = ox + e.bbox_x * k, y = oy + e.bbox_y * k;
   ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
-  ctx.strokeRect(e.bbox_x * sx, e.bbox_y * sy, e.bbox_w * sx, e.bbox_h * sy);
+  ctx.strokeRect(x, y, e.bbox_w * k, e.bbox_h * k);
   const label = `${e.full_name || ''} ${(e.similarity ?? e.confidence ?? 0).toFixed(2)}`;
   ctx.font = '600 15px system-ui'; const w = ctx.measureText(label).width + 12;
-  const ly = Math.max(20, e.bbox_y * sy - 8);
-  ctx.fillStyle = '#22c55e'; ctx.fillRect(e.bbox_x * sx, ly - 18, w, 22);
-  ctx.fillStyle = '#04140a'; ctx.fillText(label, e.bbox_x * sx + 6, ly - 2);
+  const ly = Math.max(oy + 20, y - 8);
+  ctx.fillStyle = '#22c55e'; ctx.fillRect(x, ly - 18, w, 22);
+  ctx.fillStyle = '#04140a'; ctx.fillText(label, x + 6, ly - 2);
 }
 
 function render() {

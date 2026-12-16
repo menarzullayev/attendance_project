@@ -8,9 +8,10 @@ tuning from guesswork into arithmetic.
 
 Runs in its own virtualenv and touches the worker only through the SQLite file
 and the snapshot directory, so it cannot disturb recognition. Binds to
-127.0.0.1 — reach it over an SSH tunnel:
+127.0.0.1 — reach it over an SSH tunnel, through the server's entry in ~/.ssh/config
+(the faceid.sammu.uz name does not reach the SSH port):
 
-    ssh -p 22514 -L 8080:127.0.0.1:8080 attendance@faceid.sammu.uz
+    ssh -N -L 8080:127.0.0.1:8080 faceid-attendance
 """
 
 from __future__ import annotations
