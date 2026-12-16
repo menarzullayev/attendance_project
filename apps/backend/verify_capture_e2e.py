@@ -21,7 +21,7 @@ import tempfile
 from itertools import pairwise
 from pathlib import Path
 
-LIVE_HOME = Path("/home/attendance/attendance-university-2026-06-12")
+LIVE_HOME = Path("/home/attendance/data")
 LIVE_DB = LIVE_HOME / "data" / "attendance-in.db"
 
 TMP = Path(tempfile.mkdtemp(prefix="att-e2e-"))

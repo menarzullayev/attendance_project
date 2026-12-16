@@ -6,7 +6,7 @@ After=network.target
 Type=simple
 WorkingDirectory=/home/attendance/dashboard
 EnvironmentFile=/home/attendance/dashboard/dashboard.env
-Environment=ATTENDANCE_HOME=/home/attendance/attendance-university-2026-06-12
+Environment=ATTENDANCE_HOME=/home/attendance/data
 # Bound to loopback on purpose: this serves face images and staff names, so it
 # is reached over an SSH tunnel rather than exposed on the network.
 ExecStart=/home/attendance/dashboard/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8080

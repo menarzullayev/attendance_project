@@ -6,8 +6,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/home/attendance/attendance-current/apps/backend
-Environment=ATTENDANCE_HOME=/home/attendance/attendance-university-2026-06-12
-Environment=ATTENDANCE_ENV_FILE=/home/attendance/attendance-university-2026-06-12/%i.env
+Environment=ATTENDANCE_HOME=/home/attendance/data
+Environment=ATTENDANCE_ENV_FILE=/home/attendance/data/%i.env
 Environment=ATTENDANCE_INSTANCE=%i
 Environment=PYTHONPATH=/home/attendance/attendance-current/apps/backend
 # Token and admin ids, file kept 600 by the owner; the bot refuses to start without them.
