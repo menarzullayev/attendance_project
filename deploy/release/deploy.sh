@@ -24,7 +24,8 @@ echo "    $TAG = ${SHA:0:7}, CI Status success"
 
 step 2 "archive apps/backend + deploy/release"
 TB=$(mktemp -d)/attendance-$TAG.tgz
-git archive --format=tar.gz -o "$TB" "$TAG" apps/backend deploy/release || exit 1
+# autocrlf off: a Windows checkout would otherwise ship CRLF scripts that bash cannot parse
+git -c core.autocrlf=false archive --format=tar.gz -o "$TB" "$TAG" apps/backend deploy/release || exit 1
 echo "    $(du -h "$TB" | cut -f1) $TB"
 
 step 3 "upload to $HOST"
