@@ -1329,7 +1329,12 @@ $('#gheat').onclick = async ev => {
 $('#logout').onclick = async () => { await fetch('/api/logout', {method: 'POST'}); location.reload(); };
 j('/api/me').then(m => { if (!$('#reviewer').value) $('#reviewer').value = m.user; }).catch(() => {});
 
-loadDays();
+// deep links from the Telegram bot (RPT-6 14.5): #person=<id>, #tab=<name>
+loadDays().then(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('person')) openPerson(Number(h.get('person')));
+  else if (TABS.includes(h.get('tab'))) showTab(h.get('tab'));
+});
 </script>
 </body>
 </html>

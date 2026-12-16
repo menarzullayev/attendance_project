@@ -493,3 +493,19 @@ def test_cross_site_post_is_refused(secured) -> None:
         headers={"Origin": "http://testserver"},
     )
     assert ok.status_code == 200
+
+
+def test_photo_flags_include_enrolment_duplicates(client) -> None:
+    c, prod, _ = client
+    con = sqlite3.connect(prod)
+    con.execute(
+        "CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, saved_at REAL NOT NULL)"
+    )
+    con.execute(
+        "INSERT INTO app_state VALUES ('photo_dup:2', ?, 1797480000)",
+        (json.dumps({"others": [{"user_id": 1, "sim": 0.97}], "notified": True}),),
+    )
+    con.commit()
+    rows = c.get("/api/photo-flags").json()
+    assert [(r["user_id"], r["source"]) for r in rows] == [(2, "enrollment")]
+    assert "#1 (0.97)" in rows[0]["note"] and rows[0]["person"]["full_name"] == "Vali Aliyev"

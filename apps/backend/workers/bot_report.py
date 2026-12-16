@@ -7,6 +7,7 @@ import shutil
 import sqlite3
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import Any
 
 from config.settings import get_settings
 from infrastructure import ai_db
@@ -97,6 +98,45 @@ def accuracy_section() -> str:
     return "".join(out)
 
 
+DUP_PREFIX = "photo_dup:"
+
+
+def photo_problems() -> tuple[list[dict[str, Any]], int]:
+    """Duplicate photos flagged at enrolment (app_state) and people in identical-photo groups (nightly gallery)."""
+    dups = []
+    for key, raw in ai_db.list_app_state(DUP_PREFIX):
+        try:
+            rec = json.loads(raw)
+        except ValueError:
+            continue
+        dups.append({"user_id": int(key[len(DUP_PREFIX) :]), **rec})
+    gallery = 0
+    review_dir = get_settings().REVIEW_DATA_DIR
+    g = Path(review_dir) / "gallery-sim.json" if review_dir else None
+    if g is not None and g.is_file():
+        try:
+            groups = json.loads(g.read_text(encoding="utf-8")).get("groups", [])
+            gallery = sum(len(x["members"]) for x in groups if x.get("identical"))
+        except (ValueError, KeyError):
+            gallery = 0
+    return dups, gallery
+
+
+def dup_alert(rec: dict[str, Any]) -> str:
+    names = ai_db.user_names([rec["user_id"]])
+    who = esc(names.get(rec["user_id"], f"#{rec['user_id']}"))
+    others = "".join(
+        f"<li>{esc(o.get('name') or '#' + str(o['user_id']))} <code>#{o['user_id']}</code> — o'xshashlik {o['sim']:.2f}</li>"
+        for o in rec.get("others", [])
+    )
+    return (
+        f"<h3>📷 Takroriy rasm: {who} <code>#{rec['user_id']}</code></h3>"
+        "<p>Ro'yxatga olishdagi rasm boshqa odam(lar)ning rasmi bilan deyarli bir xil. Bunday odamlarni tizim"
+        " ajrata olmaydi va ikkalasi ham tanilmaydi. sammu.uz'da to'g'ri rasm yuklash kerak.</p>"
+        f"<ul>{others}</ul>"
+    )
+
+
 def daily_report(day: date, book: AlertBook, final: bool) -> str:
     start, end, start_epoch = day_window(day)
     s = ai_db.events_summary(start, end)
@@ -144,8 +184,58 @@ def daily_report(day: date, book: AlertBook, final: bool) -> str:
                 ]
             )
         )
+    dups, gallery = photo_problems()
+    out.append(
+        f"<h3>📷 Rasm muammolari: {len(dups) + gallery}</h3><p>Ro'yxatga olishda topilgan takroriy rasm: <b>{len(dups)}</b>"
+        f" · galereyadagi bir xil rasmli odamlar: <b>{gallery}</b></p>"
+    )
     out.append(accuracy_section())
     return "".join(out)
+
+
+def weekly_report(last_day: date, book: AlertBook) -> str:
+    """Seven Tashkent days ending with last_day: visits per day, incidents, vote changes, accuracy, photos."""
+    days = [last_day - timedelta(days=i) for i in range(6, -1, -1)]
+    rows, total_visits, overrides = [], 0, 0
+    for d in days:
+        start, end, _ = day_window(d)
+        s = ai_db.events_summary(start, end)
+        n_over = len(ai_db.vote_overrides(start, end))
+        total_visits += s["visits"]
+        overrides += n_over
+        rows.append(
+            f'<tr><td>{d.day:02d}.{d.month:02d}</td><td align="right">{s["visits"]}</td>'
+            f'<td align="right">{s["people"]}</td><td align="right">{n_over}</td></tr>'
+        )
+    first_start, _, start_epoch = day_window(days[0])
+    _, last_end, _ = day_window(last_day)
+    people = ai_db.events_summary(first_start, last_end)["people"]
+    incidents = [r for r in book.records(since=start_epoch) if r["kind"] == "alert"]
+    dups, gallery = photo_problems()
+    out = [
+        f"<h2>🗓 Haftalik hisobot — {days[0].day} {MONTHS[days[0].month - 1]} – {last_day.day} {MONTHS[last_day.month - 1]}</h2>"
+    ]
+    out.append(
+        "<table bordered striped compact><tr><th>Kun</th><th>Yozuvlar</th><th>Odamlar</th><th>Ovoz o'zgartirgan</th></tr>"
+        + "".join(rows)
+        + f'<tr><td><b>Jami</b></td><td align="right"><b>{total_visits}</b></td><td align="right"><b>{people}</b></td>'
+        f'<td align="right"><b>{overrides}</b></td></tr></table>'
+    )
+    out.append(
+        f"<p>⚠️ Ogohlantirishlar: <b>{len(incidents)}</b> · 📷 rasm muammolari: <b>{len(dups) + gallery}</b></p>"
+    )
+    out.append(accuracy_section())
+    return "".join(out)
+
+
+def weekly_due(now: datetime, weekday: int, at: str, last_sent: str | None) -> date | None:
+    """The last day of the week to report (yesterday), once per ISO week, from weekday/at Tashkent time on."""
+    local = now.astimezone(TASHKENT)
+    hh, mm = (int(x) for x in at.split(":"))
+    if local.isoweekday() != weekday or (local.hour, local.minute) < (hh, mm):
+        return None
+    week = f"{local.isocalendar().year}-W{local.isocalendar().week:02d}"
+    return None if last_sent == week else local.date() - timedelta(days=1)
 
 
 def status_text(book: AlertBook, unit: str, unit_state: dict[str, str]) -> str:

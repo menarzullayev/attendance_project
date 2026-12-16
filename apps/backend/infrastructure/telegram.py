@@ -116,6 +116,11 @@ def rich(html_text: str) -> dict[str, Any]:
     return {"html": html_text, "skip_entity_detection": True}
 
 
+def link_keyboard(*rows: list[tuple[str, str]]) -> dict[str, Any]:
+    """Inline keyboard of URL buttons from rows of (text, url)."""
+    return {"inline_keyboard": [[{"text": t, "url": u} for t, u in row] for row in rows]}
+
+
 def keyboard(*rows: list[tuple[str, str, str | None]]) -> dict[str, Any]:
     """Inline keyboard from rows of (text, callback_data, style)."""
     return {

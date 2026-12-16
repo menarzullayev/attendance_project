@@ -214,6 +214,15 @@ class Settings(BaseSettings):
     TELEGRAM_WATCH_UNIT: str = ""
     # How long the watched unit may be down before the bot raises an alert.
     TELEGRAM_WATCH_GRACE_SECONDS: int = Field(default=120, ge=30)
+    # Weekly report: ISO weekday (1 = Monday) and Tashkent time.
+    TELEGRAM_WEEKLY_DAY: int = Field(default=1, ge=1, le=7)
+    TELEGRAM_WEEKLY_TIME: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    # Public review dashboard for link buttons in reports, e.g. https://review.bugvector.uz; empty = no links.
+    TELEGRAM_REVIEW_URL: str = ""
+
+    # ─── Enrolment: duplicate reference photos (RPT-6 14.1) ───
+    # A new embedding this close to someone else's is flagged as a duplicate photo; the visit flow is untouched.
+    DUPLICATE_PHOTO_SIM: float = Field(default=0.90, gt=0.0, le=1.0)
 
     # ─── Derived ───
     @property

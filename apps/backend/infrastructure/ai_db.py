@@ -692,6 +692,12 @@ def upsert_user_embedding(user_id: int, embedding_bytes: bytes) -> None:
         _invalidate_faiss_index()
 
 
+def get_user_embedding(user_id: int) -> bytes | None:
+    with _sync_db() as c:
+        row = c.execute("SELECT embedding FROM users WHERE id = ?", (user_id,)).fetchone()
+    return bytes(row[0]) if row and row[0] is not None else None
+
+
 def get_user_enrollment_state(user_id: int) -> dict[str, Any] | None:
     sql = """
         SELECT enrollment_status, enrollment_failure_reason, photo_url,
