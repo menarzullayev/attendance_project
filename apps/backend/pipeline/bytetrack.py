@@ -15,6 +15,7 @@ Main benefit over simple IoU tracker:
 from __future__ import annotations
 
 import time as _time
+from typing import Any
 
 import numpy as np
 
@@ -115,6 +116,9 @@ class STrack:
         "best_candidates",
         "best_faces_in_frame",
         "best_frame_brightness",
+        # identity vote: per matched user, the frames that named them and their best frame
+        "votes",
+        "first_user_id",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
@@ -151,6 +155,8 @@ class STrack:
         self.best_candidates: list[dict] = []
         self.best_faces_in_frame: int = 0
         self.best_frame_brightness: float = 0.0
+        self.votes: dict[int, dict[str, Any]] = {}
+        self.first_user_id: int | None = None
 
     @property
     def bbox(self) -> tuple[int, int, int, int]:

@@ -334,14 +334,10 @@ def _update_recognition(
         ).info("ambiguous match rejected — margin too small")
         return
 
-    if not track.recognized:
-        track.user_id = int(m["user_id"])
-        track.sammu_user_id = int(m["sammu_user_id"])
-        track.full_name = str(m["full_name"])
-        track.role = str(m["role"])
-        track.recognized = True
-        # local_only: no real sammu_user_id in DB (NULL, fell back to user_id via COALESCE)
-        track.local_only = not m.get("has_sammu_mapping", True)
+    uid = int(m["user_id"])
+    track.recognized = True
+    if track.first_user_id is None:
+        track.first_user_id = uid  # who the pre-vote logic would have recorded
 
     # Running score statistics over the whole track — a single lucky frame
     # looks very different from a match that held steady while the person
@@ -351,26 +347,65 @@ def _update_recognition(
     track.sim_min = sim if track.sim_min is None else min(track.sim_min, sim)
     track.sim_max = sim if track.sim_max is None else max(track.sim_max, sim)
 
-    # Track best-confidence frame across all frames (snapshot saved at expire time)
-    if sim > track.best_sim:
-        track.best_sim = sim
-        track.best_frame = frame.copy()
-        track.best_bbox = (det.bbox.x, det.bbox.y, det.bbox.w, det.bbox.h)
-        track.best_frontality = det.frontality
-        track.best_det_score = det.detection_score
-        track.best_margin = gap
-        track.best_faces_in_frame = faces_in_frame
-        track.best_frame_brightness = frame_brightness
-        track.best_candidates = [
-            {
-                "rank": i + 1,
-                "user_id": int(c["user_id"]),
-                "full_name": c.get("full_name"),
-                "similarity": float(c["similarity"]),
-            }
-            for i, c in enumerate(matches)
-        ]
-    track.confidence = max(track.confidence, sim)
+    # Every accepted frame is a vote for the person it matched. Fixing the identity
+    # at the first accepted frame recorded a far, blurry first match even when the
+    # rest of the walk-through named someone else — and the snapshot (the best
+    # frame) then showed that other person under the recorded name.
+    vote = track.votes.get(uid)
+    if vote is None:
+        vote = track.votes[uid] = {
+            "n": 0,
+            "sim_sum": 0.0,
+            "best_sim": 0.0,
+            "sammu_user_id": int(m["sammu_user_id"]),
+            "full_name": str(m["full_name"]),
+            "role": str(m["role"]),
+            # no real sammu_user_id in DB (NULL, fell back to user_id via COALESCE)
+            "local_only": not m.get("has_sammu_mapping", True),
+        }
+    vote["n"] += 1
+    vote["sim_sum"] += sim
+    # Each candidate keeps its own best frame, so the snapshot always shows the winner.
+    if sim > vote["best_sim"]:
+        vote.update(
+            best_sim=sim,
+            best_frame=frame.copy(),
+            best_bbox=(det.bbox.x, det.bbox.y, det.bbox.w, det.bbox.h),
+            best_frontality=det.frontality,
+            best_det_score=det.detection_score,
+            best_margin=gap,
+            best_faces_in_frame=faces_in_frame,
+            best_frame_brightness=frame_brightness,
+            best_candidates=[
+                {
+                    "rank": i + 1,
+                    "user_id": int(c["user_id"]),
+                    "full_name": c.get("full_name"),
+                    "similarity": float(c["similarity"]),
+                }
+                for i, c in enumerate(matches)
+            ],
+        )
+    _apply_vote_leader(track)
+
+
+def _apply_vote_leader(track: STrack) -> None:
+    """Point the track's identity and best-frame fields at the current vote leader."""
+    uid, v = max(track.votes.items(), key=lambda kv: (kv[1]["n"], kv[1]["sim_sum"]))
+    track.user_id = uid
+    track.sammu_user_id = v["sammu_user_id"]
+    track.full_name = v["full_name"]
+    track.role = v["role"]
+    track.local_only = v["local_only"]
+    track.confidence = track.best_sim = v["best_sim"]
+    track.best_frame = v["best_frame"]
+    track.best_bbox = v["best_bbox"]
+    track.best_frontality = v["best_frontality"]
+    track.best_det_score = v["best_det_score"]
+    track.best_margin = v["best_margin"]
+    track.best_faces_in_frame = v["best_faces_in_frame"]
+    track.best_frame_brightness = v["best_frame_brightness"]
+    track.best_candidates = v["best_candidates"]
 
 
 # ── Core frame processing ──────────────────────────────────────────────────────
@@ -491,6 +526,9 @@ def _review_metrics(track: STrack, event_id: str) -> dict[str, Any]:
         "faces_in_frame": track.best_faces_in_frame,
         "frame_brightness": round(track.best_frame_brightness, 2),
         "snapshot_path": track.snapshot_url,
+        "votes": track.votes[track.user_id]["n"] if track.user_id in track.votes else None,
+        "vote_users": len(track.votes),
+        "first_user_id": track.first_user_id,
     }
 
 
@@ -498,7 +536,17 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
     """Batch DB insert for expired recognized tracks, return event dicts."""
     settings = get_settings()
     dedupe_s = settings.AI_DEDUPE_WINDOW_SECONDS
-    recognized = [t for t in expired_tracks if t.recognized]
+    recognized = []
+    for t in expired_tracks:
+        if not t.recognized or t.user_id is None:
+            continue
+        votes = t.votes[t.user_id]["n"] if t.user_id in t.votes else t.recognized_frames
+        if votes < settings.AI_MIN_VOTE_FRAMES:
+            logger.bind(user_id=t.user_id, camera_id=camera_id, votes=votes).info(
+                "visit dropped — too few frames named the winner"
+            )
+            continue
+        recognized.append(t)
     if not recognized:
         return []
 

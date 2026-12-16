@@ -112,6 +112,11 @@ class Settings(BaseSettings):
     # silently attributing the visit to whichever scored a hair higher.
     # 0.0 disables the check.
     AI_MATCH_MARGIN: float = Field(default=0.05, ge=0.0, le=1.0)
+    # A track's identity is the person most of its accepted frames named (ties: the
+    # higher similarity sum), not whoever the first accepted frame named. A visit is
+    # recorded only when the winner holds at least this many frames; 1 keeps every
+    # track that production recorded before voting (16.6% of visits had one frame).
+    AI_MIN_VOTE_FRAMES: int = Field(default=1, ge=1)
     # Wall-clock grace period before an unmatched track is closed and its visit
     # emitted. Frame budgets alone do not pin down a duration.
     AI_TRACK_MAX_LOST_SECONDS: float = Field(default=6.0, gt=0.0)

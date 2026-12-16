@@ -561,6 +561,9 @@ _METRIC_COLUMNS = (
     "faces_in_frame",
     "frame_brightness",
     "snapshot_path",
+    "votes",
+    "vote_users",
+    "first_user_id",
 )
 
 
