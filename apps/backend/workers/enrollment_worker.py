@@ -7,6 +7,7 @@ Only runs when MASTER_SYNC_ENABLED=true.
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from pathlib import Path
 from typing import Any
@@ -18,10 +19,13 @@ from loguru import logger
 
 from config.settings import get_settings
 from infrastructure.ai_db import (
+    delete_app_state,
     get_app_state,
+    get_user_embedding,
     get_user_enrollment_state,
     mark_enrollment_failed,
     mark_enrollment_no_photo,
+    search_face,
     set_app_state,
     upsert_user,
 )
@@ -146,7 +150,53 @@ async def _enroll_user_photo(
         mark_enrollment_failed(user_id, "face_not_detected", log=False)
     else:
         cache_reference_photo(user_id, img)
+        try:
+            check_duplicate_photo(user_id)
+        except Exception:  # a diagnostic must never fail an enrolment that succeeded
+            logger.bind(user_id=user_id).exception("duplicate-photo check failed")
     return ok
+
+
+DUP_PREFIX = "photo_dup:"
+
+
+def check_duplicate_photo(user_id: int) -> list[dict[str, Any]]:
+    """Flag an enrolment photo that matches someone else's (RPT-6 14.1).
+
+    Two people with the same photo end up with a top-2 margin of 0, so neither is ever recognised.
+    The record (app_state photo_dup:<id>) feeds the bot alert and the dashboard's photo-problem list;
+    a later clean enrolment clears it. Recognition itself is not changed.
+    """
+    emb = get_user_embedding(user_id)
+    if emb is None:
+        return []
+    floor = get_settings().DUPLICATE_PHOTO_SIM
+    others = [
+        {
+            "user_id": int(m["user_id"]),
+            "name": m.get("full_name"),
+            "sim": round(float(m["similarity"]), 4),
+        }
+        for m in search_face(emb, threshold=floor, top_k=6)
+        if int(m["user_id"]) != user_id
+    ]
+    key = f"{DUP_PREFIX}{user_id}"
+    if not others:
+        delete_app_state(key)
+        return []
+    prev = json.loads(get_app_state(key) or "{}")
+    # the bot already reported exactly these people: keep it quiet
+    same = {o["user_id"] for o in prev.get("others", [])} == {o["user_id"] for o in others}
+    set_app_state(
+        key,
+        json.dumps(
+            {"others": others, "at": time.time(), "notified": bool(prev.get("notified")) and same}
+        ),
+    )
+    logger.bind(user_id=user_id, others=[o["user_id"] for o in others]).warning(
+        "enrolment photo duplicates another person's photo"
+    )
+    return others
 
 
 async def _run_batch_enrollment() -> None:

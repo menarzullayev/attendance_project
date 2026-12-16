@@ -21,10 +21,19 @@ from loguru import logger
 
 from config.settings import get_settings
 from infrastructure import ai_db
-from infrastructure.telegram import TASHKENT, TelegramApi, TelegramError, esc, rich
+from infrastructure.telegram import TASHKENT, TelegramApi, TelegramError, esc, link_keyboard, rich
 from workers.alert_book import AlertBook
 from workers.alert_worker import admin_ids
-from workers.bot_report import daily_report, report_due, status_text
+from workers.bot_report import (
+    DUP_PREFIX,
+    daily_report,
+    dup_alert,
+    photo_problems,
+    report_due,
+    status_text,
+    weekly_due,
+    weekly_report,
+)
 
 POLL_TIMEOUT_S = 30
 TICK_S = 30
@@ -90,9 +99,23 @@ class Bot:
         ai_db.set_app_state(self.state_key, json.dumps(st))
 
     # ── output ──
-    async def reply(self, chat: int, html: str) -> bool:
+    def links(self, *tabs: tuple[str, str]) -> dict[str, Any] | None:
+        """URL buttons into the public review dashboard (RPT-6 14.5), if one is configured."""
+        base = get_settings().TELEGRAM_REVIEW_URL.rstrip("/")
+        return link_keyboard([(text, f"{base}/#{frag}") for text, frag in tabs]) if base else None
+
+    def report_links(self) -> dict[str, Any] | None:
+        return self.links(
+            ("⚡ Tezkor belgilash", "tab=quick"),
+            ("🔎 Shubhali", "tab=susp"),
+            ("🖼 Galereya", "tab=gallery"),
+        )
+
+    async def reply(self, chat: int, html: str, markup: dict[str, Any] | None = None) -> bool:
         try:
-            await self.api.call("sendRichMessage", chat_id=chat, rich_message=rich(html))
+            await self.api.call(
+                "sendRichMessage", chat_id=chat, rich_message=rich(html), reply_markup=markup
+            )
         except TelegramError as e:
             self.api.log_failure(chat, e)
             return not e.retry
@@ -165,7 +188,9 @@ class Bot:
             await self.reply(chat["id"], status_text(self.book, self.unit, await self.unit_state()))
         elif cmd == "bugun":
             today = datetime.now(TASHKENT).date()
-            await self.reply(chat["id"], daily_report(today, self.book, final=False))
+            await self.reply(
+                chat["id"], daily_report(today, self.book, final=False), self.report_links()
+            )
         elif cmd == "privacy":
             await self.reply(chat["id"], PRIVACY)
         else:
@@ -229,13 +254,32 @@ class Bot:
                 else set()
             )
             for chat in sorted(self.admins - done):
-                if await self.reply(chat, html):
+                if await self.reply(chat, html, self.report_links()):
                     done.add(chat)
             st.update(report_for=day.isoformat(), report_chats=sorted(done))
             if done >= self.admins:
                 st["report_day"] = day.isoformat()
                 logger.bind(day=day.isoformat()).info("daily report sent")
             self._save_state(st)
+
+        last = weekly_due(
+            datetime.now(UTC), s.TELEGRAM_WEEKLY_DAY, s.TELEGRAM_WEEKLY_TIME, st.get("weekly_sent")
+        )
+        if last is not None:
+            html = weekly_report(last, self.book)
+            iso = datetime.now(TASHKENT).isocalendar()
+            week = f"{iso.year}-W{iso.week:02d}"
+            done = set(st.get("weekly_chats", [])) if st.get("weekly_for") == week else set()
+            for chat in sorted(self.admins - done):
+                if await self.reply(chat, html, self.report_links()):
+                    done.add(chat)
+            st.update(weekly_for=week, weekly_chats=sorted(done))
+            if done >= self.admins:
+                st["weekly_sent"] = week
+                logger.bind(week=week).info("weekly report sent")
+            self._save_state(st)
+
+        await self.notify_duplicates()
 
         state = (await self.unit_state()).get("ActiveState")
         now = time.time()
@@ -251,6 +295,23 @@ class Bot:
             self._down_since = None
             await self.book.resolve("worker_down", "Worker yana ishlayapti.")
         await self.book.flush()
+
+    async def notify_duplicates(self) -> None:
+        """One alert per new duplicate-photo record from enrolment (RPT-6 14.1, 14.5)."""
+        dups, _ = photo_problems()
+        for rec in dups:
+            if rec.get("notified"):
+                continue
+            markup = self.links(("👤 Shaxs sahifasi", f"person={rec['user_id']}"))
+            sent = [await self.reply(chat, dup_alert(rec), markup) for chat in sorted(self.admins)]
+            if all(sent):
+                ai_db.set_app_state(
+                    f"{DUP_PREFIX}{rec['user_id']}",
+                    json.dumps(
+                        {**{k: v for k, v in rec.items() if k != "user_id"}, "notified": True}
+                    ),
+                )
+                logger.bind(user_id=rec["user_id"]).info("duplicate photo reported")
 
     async def run(self, shutdown: asyncio.Event) -> None:
         await self.setup_profile()

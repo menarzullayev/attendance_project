@@ -1125,6 +1125,30 @@ def _photo_problems() -> list[dict[str, Any]]:
                 for r in conn.execute("SELECT * FROM photo_flags ORDER BY flagged_at DESC")
             ]
     seen = {r["user_id"] for r in rows}
+    # flagged by the worker at enrolment (RPT-6 14.1): app_state photo_dup:<id> in the production DB
+    with db() as conn:
+        if _cols(conn, "app_state"):
+            for key, raw, saved in conn.execute(
+                "SELECT key, value, saved_at FROM app_state WHERE substr(key, 1, 10) = 'photo_dup:'"
+            ):
+                uid = int(key[10:])
+                if uid in seen:
+                    continue
+                seen.add(uid)
+                others = ", ".join(
+                    f"#{o['user_id']} ({o['sim']:.2f})" for o in json.loads(raw).get("others", [])
+                )
+                when = datetime.fromtimestamp(saved, UTC).strftime("%Y-%m-%d %H:%M:%S")
+                rows.append(
+                    {
+                        "user_id": uid,
+                        "reason": "duplicate",
+                        "note": f"ro'yxatga olishda: {others}",
+                        "reviewer": "ro'yxatga olish",
+                        "flagged_at": when,
+                        "source": "enrollment",
+                    }
+                )
     if GALLERY_JSON.is_file():
         for k, grp in enumerate(_gallery()["groups"], 1):
             if not grp.get("identical"):
