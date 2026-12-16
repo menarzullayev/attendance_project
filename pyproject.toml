@@ -9,6 +9,15 @@ members = [
     "apps/backend",
 ]
 
+[tool.uv]
+# Same as apps/backend: keep the CPU "onnxruntime" (pulled by insightface 1.0.1) out of the workspace.
+override-dependencies = [
+    "onnxruntime; sys_platform == 'never'",
+    # insightface 1.0.1 also pulls the GUI "opencv-python" (5.x, needs libGL); both wheels write cv2/,
+    # so only the pinned headless build may be installed.
+    "opencv-python; sys_platform == 'never'",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
