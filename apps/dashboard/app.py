@@ -22,6 +22,7 @@ import json
 import os
 import secrets
 import sqlite3
+import struct
 import time
 import uuid
 from collections import deque
@@ -696,6 +697,73 @@ def cluster_detail(cluster_id: int, limit: int = Query(300, ge=1, le=2000)):
         f["recorded_name"] = names.get(f["user_id"]) if f["is_event_face"] else None
         f["top1_name"] = names.get(f["top1_uid"])
     return faces
+
+
+GALLERY_JSON = REVIEW_DATA / "gallery-sim.json"
+GALLERY_PNG = REVIEW_DATA / "gallery-sim.png"
+GALLERY_F16 = REVIEW_DATA / "gallery-sim.f16"
+_PERSON_COLS = ("full_name", "role", "sammu_user_id", "enrollment_status")
+
+
+def _people(ids: set[int]) -> dict[int, dict[str, Any]]:
+    """Name and identifying fields of gallery users, for a human to tell them apart."""
+    ids = {int(i) for i in ids}
+    if not ids:
+        return {}
+    with db() as conn:
+        have = {r["name"] for r in conn.execute("PRAGMA table_info(users)")}
+        cols = [c for c in _PERSON_COLS if c in have]
+        marks = ",".join("?" * len(ids))
+        sql = f"SELECT id, {', '.join(cols)} FROM users WHERE id IN ({marks})"  # nosec B608 — cols from a fixed list
+        rows = {r["id"]: dict(r) for r in conn.execute(sql, list(ids))}
+    for uid in ids:
+        rows.setdefault(uid, {"id": uid})["has_reference"] = (
+            REFERENCE_ROOT / f"{uid}.jpg"
+        ).is_file()
+    return rows
+
+
+def _gallery() -> dict[str, Any]:
+    if not GALLERY_JSON.is_file():
+        raise HTTPException(503, "galereya tahlili hali yo'q (gallery-sim.json)")
+    return json.loads(GALLERY_JSON.read_text(encoding="utf-8"))
+
+
+@app.get("/api/gallery")
+def gallery_summary():
+    """How alike the enrolled people are: groups and pairs above the match threshold."""
+    g = _gallery()
+    ids = {u for grp in g["groups"] for u in grp["members"]}
+    people = _people(ids)
+    for grp in g["groups"]:
+        grp["people"] = [people[u] for u in grp["members"]]
+    g["pairs"] = g["pairs"][:500]
+    del g["order"]  # only the cell endpoint needs it
+    return g
+
+
+@app.get("/api/gallery/cell")
+def gallery_cell(i: int = Query(ge=0), j: int = Query(ge=0)):
+    """One heatmap cell: which two people it is and their exact similarity."""
+    g = _gallery()
+    n = g["n"]
+    if i >= n or j >= n:
+        raise HTTPException(404, "cell outside the matrix")
+    if not GALLERY_F16.is_file() or GALLERY_F16.stat().st_size != n * n * 2:
+        raise HTTPException(503, "gallery-sim.f16 is missing or stale")
+    with GALLERY_F16.open("rb") as f:
+        f.seek((i * n + j) * 2)
+        (sim,) = struct.unpack("<e", f.read(2))
+    a, b = g["order"][i], g["order"][j]
+    people = _people({a, b})
+    return {"i": i, "j": j, "sim": round(float(sim), 4), "a": people[a], "b": people[b]}
+
+
+@app.get("/img/gallery-heatmap.png")
+def gallery_heatmap():
+    if not GALLERY_PNG.is_file():
+        raise HTTPException(404, "heatmap hali yo'q")
+    return FileResponse(GALLERY_PNG, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/img/face/{face_id}")

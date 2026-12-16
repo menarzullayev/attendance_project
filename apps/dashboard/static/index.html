@@ -71,6 +71,13 @@
   .faces{display:flex;flex-wrap:wrap;gap:8px}
   .faces figure{margin:0;width:120px;font-size:11px}
   .faces img{width:120px;height:120px;object-fit:cover;border-radius:8px;background:#222;display:block}
+  .gwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:8px;background:#000}
+  .gwrap img{display:block;image-rendering:pixelated;cursor:crosshair}
+  .gpeople{display:flex;gap:12px;flex-wrap:wrap}
+  .gpeople figure{margin:0;width:150px}
+  .gpeople img{width:150px;height:150px;object-fit:cover;border-radius:8px;background:#222;display:block}
+  .gpeople figcaption{font-size:12px;margin-top:4px}
+  .ggroup{border-top:1px solid var(--line);padding:12px 0}
   .big{font-size:22px;font-weight:650}
 </style>
 </head>
@@ -96,6 +103,7 @@
     <button class="tab" data-tab="susp">Shubhali</button>
     <button class="tab" data-tab="clusters">Klasterlar</button>
     <button class="tab" data-tab="report">Hisobot</button>
+    <button class="tab" data-tab="gallery">Galereya</button>
   </div>
   <button id="logout" title="Chiqish">Chiqish</button>
 </header>
@@ -225,6 +233,25 @@
   <!-- ── REPORT ── -->
   <div id="tab-report" class="hidden">
     <div class="card"><div id="report"></div></div>
+  </div>
+
+  <!-- ── GALLERY ── -->
+  <div id="tab-gallery" class="hidden">
+    <div class="card">
+      <p class="muted" style="margin-top:0">Bazadagi har bir odamning ro'yxatdan o'tish rasmi vektori qolgan hammasi bilan
+        solishtirilgan. Ikki xil odam bir-biridan uzoq turishi kerak; tanish chegarasidan (0.45) yuqori juftlik — yo
+        o'xshash odamlar, yo 1.0 ga yaqin bo'lsa ikki odamga bir xil rasm yuklangan (unda ikkalasi ham tanilmaydi).</p>
+      <div id="gsum"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin:10px 0">
+        <span class="muted">Masshtab:</span>
+        <select id="gzoom"><option value="fit">ekranga</option><option value="1">1×</option><option value="2">2×</option>
+          <option value="4">4×</option><option value="8">8×</option></select>
+        <span class="muted">Katakni bosing — ikki odam yonma-yon chiqadi. Guruhlar chap yuqori burchakda.</span>
+      </div>
+      <div class="gwrap"><img id="gheat" alt="o'xshashlik matritsasi"></div>
+      <div id="gcell" style="margin-top:12px"></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div id="ggroups"></div></div>
   </div>
 
   <!-- ── STATS ── -->
@@ -511,13 +538,14 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   $('#tab-review').classList.toggle('hidden', which !== 'review');
   $('#tab-stats').classList.toggle('hidden', which !== 'stats');
   $('#tab-recall').classList.toggle('hidden', which !== 'recall');
-  for (const k of ['susp', 'clusters', 'report']) $('#tab-' + k).classList.toggle('hidden', which !== k);
+  for (const k of ['susp', 'clusters', 'report', 'gallery']) $('#tab-' + k).classList.toggle('hidden', which !== k);
   currentTab = which;
   if (which === 'stats') loadStats();
   if (which === 'recall') loadRecall();
   if (which === 'susp') loadSusp();
   if (which === 'clusters') loadClusters();
   if (which === 'report') loadReport();
+  if (which === 'gallery') loadGallery();
 });
 
 async function loadRecall() {
@@ -736,6 +764,57 @@ async function loadReport() {
     </tbody></table></div>`;
   $('#report').innerHTML = h;
 }
+
+let galleryN = 0;
+
+const person = (p, sim) => `<figure>${p.has_reference
+    ? `<img src="/img/reference/${p.id}" loading="lazy">` : '<div class="muted" style="width:150px;height:150px">rasm yo\'q</div>'}
+  <figcaption><b>${esc(p.full_name ?? '#' + p.id)}</b><br><span class="muted">${esc(p.role ?? '')} · id ${p.id}
+  ${p.sammu_user_id ? ' · sammu ' + esc(p.sammu_user_id) : ''}</span>${sim !== undefined ? `<br>o'xshashlik <b>${sim.toFixed(3)}</b>` : ''}</figcaption></figure>`;
+
+function sizeHeat() {
+  const img = $('#gheat'), z = $('#gzoom').value;
+  if (!galleryN) return;
+  img.style.width = z === 'fit' ? '100%' : `${galleryN * Number(z)}px`;
+  img.style.maxWidth = z === 'fit' ? `${galleryN}px` : 'none';
+}
+
+async function loadGallery() {
+  let g;
+  try { g = await j('/api/gallery'); }
+  catch (e) { $('#gsum').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  galleryN = g.n;
+  const s = g.stats, ident = g.groups.filter(x => x.identical), alike = g.groups.filter(x => !x.identical);
+  $('#gsum').innerHTML = `<div style="display:flex;gap:28px;flex-wrap:wrap">
+    <div><div class="big">${g.n}</div><div class="muted">odam bazada</div></div>
+    <div><div class="big">${s.mean}</div><div class="muted">o'rtacha o'xshashlik (ikki xil odam)</div></div>
+    <div><div class="big">${s.p9999}</div><div class="muted">99.99-persentil</div></div>
+    <div><div class="big" style="color:var(--bad)">${ident.reduce((a, x) => a + x.members.length, 0)}</div>
+      <div class="muted">odam ${ident.length} ta "bir xil rasm" guruhida (≥ ${g.thresholds.identical})</div></div>
+    <div><div class="big" style="color:var(--warn)">${alike.reduce((a, x) => a + x.members.length, 0)}</div>
+      <div class="muted">odam ${alike.length} ta "o'xshash yuz" guruhida (${g.thresholds.lookalike}–${g.thresholds.identical})</div></div></div>
+    <p class="muted">${s.pairs.toLocaleString()} juftlik · tayyorlangan ${esc(g.generated_at)} UTC</p>`;
+  $('#gheat').src = '/img/gallery-heatmap.png?' + encodeURIComponent(g.generated_at);
+  sizeHeat();
+  const card = (x, k) => `<div class="ggroup"><b>${k + 1}. ${x.identical ? '<span style="color:var(--bad)">bir xil rasm</span>'
+      : '<span style="color:var(--warn)">o\'xshash yuz</span>'}</b> <span class="muted">· ${x.members.length} kishi · o'xshashlik
+      ${x.min_pair_sim.toFixed(3)}–${x.max_sim.toFixed(3)}${x.same_photo_file ? ' · rasm fayllari bayt-bayt bir xil' : ''}</span>
+    <div class="gpeople" style="margin-top:8px">${x.people.map(p => person(p)).join('')}</div></div>`;
+  $('#ggroups').innerHTML = `<h3 style="margin-top:0">Bir xil rasmli guruhlar (${ident.length})</h3>
+    <p class="muted">Har guruhda rasm kimniki ekanini aniqlang; qolganlariga sammu.uz'da to'g'ri rasm kerak.</p>
+    ${ident.map(card).join('') || '<p class="muted">Yo\'q.</p>'}
+    <h3>O'xshash yuzlar (${alike.length})</h3>${alike.map((x, k) => card(x, k)).join('') || '<p class="muted">Yo\'q.</p>'}`;
+}
+
+$('#gzoom').onchange = sizeHeat;
+$('#gheat').onclick = async ev => {
+  const img = ev.currentTarget;
+  const i = Math.floor(ev.offsetY / img.clientHeight * galleryN), jx = Math.floor(ev.offsetX / img.clientWidth * galleryN);
+  try {
+    const c = await j(`/api/gallery/cell?i=${i}&j=${jx}`);
+    $('#gcell').innerHTML = `<p class="muted">Qator ${c.i}, ustun ${c.j}</p><div class="gpeople">${person(c.a, c.sim)}${person(c.b)}</div>`;
+  } catch (e) { $('#gcell').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+};
 
 $('#logout').onclick = async () => { await fetch('/api/logout', {method: 'POST'}); location.reload(); };
 j('/api/me').then(m => { if (!$('#reviewer').value) $('#reviewer').value = m.user; }).catch(() => {});

@@ -29,7 +29,7 @@ from typing import Any
 import numpy as np
 from loguru import logger
 
-from analysis import rules, store
+from analysis import gallery, rules, store
 
 CROP_MAX = 160
 
@@ -379,11 +379,22 @@ def main(argv: list[str] | None = None) -> int:
         removed = store.purge_before(c, cutoff_day, out / "crops")
     _log(f"    removed {removed} frames")
     events = load_events(copy, cutoff_day)
-    gallery, uids = load_gallery(copy)
+    gallery_vecs, uids = load_gallery(copy)
     _log(f"[3/5] extract: {len(events)} events in window, gallery {len(uids)} users")
-    n_new = extract(events, db, out, Path(s.STORAGE_LOCAL_PATH).resolve(), gallery, uids, a.limit)
+    n_new = extract(
+        events, db, out, Path(s.STORAGE_LOCAL_PATH).resolve(), gallery_vecs, uids, a.limit
+    )
     _log("[4/5] cluster + suspicious cases")
     report = analyse(events, db, copy, cutoff_day, t)
+    try:  # secondary output: a failure here must not lose the accuracy report
+        g = gallery.write(
+            gallery_vecs, uids, out, Path(s.STORAGE_LOCAL_PATH).resolve().parent / "reference"
+        )
+        _log(
+            f"    gallery: {g['stats']['pairs_lookalike']} look-alike pairs, {len(g['groups'])} groups"
+        )
+    except Exception:
+        logger.exception("gallery similarity failed")
     report["generated_at"] = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     report["new_frames"] = n_new
     _log(
