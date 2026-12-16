@@ -216,7 +216,8 @@ def secured(client, monkeypatch):
     c, _, _ = client
     monkeypatch.setattr(dash, "DASH_USER", "review")
     monkeypatch.setattr(dash, "DASH_PASS", "s3cret")
-    monkeypatch.setattr(dash, "_login_fails", dash.deque())
+    monkeypatch.setattr(dash, "_login_fails", {})
+    monkeypatch.setattr(dash, "_login_fails_all", dash.deque())
 
     async def no_wait(_s):
         return None
@@ -401,3 +402,94 @@ def test_quick_excludes_cards_flagged_as_wrong(metrics) -> None:
     c, _, _ = metrics
     r = c.get("/api/quick?day=2026-12-05&exclude=q1").json()
     assert [i["id"] for i in r["items"]] == ["q3"] and r["remaining"] == 1
+
+
+# ── public exposure (RPT-6 14.6) ──
+
+
+def test_spoofed_cf_header_from_outside_does_not_dodge_the_lock(secured) -> None:
+    # TestClient connects as "testclient", not loopback: a CF-Connecting-IP it sends is ignored,
+    # so rotating the header does not give an attacker a fresh budget
+    for i in range(dash.LOGIN_MAX_FAILS):
+        secured.post(
+            "/api/login",
+            json={"username": "review", "password": "bad"},
+            headers={"CF-Connecting-IP": f"203.0.113.{i}"},
+        )
+    r = secured.post("/api/login", json={"username": "review", "password": "s3cret"})
+    assert r.status_code == 429
+
+
+def test_client_ip_trusts_cf_header_only_from_loopback() -> None:
+    from types import SimpleNamespace
+
+    def req(host, hdr):
+        return SimpleNamespace(client=SimpleNamespace(host=host), headers=hdr)
+
+    assert dash.client_ip(req("127.0.0.1", {"cf-connecting-ip": "203.0.113.7"})) == "203.0.113.7"
+    assert dash.client_ip(req("10.0.0.5", {"cf-connecting-ip": "203.0.113.7"})) == "10.0.0.5"
+    assert dash.client_ip(req("127.0.0.1", {})) == "127.0.0.1"
+
+
+def test_other_clients_not_locked_and_total_cap(secured, monkeypatch) -> None:
+    monkeypatch.setattr(dash, "client_ip", lambda request: request.headers.get("x-test-ip", "a"))
+    for _ in range(dash.LOGIN_MAX_FAILS):
+        secured.post(
+            "/api/login", json={"username": "review", "password": "bad"}, headers={"x-test-ip": "a"}
+        )
+    assert (
+        secured.post(
+            "/api/login",
+            json={"username": "review", "password": "s3cret"},
+            headers={"x-test-ip": "a"},
+        ).status_code
+        == 429
+    )
+    assert (
+        secured.post(
+            "/api/login",
+            json={"username": "review", "password": "s3cret"},
+            headers={"x-test-ip": "b"},
+        ).status_code
+        == 200
+    )
+    monkeypatch.setattr(dash, "LOGIN_MAX_FAILS_TOTAL", 12)
+    for ip in ("c", "d"):
+        secured.post(
+            "/api/login", json={"username": "review", "password": "bad"}, headers={"x-test-ip": ip}
+        )
+    assert (
+        secured.post(
+            "/api/login",
+            json={"username": "review", "password": "s3cret"},
+            headers={"x-test-ip": "e"},
+        ).status_code
+        == 429
+    )
+
+
+def test_security_headers_and_no_cdn_caching(secured) -> None:
+    r = secured.get("/", headers={"X-Forwarded-Proto": "https"})
+    h = {k.lower(): v for k, v in r.headers.items()}
+    assert (
+        h["x-frame-options"] == "DENY" and "frame-ancestors 'none'" in h["content-security-policy"]
+    )
+    assert h["x-content-type-options"] == "nosniff" and "max-age" in h["strict-transport-security"]
+    assert h["cache-control"] == "private, no-store"
+    assert secured.get("/img/reference/1").headers["cache-control"].startswith("private")
+    assert secured.get("/openapi.json").status_code in (401, 404)
+
+
+def test_cross_site_post_is_refused(secured) -> None:
+    r = secured.post(
+        "/api/login",
+        json={"username": "review", "password": "s3cret"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert r.status_code == 403
+    ok = secured.post(
+        "/api/login",
+        json={"username": "review", "password": "s3cret"},
+        headers={"Origin": "http://testserver"},
+    )
+    assert ok.status_code == 200

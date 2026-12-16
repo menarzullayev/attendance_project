@@ -1,0 +1,18 @@
+[Unit]
+Description=Cloudflare Tunnel for the review dashboard (review.bugvector.uz -> 127.0.0.1:8080, RPT-6 14.6)
+After=network-online.target attendance-dashboard.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# ~/.cloudflared/review.yml (not in git): tunnel id, credentials-file (600) and the ingress
+#   ingress: [{hostname: review.bugvector.uz, service: http://127.0.0.1:8080}, {service: http_status:404}]
+# Supersedes decision 0005.E10 (VPN only): access is the dashboard's own login.
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config %h/.cloudflared/review.yml tunnel run
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target
