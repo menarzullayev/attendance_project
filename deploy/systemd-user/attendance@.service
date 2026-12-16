@@ -5,20 +5,20 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/attendance/attendance-source/apps/backend
+WorkingDirectory=/home/attendance/attendance-current/apps/backend
 Environment=ATTENDANCE_HOME=/home/attendance/attendance-university-2026-06-12
 Environment=ATTENDANCE_ENV_FILE=/home/attendance/attendance-university-2026-06-12/%i.env
 Environment=ATTENDANCE_INSTANCE=%i
-Environment=PYTHONPATH=/home/attendance/attendance-source/apps/backend
+Environment=PYTHONPATH=/home/attendance/attendance-current/apps/backend
 
 # Ensure CUDA libs from bundled nvidia packages are visible.
-Environment=LD_LIBRARY_PATH=/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib:/home/attendance/attendance-source/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cusparse/lib
+Environment=LD_LIBRARY_PATH=/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cufft/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/curand/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/nvjitlink/lib:/home/attendance/attendance-current/apps/backend/.venv/lib/python3.12/site-packages/nvidia/cusparse/lib
 
 # Force GPU providers for onnxruntime.
 Environment=AI_PROVIDERS=CUDAExecutionProvider
 Environment=AI_DEVICE=cuda
 
-ExecStart=/home/attendance/attendance-source/apps/backend/.venv/bin/python -m runner
+ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m runner
 Restart=always
 RestartSec=5
 KillSignal=SIGTERM

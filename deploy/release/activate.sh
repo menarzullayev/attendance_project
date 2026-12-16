@@ -1,17 +1,16 @@
 #!/bin/bash
 # Server side of a release deploy (decision 0001.A11 / 0002.B5). Run as root (sudo) on the faceid box:
-#   activate.sh <tag> <release-tarball> [--first]
+#   activate.sh <tag> <release-tarball>
 # Steps: unpack -> venv (uv sync --locked) -> preflight -> DB checkpoint -> switch symlink -> restart
 #        -> health check -> on failure: automatic rollback (previous release, DB restored if a migration ran).
-# --first: one-time move from the legacy tree (/home/attendance/attendance-source) to the release layout;
-#          installs a systemd drop-in pointing the unit at /home/attendance/attendance-current.
+# Needs an existing /home/attendance/attendance-current release (the one-time --first move from the
+# legacy attendance-source tree was done 2026-12-08 and that tree is gone).
 set -u -o pipefail
-TAG=${1:?tag}; TARBALL=${2:?tarball}; FIRST=${3:-}
+TAG=${1:?tag}; TARBALL=${2:?tarball}
 APP_USER=attendance
 AH=/home/$APP_USER
 RELEASES=$AH/releases
 CURRENT=$AH/attendance-current
-LEGACY=$AH/attendance-source
 HOME_DIR=$AH/attendance-university-2026-06-12
 INSTANCES=(in)
 UNIT_DIR=$AH/.config/systemd/user
@@ -32,13 +31,8 @@ log_of() { local p; p=$(grep -hE '^LOG_DIR=' "$HOME_DIR/$1.env" | cut -d= -f2-);
 [ "$(id -u)" = 0 ] || die "run as root"
 [ -f "$TARBALL" ] || die "tarball $TARBALL not found"
 [ -e "$R" ] && die "release $R already exists (tags are immutable; make a new tag)"
-if [ "$FIRST" = "--first" ]; then
-    [ -L "$CURRENT" ] && die "--first given but $CURRENT already exists"
-    PREV=legacy
-else
-    [ -L "$CURRENT" ] || die "$CURRENT missing: first deploy needs --first"
-    PREV=$(readlink -f "$CURRENT")
-fi
+[ -L "$CURRENT" ] || die "$CURRENT missing: no release to deploy over or roll back to"
+PREV=$(readlink -f "$CURRENT")
 echo "deploy $TAG; previous: $PREV"
 
 step "unpack $TARBALL -> $R"
@@ -62,16 +56,13 @@ for i in "${INSTANCES[@]}"; do
     echo "    $i: $DB -> $R/predeploy-$i.db ($(du -h "$R/predeploy-$i.db" | cut -f1)), alembic ${REV_BEFORE[$i]}"
 done
 
-switch_to() {  # $1 = release dir or "legacy"
-    if [ "$1" = legacy ]; then
-        rm -f "$UNIT_DIR"/attendance@.service.d/$DROPIN_NAME "$CURRENT"
-    else
-        as_app ln -sfn "$1" "$CURRENT.tmp" && as_app mv -T "$CURRENT.tmp" "$CURRENT"
-        # rewritten on every switch so it always matches this script
-        as_app mkdir -p "$UNIT_DIR/attendance@.service.d"
-        B=$CURRENT/apps/backend; S=$B/.venv/lib/python3.12/site-packages/nvidia
-        LD=$(printf "$S/%s/lib:" cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
-        as_app tee "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" >/dev/null <<EOF
+switch_to() {  # $1 = release dir
+    as_app ln -sfn "$1" "$CURRENT.tmp" && as_app mv -T "$CURRENT.tmp" "$CURRENT"
+    # rewritten on every switch so it always matches this script
+    as_app mkdir -p "$UNIT_DIR/attendance@.service.d"
+    B=$CURRENT/apps/backend; S=$B/.venv/lib/python3.12/site-packages/nvidia
+    LD=$(printf "$S/%s/lib:" cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
+    as_app tee "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" >/dev/null <<EOF
 # Installed by deploy/release/activate.sh: run the release behind the attendance-current symlink.
 [Service]
 WorkingDirectory=$B
@@ -82,7 +73,6 @@ EnvironmentFile=-$AH/.config/attendance/telegram.env
 ExecStart=
 ExecStart=$B/.venv/bin/python -m runner
 EOF
-    fi
     uctl daemon-reload
 }
 
