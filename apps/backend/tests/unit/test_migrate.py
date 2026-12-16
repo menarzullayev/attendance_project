@@ -34,3 +34,19 @@ def test_run_migrations_applies_head(tmp_path, monkeypatch) -> None:
     # Use the real backend directory so alembic.ini and script_location are found.
     run_migrations()
     assert (tmp_path / "test.db").exists()
+
+
+def test_head_adds_identity_vote_columns(tmp_path, monkeypatch) -> None:
+    import sqlite3
+
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
+    from config.settings import get_settings
+
+    get_settings.cache_clear()
+    run_migrations()
+    run_migrations()  # re-running head must not try to add the columns twice
+    cols = {
+        r[1]
+        for r in sqlite3.connect(tmp_path / "test.db").execute("PRAGMA table_info(event_metrics)")
+    }
+    assert {"votes", "vote_users", "first_user_id"} <= cols

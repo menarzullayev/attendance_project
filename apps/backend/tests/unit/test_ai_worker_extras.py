@@ -243,6 +243,8 @@ def _make_strack(**kwargs):
     t.sim_sum = 0.0
     t.sim_min = None
     t.sim_max = None
+    t.votes = {}
+    t.first_user_id = None
     for k, v in kwargs.items():
         setattr(t, k, v)
     return t
@@ -361,19 +363,24 @@ class TestUpdateRecognition:
     def test_best_frame_not_updated_on_lower_sim(self) -> None:
         from workers.ai_worker import _update_recognition
 
-        track = _make_strack(best_sim=0.8)
+        track = _make_strack()
         match = {
             "user_id": 1,
             "sammu_user_id": 1,
             "has_sammu_mapping": True,
             "full_name": "T",
             "role": "staff",
-            "similarity": 0.6,
+            "similarity": 0.8,
         }
-
+        best = _fake_frame()
+        best[:] = 7
+        with patch("workers.ai_worker.search_face", return_value=[match]):
+            _update_recognition(track, _fake_det(), best, camera_id=1, threshold=0.5)
+        match["similarity"] = 0.6
         with patch("workers.ai_worker.search_face", return_value=[match]):
             _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert track.best_sim == pytest.approx(0.8)  # unchanged
+        assert np.array_equal(track.best_frame, best)
 
     def test_no_op_when_no_matches(self) -> None:
         from workers.ai_worker import _update_recognition
@@ -383,6 +390,105 @@ class TestUpdateRecognition:
         with patch("workers.ai_worker.search_face", return_value=[]):
             _update_recognition(track, _fake_det(), _fake_frame(), camera_id=1, threshold=0.5)
         assert not track.recognized
+
+
+def _match(uid: int, sim: float, mapped: bool = True) -> dict:
+    return {
+        "user_id": uid,
+        "sammu_user_id": uid + 1000,
+        "has_sammu_mapping": mapped,
+        "full_name": f"User {uid}",
+        "role": "staff",
+        "similarity": sim,
+    }
+
+
+def _feed(track, frames: list[tuple[int, float]]) -> list[np.ndarray]:
+    """Run one accepted frame per (user_id, sim) through _update_recognition; return the frames."""
+    from workers.ai_worker import _update_recognition
+
+    out = []
+    for n, (uid, sim) in enumerate(frames):
+        frame = _fake_frame()
+        frame[:] = n + 1  # every frame distinguishable
+        with patch("workers.ai_worker.search_face", return_value=[_match(uid, sim, uid != 9)]):
+            _update_recognition(track, _fake_det(), frame, camera_id=1, threshold=0.45)
+        out.append(frame)
+    return out
+
+
+class TestTrackIdentityVote:
+    def test_majority_overrides_first_accepted_frame(self) -> None:
+        track = _make_strack()
+        frames = _feed(track, [(1, 0.46), (2, 0.70), (2, 0.72), (2, 0.69)])
+        assert track.user_id == 2
+        assert track.sammu_user_id == 1002 and track.full_name == "User 2"
+        assert track.first_user_id == 1
+        # snapshot is the winner's own best frame, not a frame of the first match
+        assert np.array_equal(track.best_frame, frames[2])
+        assert track.confidence == pytest.approx(0.72) and track.best_sim == pytest.approx(0.72)
+        assert track.best_candidates[0]["user_id"] == 2
+        assert track.recognized_frames == 4
+
+    def test_vote_tie_goes_to_higher_similarity_sum(self) -> None:
+        track = _make_strack()
+        _feed(track, [(1, 0.50), (2, 0.80), (1, 0.52), (2, 0.60)])
+        assert track.user_id == 2  # 2 votes each; 1.40 > 1.02
+
+    def test_identity_fields_follow_the_leader(self) -> None:
+        track = _make_strack()
+        _feed(track, [(9, 0.60)])
+        assert track.user_id == 9 and track.local_only is True
+        _feed(track, [(3, 0.70), (3, 0.70)])
+        assert track.user_id == 3 and track.local_only is False
+
+    def test_review_metrics_carry_the_vote(self) -> None:
+        from workers.ai_worker import _review_metrics
+
+        track = _make_strack(
+            hits=5,
+            last_update_ts=2.0,
+            first_seen_ts=1.0,
+            best_frontality=0.0,
+            best_det_score=0.0,
+            best_margin=None,
+            best_candidates=[],
+            best_faces_in_frame=0,
+            best_frame_brightness=0.0,
+        )
+        _feed(track, [(1, 0.50), (2, 0.70), (2, 0.70)])
+        m = _review_metrics(track, "e1")
+        assert (m["votes"], m["vote_users"], m["first_user_id"]) == (2, 2, 1)
+
+    @pytest.mark.parametrize(("min_votes", "recorded"), [(1, [1, 2]), (2, [2])])
+    def test_min_vote_frames_gate(self, monkeypatch, min_votes: int, recorded: list[int]) -> None:
+        from config.settings import get_settings
+        from workers import ai_worker
+
+        monkeypatch.setenv("AI_MIN_VOTE_FRAMES", str(min_votes))
+        get_settings.cache_clear()
+        one, two = _make_strack(hits=1), _make_strack(hits=2)
+        for t in (one, two):
+            t.tid, t.first_seen_ts, t.last_update_ts = 1, 0.0, 1.0
+        _feed(one, [(1, 0.60)])
+        _feed(two, [(2, 0.60), (2, 0.62)])
+        stored = []
+        with (
+            patch.object(ai_worker, "_seen_recently", return_value=False),
+            patch.object(ai_worker, "_mark_seen"),
+            patch.object(ai_worker, "exists_recent_event", return_value=False),
+            patch.object(ai_worker._snap, "save", return_value="/storage/snapshots/x.jpg"),
+            patch.object(
+                ai_worker,
+                "insert_recognition_events_batch",
+                side_effect=lambda batch, _ts: [(f"e{i}", None) for i in range(len(batch))],
+            ),
+            patch.object(ai_worker, "insert_event_review_data", side_effect=stored.extend),
+        ):
+            events = ai_worker._events_from_expired([one, two], camera_id=1)
+        get_settings.cache_clear()
+        assert [e["data"]["user_id"] for e in events] == recorded
+        assert [r["metrics"]["votes"] for r in stored] == recorded  # user n has n votes
 
 
 # ── _push_to_sammu_now ─────────────────────────────────────────────────────────
