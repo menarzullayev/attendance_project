@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import struct
 
 import pytest
 from fastapi.testclient import TestClient
@@ -81,6 +82,61 @@ def test_suspicious_queue_unreviewed_first_and_names(client) -> None:
     assert r["cases"][0]["names"]["2"] == "Vali Aliyev"
     reviewed = c.get("/api/suspicious?only=reviewed").json()["cases"]
     assert [(x["kind"], x["review"]) for x in reviewed] == [("duplicate", "correct")]
+
+
+@pytest.fixture
+def gallery_files(client, monkeypatch):
+    c, _, data = client
+    for name in ("JSON", "PNG", "F16"):
+        monkeypatch.setattr(dash, f"GALLERY_{name}", data / f"gallery-sim.{name.lower()}")
+    monkeypatch.setattr(dash, "REFERENCE_ROOT", (data / "reference").resolve())
+    summary = {
+        "generated_at": "2026-12-16 18:00:00",
+        "n": 2,
+        "order": [2, 1],
+        "thresholds": {"lookalike": 0.45, "identical": 0.9},
+        "stats": {"pairs": 1, "mean": 0.97},
+        "groups": [
+            {
+                "members": [1, 2],
+                "max_sim": 0.97,
+                "min_pair_sim": 0.97,
+                "identical": True,
+                "same_photo_file": True,
+            }
+        ],
+        "pairs": [{"a": 1, "b": 2, "sim": 0.97}],
+    }
+    return c, data, summary
+
+
+def test_gallery_missing_is_503_not_500(gallery_files) -> None:
+    c, _, _ = gallery_files
+    assert c.get("/api/gallery").status_code == 503
+    assert c.get("/api/gallery/cell?i=0&j=1").status_code == 503
+    assert c.get("/img/gallery-heatmap.png").status_code == 404
+
+
+def test_gallery_groups_carry_names_and_cell_lookup(gallery_files) -> None:
+    c, data, summary = gallery_files
+    (data / "gallery-sim.json").write_text(json.dumps(summary))
+    (data / "gallery-sim.f16").write_bytes(struct.pack("<4e", 1.0, 0.97, 0.97, 1.0))
+    g = c.get("/api/gallery").json()
+    assert "order" not in g
+    assert [p["full_name"] for p in g["groups"][0]["people"]] == ["Ali Valiyev", "Vali Aliyev"]
+    assert all(p["has_reference"] is False for p in g["groups"][0]["people"])
+    cell = c.get("/api/gallery/cell?i=0&j=1").json()
+    assert cell["sim"] == pytest.approx(0.97, abs=1e-3)
+    assert (cell["a"]["id"], cell["b"]["id"]) == (2, 1)  # matrix rows follow `order`
+    assert c.get("/api/gallery/cell?i=2&j=0").status_code == 404
+    assert c.get("/api/gallery/cell?i=-1&j=0").status_code == 422
+
+
+def test_gallery_stale_matrix_is_refused(gallery_files) -> None:
+    c, data, summary = gallery_files
+    (data / "gallery-sim.json").write_text(json.dumps(summary))
+    (data / "gallery-sim.f16").write_bytes(struct.pack("<2e", 1.0, 0.5))  # matrix of another size
+    assert c.get("/api/gallery/cell?i=0&j=1").status_code == 503
 
 
 def test_suspicious_rejects_bad_filters(client) -> None:
