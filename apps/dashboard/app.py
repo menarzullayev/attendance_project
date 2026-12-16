@@ -67,10 +67,14 @@ SESSION_COOKIE = "review_session"
 SESSION_TTL_S = int(os.environ.get("DASH_SESSION_HOURS", "12")) * 3600
 # A restart without DASH_SESSION_SECRET signs everybody out, which is acceptable.
 _SECRET = (os.environ.get("DASH_SESSION_SECRET") or secrets.token_hex(32)).encode()
-# Every VPN client reaches us as the same NAT address, so the limit is global.
+# Failed sign-ins are limited per client address (review.bugvector.uz, RPT-6 14.6: one attacker must
+# not lock everybody out) and, as a backstop against address hopping, in total.
 LOGIN_MAX_FAILS = 10
+LOGIN_MAX_FAILS_TOTAL = 100
 LOGIN_WINDOW_S = 600
-_login_fails: deque[float] = deque()
+_login_fails: dict[str, deque[float]] = {}
+_login_fails_all: deque[float] = deque()
+LOOPBACK = {"127.0.0.1", "::1"}
 PUBLIC_PATHS = {"/", "/api/login", "/api/logout"}
 
 _basic = HTTPBasic(auto_error=False)
@@ -120,8 +124,55 @@ app = FastAPI(
     title="Attendance accuracy review",
     docs_url=None,
     redoc_url=None,
+    openapi_url=None,
     dependencies=[Depends(require_auth)],
 )
+
+# Public since RPT-6 14.6 (Cloudflare Tunnel, review.bugvector.uz): the tunnel bypasses nginx, so the
+# headers nginx used to add live here. Inline scripts and handlers are part of the two pages.
+CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
+
+
+def _https(request: Request) -> bool:
+    return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    origin = request.headers.get("origin")
+    # SameSite=strict already keeps the cookie off cross-site requests; refuse them outright too
+    if (
+        request.method in ("POST", "PUT", "PATCH", "DELETE")
+        and origin
+        and origin.split("://", 1)[-1] != request.headers.get("host", "")
+    ):
+        return JSONResponse({"detail": "cross-origin request"}, status_code=403)
+    resp = await call_next(request)
+    h = resp.headers
+    h.setdefault("Content-Security-Policy", CSP)
+    h["X-Frame-Options"] = "DENY"
+    h["X-Content-Type-Options"] = "nosniff"
+    h["Referrer-Policy"] = "no-referrer"
+    if _https(request):
+        h["Strict-Transport-Security"] = "max-age=31536000"
+    # Cloudflare caches .png/.jpg by default: everything here is per-user and behind the login
+    if request.url.path.startswith("/img/") and "no-store" not in h.get("cache-control", ""):
+        h["Cache-Control"] = "private, max-age=86400"
+    else:
+        h["Cache-Control"] = "private, no-store"
+    return resp
+
+
+def client_ip(request: Request) -> str:
+    """The real client: cloudflared connects from loopback and passes it in CF-Connecting-IP."""
+    peer = request.client.host if request.client else "?"
+    if peer in LOOPBACK:
+        return request.headers.get("cf-connecting-ip", peer)
+    return peer
 
 
 @contextmanager
@@ -1144,15 +1195,22 @@ class LoginIn(BaseModel):
 @app.post("/api/login")
 async def login(payload: LoginIn, request: Request):
     now = time.time()
-    while _login_fails and now - _login_fails[0] > LOGIN_WINDOW_S:
-        _login_fails.popleft()
-    if len(_login_fails) >= LOGIN_MAX_FAILS:
-        wait = int(LOGIN_WINDOW_S - (now - _login_fails[0])) + 1
+    ip = client_ip(request)
+    mine = _login_fails.setdefault(ip, deque())
+    for q in (mine, _login_fails_all):
+        while q and now - q[0] > LOGIN_WINDOW_S:
+            q.popleft()
+    for k in [k for k, q in _login_fails.items() if not q and k != ip]:
+        del _login_fails[k]  # keeps the table small
+    if len(mine) >= LOGIN_MAX_FAILS or len(_login_fails_all) >= LOGIN_MAX_FAILS_TOTAL:
+        first = (mine or _login_fails_all)[0]
+        wait = int(LOGIN_WINDOW_S - (now - first)) + 1
         raise HTTPException(
             429, f"Juda ko'p urinish. {wait // 60 + 1} daqiqadan keyin qayta urining."
         )
     if not DASH_PASS or not _credentials_ok(payload.username, payload.password):
-        _login_fails.append(now)
+        mine.append(now)
+        _login_fails_all.append(now)
         await asyncio.sleep(1.0)  # slows guessing; the event loop keeps serving others
         raise HTTPException(401, "Login yoki parol noto'g'ri")
     exp = int(now) + SESSION_TTL_S
@@ -1163,7 +1221,7 @@ async def login(payload: LoginIn, request: Request):
         max_age=SESSION_TTL_S,
         httponly=True,
         samesite="strict",
-        secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",
+        secure=_https(request),
         path="/",
     )
     return resp
