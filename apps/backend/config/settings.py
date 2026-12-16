@@ -205,6 +205,16 @@ class Settings(BaseSettings):
     ALERT_OUTBOX_ENABLED: bool = False
     ALERT_OUTBOX_THRESHOLD: int = Field(default=100, ge=1)
 
+    # ─── Telegram bot service (python -m workers.telegram_bot; RPT-6 §11) ───
+    # Daily report, Tashkent time HH:MM.
+    TELEGRAM_REPORT_TIME: str = Field(default="19:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    # Nightly accuracy job output (analysis.db); empty leaves the accuracy part out of reports.
+    REVIEW_DATA_DIR: str = ""
+    # The worker unit the bot watches; empty means attendance@<INSTANCE_NAME>.
+    TELEGRAM_WATCH_UNIT: str = ""
+    # How long the watched unit may be down before the bot raises an alert.
+    TELEGRAM_WATCH_GRACE_SECONDS: int = Field(default=120, ge=30)
+
     # ─── Derived ───
     @property
     def database_url(self) -> str:

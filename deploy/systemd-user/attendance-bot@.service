@@ -1,0 +1,24 @@
+[Unit]
+Description=Sammu Attendance Telegram bot for instance %i (commands, alert buttons, daily report, watchdog)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/attendance/attendance-current/apps/backend
+Environment=ATTENDANCE_HOME=/home/attendance/attendance-university-2026-06-12
+Environment=ATTENDANCE_ENV_FILE=/home/attendance/attendance-university-2026-06-12/%i.env
+Environment=ATTENDANCE_INSTANCE=%i
+Environment=PYTHONPATH=/home/attendance/attendance-current/apps/backend
+# Token and admin ids, file kept 600 by the owner; the bot refuses to start without them.
+EnvironmentFile=/home/attendance/.config/attendance/telegram.env
+# Read-only: the nightly accuracy job's output for the report's accuracy part.
+Environment=REVIEW_DATA_DIR=/home/attendance/review-data
+ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m workers.telegram_bot
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target
