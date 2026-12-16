@@ -194,7 +194,10 @@ def test_report_and_missing_analysis(client, monkeypatch, tmp_path) -> None:
     assert r["report"]["precision"] == 0.99 and r["history"][0]["day"] == "2026-12-08"
     monkeypatch.setattr(dash, "ANALYSIS_DB", tmp_path / "nope.db")
     assert c.get("/api/analysis/report").status_code == 503
-    assert c.get("/api/suspicious").status_code == 503
+    # a nightly-job kind without nightly data is still 503; "all" still serves the live-DB vote cases
+    assert c.get("/api/suspicious?kind=low_margin").status_code == 503
+    r = c.get("/api/suspicious")
+    assert r.status_code == 200 and r.json() == {"counts": {}, "cases": []}
 
 
 def test_auth_required_when_password_set(client, monkeypatch) -> None:
@@ -283,3 +286,118 @@ def test_brute_force_lock(secured) -> None:
 def test_basic_auth_still_works_for_scripts(secured) -> None:
     assert secured.get("/api/suspicious", auth=("review", "s3cret")).status_code == 200
     assert secured.get("/api/suspicious", auth=("review", "bad")).status_code == 401
+
+
+# ── RPT-6 §12: quick review, vote cases, person page, photo flags ──
+
+
+@pytest.fixture
+def metrics(client):
+    """Production DB with event_metrics as after migration 20261217_0010 and three more visits."""
+    c, prod, data = client
+    con = sqlite3.connect(prod)
+    con.executescript(
+        """
+        CREATE TABLE event_metrics (event_id TEXT PRIMARY KEY, bbox_x INTEGER, bbox_y INTEGER, bbox_w INTEGER,
+            bbox_h INTEGER, face_px INTEGER, frontality REAL, detection_score REAL, similarity REAL, margin REAL,
+            track_frames INTEGER, track_seconds REAL, recognized_frames INTEGER, sim_min REAL, sim_max REAL,
+            sim_avg REAL, faces_in_frame INTEGER, frame_brightness REAL, snapshot_path TEXT,
+            votes INTEGER, vote_users INTEGER, first_user_id INTEGER);
+        INSERT INTO recognition_events VALUES ('q1', 1, 'Ali Valiyev', 'student', '2026-12-05T09:00:00Z', 1, 0.7, '/storage/snapshots/a.jpg', 'synced');
+        INSERT INTO recognition_events VALUES ('q2', 2, 'Vali Aliyev', 'student', '2026-12-05T09:05:00Z', 1, 0.5, '/storage/snapshots/b.jpg', 'synced');
+        INSERT INTO recognition_events VALUES ('q3', 2, 'Vali Aliyev', 'student', '2026-12-05T09:10:00Z', 1, 0.8, '/storage/snapshots/c.jpg', 'synced');
+        INSERT INTO event_metrics (event_id, bbox_x, bbox_y, bbox_w, bbox_h, face_px, similarity, margin, votes, vote_users, first_user_id)
+            VALUES ('q1', 1, 2, 60, 70, 60, 0.70, 0.20, 5, 1, 1),
+                   ('q2', 1, 2, 60, 70, 60, 0.50, 0.20, 3, 2, 2),
+                   ('q3', 1, 2, 60, 70, 60, 0.80, 0.15, 4, 2, 1);
+        """
+    )
+    con.commit()
+    con.close()
+    return c, prod, data
+
+
+def test_quick_lists_only_confident_unreviewed_cases(metrics) -> None:
+    c, _, _ = metrics
+    r = c.get("/api/quick?day=2026-12-05").json()
+    assert [i["id"] for i in r["items"]] == ["q1", "q3"]  # q2 is below the similarity floor
+    assert r["remaining"] == 2 and r["min_sim"] == 0.55
+
+
+def test_bulk_confirms_but_never_overwrites(metrics) -> None:
+    c, prod, _ = metrics
+    sqlite3.connect(prod).execute(
+        "INSERT INTO review_verdicts VALUES ('v9', 'q3', 'wrong_person', 1, 'r', NULL, 'x')"
+    ).connection.commit()
+    r = c.post(
+        "/api/verdicts/bulk", json={"event_ids": ["q1", "q3", "nope", "q1"], "reviewer": "ali"}
+    ).json()
+    assert r == {"saved": 1, "skipped": 2}
+    rows = dict(
+        sqlite3.connect(prod).execute("SELECT event_id, verdict FROM review_verdicts").fetchall()
+    )
+    assert rows["q1"] == "correct" and rows["q3"] == "wrong_person"
+    assert (
+        c.post(
+            "/api/verdicts/bulk", json={"event_ids": ["q2"], "verdict": "wrong_person"}
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post("/api/verdicts/bulk", json={"event_ids": [f"e{i}" for i in range(51)]}).status_code
+        == 422
+    )
+
+
+def test_vote_changed_cases_come_from_the_live_db(metrics) -> None:
+    c, _, _ = metrics
+    r = c.get("/api/suspicious?kind=vote_changed").json()
+    assert [x["event_id"] for x in r["cases"]] == ["q3"]
+    case = r["cases"][0]
+    assert case["detail"]["other_uid"] == 1 and case["user_id"] == 2
+    assert case["names"]["1"] == "Ali Valiyev"
+    everything = c.get("/api/suspicious?only=all").json()
+    assert everything["counts"]["vote_changed"] == 1 and "missed" in everything["counts"]
+
+
+def test_vote_changed_without_new_columns_is_empty(client) -> None:
+    c, _, _ = client
+    assert c.get("/api/suspicious?kind=vote_changed").json()["cases"] == []
+
+
+def test_person_page(metrics, gallery_files) -> None:
+    c, data, summary = gallery_files
+    (data / "gallery-sim.json").write_text(json.dumps(summary), encoding="utf-8")
+    r = c.get("/api/person/2").json()
+    assert r["person"]["full_name"] == "Vali Aliyev"
+    assert r["visits_total"] == 2 and [v["id"] for v in r["visits"]] == ["q3", "q2"]
+    assert r["trend"] == [{"day": "2026-12-05", "n": 2, "avg": 0.65, "min": 0.5}]
+    assert [(x["id"], x["sim"]) for x in r["lookalikes"]] == [(1, 0.97)]
+    assert c.get("/api/person/999").status_code == 404
+
+
+def test_photo_flags_manual_and_from_gallery_with_csv(gallery_files) -> None:
+    c, data, summary = gallery_files
+    assert c.post(
+        "/api/photo-flag", json={"user_id": 1, "reason": "poor_quality", "note": "xira"}
+    ).json() == {"ok": True}
+    assert c.post("/api/photo-flag", json={"user_id": 1, "reason": "nonsense"}).status_code == 422
+    assert c.post("/api/photo-flag", json={"user_id": 999, "reason": "other"}).status_code == 404
+    (data / "gallery-sim.json").write_text(json.dumps(summary), encoding="utf-8")
+    rows = c.get("/api/photo-flags").json()
+    assert [(r["user_id"], r["source"]) for r in rows] == [
+        (1, "manual"),
+        (2, "gallery"),
+    ]  # 1 not listed twice
+    csv_text = c.get("/api/photo-flags.csv").text
+    assert csv_text.startswith("\ufeffsammu_user_id,id,full_name,reason")
+    assert "Ali Valiyev,sifatsiz rasm,manual,xira" in csv_text and "Vali Aliyev" in csv_text
+    assert c.get("/api/person/1").json()["photo_flag"]["reason"] == "poor_quality"
+    c.delete("/api/photo-flag/1")
+    assert [r["source"] for r in c.get("/api/photo-flags").json()] == ["gallery", "gallery"]
+
+
+def test_quick_excludes_cards_flagged_as_wrong(metrics) -> None:
+    c, _, _ = metrics
+    r = c.get("/api/quick?day=2026-12-05&exclude=q1").json()
+    assert [i["id"] for i in r["items"]] == ["q3"] and r["remaining"] == 1

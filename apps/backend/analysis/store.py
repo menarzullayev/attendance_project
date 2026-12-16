@@ -52,6 +52,15 @@ CREATE TABLE IF NOT EXISTS face_labels (
     note           TEXT,
     labeled_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Reviewer flags on enrolment (reference) photos: wrong person, poor quality... (RPT-6 12.3).
+-- Kept here, never in the production DB, like face_labels; never purged.
+CREATE TABLE IF NOT EXISTS photo_flags (
+    user_id    INTEGER PRIMARY KEY,
+    reason     TEXT NOT NULL,   -- wrong_person | poor_quality | duplicate | other
+    note       TEXT,
+    reviewer   TEXT NOT NULL,
+    flagged_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS suspicious (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     kind     TEXT NOT NULL,
