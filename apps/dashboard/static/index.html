@@ -63,14 +63,17 @@
   .chip.info,.pill.info{background:rgba(5,102,217,.2);border-color:rgba(173,198,255,.4);color:var(--secondary)}
 
   /* top bar */
-  header{height:52px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--s);border-bottom:1px solid var(--line)}
+  header{min-height:52px;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:0 16px;background:var(--s);border-bottom:1px solid var(--line)}
+  header > .brand,header > .controls,header > #logout,header > #menuBtn{height:52px}
   .brand{display:flex;align-items:center;gap:10px;flex:none}
   .mark{width:24px;height:24px;border-radius:var(--r);background:rgba(16,185,129,.2);border:1px solid rgba(78,222,163,.4);
     display:grid;place-items:center;color:var(--primary)}
   .mark svg{width:15px;height:15px}
   .brand b{font:600 14px/20px var(--sans);letter-spacing:-.01em}
   .brand .sub{font-size:12px;color:var(--on-var)} .brand .sep{color:var(--outline)}
-  .controls{display:flex;align-items:center;gap:10px;min-width:0}
+  .controls{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 0}
+  .controls > *{flex:none}
+  img:not([src]){visibility:hidden}
   #reviewer{width:120px}
   .switch{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 6px;border-radius:var(--r);white-space:nowrap;color:var(--on-var);font-size:12px}
   .switch:hover{background:var(--s-high)}
@@ -83,8 +86,11 @@
   .progress .bar{width:80px;height:6px;background:var(--s-lowest);border:1px solid rgba(60,74,66,.6);border-radius:99px;overflow:hidden}
   .progress .bar span{display:block;height:100%;background:var(--primary);transition:width .3s}
   #progtext{font:500 11px/14px var(--mono);color:var(--on-var);white-space:nowrap}
-  .tabs{display:flex;align-items:stretch;gap:2px;margin-left:auto;height:52px}
-  .tab{height:52px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--on-var);
+  .tabs{display:flex;align-items:stretch;gap:2px;height:52px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  #logout{margin-left:auto;flex:none}
+  #menuBtn{display:none}
+  .tab{height:52px;flex:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--on-var);
     font:500 12px/16px var(--mono);padding:0 9px}
   .tab:hover{background:var(--s-high);color:var(--on)}
   .tab.active{color:var(--primary);border-bottom-color:var(--primary);background:transparent}
@@ -110,7 +116,7 @@
     justify-content:space-between;align-items:flex-start;gap:10px;min-height:84px}
   .kpi .k{font:500 11px/14px var(--mono);color:var(--on-var);text-transform:uppercase;letter-spacing:.06em}
   .kpi .v{font:600 24px/32px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:6px}
-  .kpi .v small{font:400 12px/16px var(--mono);color:var(--on-var);margin-left:6px;letter-spacing:0}
+  .kpi .v small{display:block;font:400 11px/14px var(--mono);color:var(--on-var);letter-spacing:0;margin-top:2px}
   .kpi .v.ok{color:var(--primary)} .kpi .v.bad{color:var(--error)} .kpi .v.warn{color:var(--tertiary)}
 
   /* tables */
@@ -190,12 +196,16 @@
   #note{height:34px;width:100%}
 
   /* ── stats ── */
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:12px}
+  .grid2 > .panel{min-width:0}
 
   /* ── suspicious ── */
   .filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px}
   #tab-susp.pad{overflow:hidden}
-  .susp-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px 320px;gap:12px}
+  .susp-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px 320px;grid-template-areas:"img info queue";gap:12px}
+  .s-img{grid-area:img;min-width:0} .s-info{grid-area:info;min-width:0;overflow:auto} .s-queue{grid-area:queue;min-width:0}
+  .s-img .stage{flex:1 1 0;min-height:160px}
+  .s-img .refstrip{max-height:45%;overflow:auto}
   .col{display:flex;flex-direction:column;gap:12px;min-height:0}
   .refstrip{flex:none;display:flex;gap:12px;flex-wrap:wrap}
   .refstrip figure{margin:0;width:120px}
@@ -256,10 +266,85 @@
   .ggroup .act{font:500 11px/14px var(--mono);color:var(--outline);margin-top:8px}
   .ghead{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 10px}
 
-  @media (max-width:1280px){ .tabs .tab{padding:0 6px} #reviewer{width:96px} .brand .sub,.brand .sep{display:none} }
-  @media (max-width:1100px){ header{height:auto;flex-wrap:wrap;padding:6px 12px} .tabs{height:40px;margin-left:0} .tab{height:40px}
+  .empty{padding:28px;text-align:center;color:var(--on-var)} .empty b{display:block;color:var(--on);margin-bottom:6px;font-size:14px}
+  .plink{cursor:pointer;text-decoration:underline dotted var(--outline);text-underline-offset:3px}
+  .plink:hover{color:var(--secondary)}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--s-high);border:1px solid var(--line);
+    border-radius:var(--r-lg);padding:10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+  /* ── quick review ── */
+  .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .qcard{background:var(--s);border:2px solid var(--line);border-radius:var(--r-lg);padding:8px;cursor:pointer;user-select:none;position:relative}
+  .qcard:hover{border-color:var(--outline)}
+  .qcard.flag{border-color:var(--error);background:rgba(147,0,10,.15)}
+  .qcard.flag::after{content:"Xato — bittalab ko'riladi";position:absolute;top:12px;left:12px;font:600 10px/14px var(--mono);
+    background:var(--error-c);color:var(--error);padding:2px 6px;border-radius:3px}
+  .qpair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .qpair canvas,.qpair img,.qpair .noph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);display:block}
+  .qpair .noph{display:grid;place-items:center;color:var(--outline);font:500 11px/14px var(--mono)}
+  .qmeta{margin-top:6px;font-size:12px;line-height:16px} .qmeta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qmeta span{font:400 11px/14px var(--mono);color:var(--on-var)}
+  .qbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px}
+  .btn-ok{background:rgba(16,185,129,.15);border-color:rgba(78,222,163,.5);color:var(--primary)} .btn-ok:hover{background:rgba(16,185,129,.25)}
+
+  /* ── person ── */
+  .psearch{position:relative;flex:1;max-width:420px} .psearch input{width:100%}
+  .pres{position:absolute;top:34px;left:0;right:0;z-index:20;background:var(--s);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+  .pres:empty{display:none}
+  .pgrid{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr) 300px;gap:12px}
+  .pgrid > .panel{min-width:0}
+  .pphoto{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);border:1px solid var(--line);display:block}
+  .flagbox{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .flagbox .row{display:flex;gap:8px} .flagbox select,.flagbox input{flex:1;min-width:0}
+  .vrow{cursor:pointer}
+  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .looks .person,.looks .person img,.looks .person .noph{width:100%}
+  .looks .person img,.looks .person .noph{height:auto;aspect-ratio:1}
+
+  /* ── lightbox ── */
+  #lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:20px;cursor:zoom-out}
+  #lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--r)}
+
+  /* ── photo problems ── */
+  .pflags{margin-bottom:12px} .pflags summary{cursor:pointer;flex-wrap:wrap;row-gap:2px}
+  .pflags summary .t{white-space:nowrap}
+  .pflags table td:nth-child(2),.pflags table td:nth-child(3){font-family:var(--sans);white-space:normal;text-align:left}
+
+  /* tabs always get their own row: nine of them never share one with the controls without colliding */
+  .tabs{order:3;flex-basis:calc(100% + 32px);margin:0 -16px;padding:0 10px;height:42px;border-top:1px solid var(--line)}
+  .tab{height:42px}
+  @media (max-width:1500px){ .split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .c-thumbs{display:none}
+    .susp-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"img queue" "info queue"}
+    .s-info{max-height:42vh} .pgrid{grid-template-columns:240px minmax(0,1fr)} .pgrid > .p-looks{grid-column:1 / -1} }
+  @media (max-width:1280px){ #reviewer{width:96px} .brand .sub,.brand .sep{display:none} .progress .bar{display:none} }
+  @media (max-width:1180px){ .swtxt{display:none} .brand b{display:none} #day{max-width:210px} }
+  @media (max-width:1100px){
     #tab-review{grid-template-columns:1fr;overflow:auto} .rv-left .stage{flex:none;height:50vh}
-    .susp-grid,.split,.gsplit,.grid2,.grid3{grid-template-columns:1fr} #tab-susp.pad,#tab-gallery.pad{overflow:auto} }
+    .split,.gsplit,.grid3{grid-template-columns:1fr} #tab-gallery.pad,#tab-clusters.pad{overflow:auto}
+    .split > .panel,.gsplit > .panel{max-height:70vh} }
+  /* phones: tabs fold into a menu, panels stack, the page itself scrolls (RPT-6 12.1) */
+  @media (max-width:760px){
+    html,body{height:auto} body{overflow:auto}
+    header{padding:0 10px;gap:0 8px}
+    header > .brand b{font-size:13px;display:inline}
+    header > #menuBtn{display:flex;align-items:center;gap:6px;margin-left:auto;height:36px;font:500 12px/16px var(--mono)}
+    .controls #day{max-width:none}
+    #logout{margin-left:0}
+    .controls{order:4;flex-basis:100%;flex-wrap:wrap;gap:8px;height:auto !important;padding:0 0 10px}
+    .controls #day{flex:1 1 100%} .controls #filter,.controls #reviewer{flex:1 1 40%;width:auto} .progress{border-left:0;padding-left:0}
+    .tabs{display:none;order:3;flex-direction:column;height:auto;flex-basis:calc(100% + 20px);margin:0 -10px;padding:4px 0}
+    header.menu-open .tabs{display:flex} .tab{height:44px;text-align:left;padding:0 16px;border-bottom:0;border-left:2px solid transparent}
+    .tab.active{border-left-color:var(--primary)}
+    .wrap,.wrap > section{flex:none;min-height:auto;overflow:visible !important} .pad{padding:10px}
+    #tab-review{display:flex;flex-direction:column} .rv-left{padding:10px} .rv-left .stage{height:auto;aspect-ratio:16/9}
+    .kvgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .hints{display:none}
+    .rv-right{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:10px}
+    .rv-bottom{position:sticky;bottom:0;background:var(--s-low);padding:8px 0;z-index:5}
+    .susp-grid{display:flex;flex-direction:column} .s-img .stage{flex:none;height:auto;aspect-ratio:16/9} .s-info{max-height:none} .s-queue{max-height:60vh}
+    #tab-susp.pad,#tab-gallery.pad,#tab-clusters.pad{overflow:visible}
+    .pgrid{display:flex;flex-direction:column} .psearch{max-width:none} .pphoto{max-width:220px;margin:0 auto}
+    .qgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    .gwrap{max-height:60vh} .kpis{grid-template-columns:1fr 1fr} .kpi{min-height:0;padding:10px} .kpi .v{font-size:18px;line-height:24px} }
   @media (max-height:800px){ .refbox{height:96px} .verdicts button{height:38px} .cand{height:36px} .kvgrid{gap:3px 20px} }
 </style>
 </head>
@@ -277,14 +362,17 @@
       <option value="reviewed">Tekshirilgan</option>
     </select>
     <input id="reviewer" placeholder="Tekshiruvchi" aria-label="Tekshiruvchi ismi">
-    <label class="switch"><input type="checkbox" id="auto" checked> Javobni darhol ko'rsat</label>
+    <label class="switch" title="Javobni darhol ko'rsat"><input type="checkbox" id="auto" checked> <span class="swtxt">Javobni darhol ko'rsat</span></label>
     <div class="progress"><div class="bar"><span id="prog" style="width:0%"></span></div><span id="progtext"></span></div>
   </div>
+  <button id="menuBtn" aria-label="Bo'limlar menyusi" aria-expanded="false"><span id="menuLabel">Tekshirish</span> ☰</button>
   <nav class="tabs" aria-label="Bo'limlar">
     <button class="tab active" data-tab="review">Tekshirish</button>
+    <button class="tab" data-tab="quick">Tezkor</button>
+    <button class="tab" data-tab="susp">Shubhali</button>
+    <button class="tab" data-tab="person">Shaxs</button>
     <button class="tab" data-tab="stats">Statistika</button>
     <button class="tab" data-tab="recall">Recall</button>
-    <button class="tab" data-tab="susp">Shubhali</button>
     <button class="tab" data-tab="clusters">Klasterlar</button>
     <button class="tab" data-tab="report">Hisobot</button>
     <button class="tab" data-tab="gallery">Galereya</button>
@@ -364,6 +452,26 @@
     </aside>
   </section>
 
+  <!-- ── QUICK REVIEW (RPT-6 12.3/12.4) ── -->
+  <section id="tab-quick" class="pad hidden">
+    <div class="card qbar">
+      <button id="qsave" class="btn-ok">Belgilanmaganlarini "to'g'ri" deb saqlash <kbd>Enter</kbd></button>
+      <button id="qreload">Yangilash</button>
+      <button id="qflagged" class="hidden"></button>
+      <span id="qinfo" class="dim mono" style="font-size:11px"></span>
+    </div>
+    <p class="intro">Faqat ishonchli holatlar. Ikkala rasmda bir odam bo'lsa, hech narsa qilmang. Xato ko'ringan kartani bosing:
+      u saqlanmaydi va keyin <b>Tekshirish</b> oynasida bittalab ko'riladi.</p>
+    <div id="qgrid" class="qgrid"></div>
+  </section>
+
+  <!-- ── PERSON (RPT-6 12.3) ── -->
+  <section id="tab-person" class="pad hidden">
+    <div class="card qbar"><div class="psearch"><input id="pq" placeholder="Ism yoki ID bo'yicha qidiring" autocomplete="off">
+      <div id="pres" class="pres cands"></div></div><span id="pinfo" class="dim mono" style="font-size:11px"></span></div>
+    <div id="pbody"><div class="empty"><b>Odamni qidiring</b>Ism yoki ID kiriting. Boshqa oynalarda ismni bosib ham shu yerga o'tish mumkin.</div></div>
+  </section>
+
   <!-- ── STATS ── -->
   <section id="tab-stats" class="pad hidden">
     <div id="overall" class="kpis"></div>
@@ -386,14 +494,14 @@
       <span class="hints" style="margin-left:auto"><span><kbd>1</kbd>–<kbd>4</kbd> javob</span>·<span><kbd>↑</kbd><kbd>↓</kbd> harakat</span></span>
     </div>
     <div class="susp-grid">
-      <div class="col">
+      <div class="col s-img">
         <div class="stage"><img id="sshot" alt=""></div>
         <div class="refstrip" id="sref"></div>
       </div>
-      <div class="col">
+      <div class="col s-info">
         <div class="card"><div id="sinfo"></div><div class="verdicts" id="sbtns"></div><div id="sdone" class="dim mono" style="font-size:11px"></div></div>
       </div>
-      <div class="panel">
+      <div class="panel s-queue">
         <div class="panel-h"><span class="t">Navbat</span><span class="s" id="squeue"></span></div>
         <div class="scroll-y"><div class="qlist" id="slist"></div></div>
       </div>
@@ -433,6 +541,8 @@
     </div>
   </section>
 </main>
+<div id="lightbox" class="hidden" role="dialog" aria-label="Rasm"><img alt=""></div>
+<div id="toast" class="toast hidden" role="status"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -579,6 +689,7 @@ function reveal() {
   $('#answer').classList.remove('hidden');
   $('#blind').classList.add('hidden');
   $('#who').textContent = e.full_name || `user ${e.user_id}`;
+  $('#who').className = 'plink'; $('#who').dataset.person = e.user_id; $('#who').title = 'Shaxs sahifasi';
   $('#whoMeta').textContent = `id ${e.user_id} · ${e.role || ''} · similarity ${fmt(e.similarity ?? e.confidence)}`;
   const ref = $('#refimg');
   if (e.has_reference) { ref.src = `/img/reference/${e.user_id}`; ref.classList.remove('hidden'); }
@@ -719,7 +830,7 @@ systemctl --user restart attendance@in</pre></div>`;
     h += `<div class="panel"><div class="panel-h"><span class="t">Yo'qotilgan odamlar</span><span class="s">${r.missed.length} ta</span></div>
       <div class="panel-b scroll"><table><thead><tr><th>Ism</th><th>necha marta</th><th>eng yaxshi similarity</th>
       <th>eng kichik px</th><th>eng yaxshi frontallik</th></tr></thead><tbody>`;
-    for (const m of r.missed) h += `<tr><td style="font-family:var(--sans)">${esc(m.name ?? m.uid)}</td><td>${m.hits}</td>
+    for (const m of r.missed) h += `<tr><td style="font-family:var(--sans)">${plink(m.uid, m.name ?? m.uid)} <span class="faint">#${m.uid}</span></td><td>${m.hits}</td>
       <td>${m.best.toFixed(3)}</td><td>${m.min_px}</td><td>${(m.best_front ?? 0).toFixed(2)}</td></tr>`;
     h += '</tbody></table></div></div>';
   }
@@ -727,7 +838,7 @@ systemctl --user restart attendance@in</pre></div>`;
 }
 
 // ── wiring ──
-$('#day').onchange = loadDay;
+$('#day').onchange = () => { loadDay(); if (currentTab === 'quick') loadQuick(); };
 $('#filter').onchange = loadDay;
 $('#prev').onclick = () => move(-1);
 $('#next').onclick = () => move(1);
@@ -758,24 +869,34 @@ $('#userres').onclick = ev => {
   pickPerson(Number(el.dataset.uid));
 };
 
-const TABS = ['review', 'stats', 'recall', 'susp', 'clusters', 'report', 'gallery'];
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-  t.classList.add('active');
-  const which = t.dataset.tab;
+const TABS = ['review', 'quick', 'susp', 'person', 'stats', 'recall', 'clusters', 'report', 'gallery'];
+function showTab(which, load = true) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === which));
   for (const k of TABS) $('#tab-' + k).classList.toggle('hidden', which !== k);
   currentTab = which;
+  $('#menuLabel').textContent = document.querySelector(`.tab[data-tab="${which}"]`).textContent;
+  document.querySelector('header').classList.remove('menu-open');
+  $('#menuBtn').setAttribute('aria-expanded', 'false');
+  if (!load) return;
   if (which === 'review') { const e = events[idx]; if (e) drawOverlay(e); }
+  if (which === 'quick') loadQuick();
   if (which === 'stats') loadStats();
   if (which === 'recall') loadRecall();
   if (which === 'susp') loadSusp();
   if (which === 'clusters') loadClusters();
   if (which === 'report') loadReport();
   if (which === 'gallery') loadGallery();
-});
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+$('#menuBtn').onclick = () => {
+  const open = document.querySelector('header').classList.toggle('menu-open');
+  $('#menuBtn').setAttribute('aria-expanded', String(open));
+};
 
 document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !$('#lightbox').classList.contains('hidden')) { $('#lightbox').classList.add('hidden'); return; }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+  if (currentTab === 'quick' && ev.key === 'Enter') { ev.preventDefault(); quickSave(); return; }
   if (currentTab === 'susp') {
     if (['1', '2', '3', '4'].includes(ev.key)) { const b = document.querySelectorAll('#sbtns button')[Number(ev.key) - 1]; if (b) b.click(); }
     else if (ev.key === 'ArrowDown') { ev.preventDefault(); sMove(1); }
@@ -804,6 +925,7 @@ $('#blindHint').classList.toggle('hidden', $('#auto').checked);
 
 // ── 0001.A7: suspicious queue, clusters, report (data from the nightly analysis job) ──
 const KIND = {
+  vote_changed: ["Ovoz o'zgartirgan", "Trek ovozi birinchi mos kadrdan boshqa odamni tanlagan (yangi mantiq) — rasmdagi odam yozilgan odammi?", 'info'],
   low_margin: ['Zaif dalil', 'Yozilgan, lekin ikkinchi nomzod juda yaqin yoki similarity chegaraga yaqin', 'warn'],
   likely_wrong_person: ['Ehtimol boshqa odam', "Yuz qayta tahlil qilinganda boshqa odamga ko'proq o'xshadi", 'bad'],
   duplicate: ['Takror', 'Shu odam shu kamerada qisqa vaqt ichida yana yozilgan', 'info'],
@@ -813,7 +935,8 @@ const KIND = {
 };
 const FACE_CASE = k => k === 'missed' || k === 'unknown_face';
 const kchip = k => `<span class="chip ${KIND[k]?.[2] ?? ''}">${esc(KIND[k]?.[0] ?? k)}</span>`;
-const nm = (c, uid) => uid === null || uid === undefined ? '—' : `${esc(c.names[String(uid)] ?? 'id ' + uid)} <span class="faint">#${uid}</span>`;
+const plink = (uid, name) => `<span class="plink" data-person="${Number(uid)}">${esc(name)}</span>`;
+const nm = (c, uid) => uid === null || uid === undefined ? '—' : `${plink(uid, c.names[String(uid)] ?? 'id ' + uid)} <span class="faint">#${uid}</span>`;
 
 async function loadSusp() {
   let r;
@@ -829,7 +952,7 @@ async function loadSusp() {
   $('#slist').innerHTML = cases.map((c, i) => `<div class="qitem" data-i="${i}">
       <img src="${c.face_id ? `/img/face/${c.face_id}` : `/img/snapshot/${encodeURIComponent(c.event_id)}`}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
       <div class="meta2"><div>${kchip(c.kind)}</div><div>${nm(c, c.user_id)}</div><div class="t">${esc(c.seen_at)}</div></div>
-      <span class="chip" style="margin-left:auto">${c.score.toFixed(2)}</span></div>`).join('') || '<p class="dim" style="padding:12px">Navbat bo\'sh.</p>';
+      <span class="chip" style="margin-left:auto">${c.kind === 'vote_changed' ? `${c.detail.votes ?? '?'} ovoz` : c.score.toFixed(2)}</span></div>`).join('') || '<p class="dim" style="padding:12px">Navbat bo\'sh.</p>';
   sRender();
 }
 
@@ -838,7 +961,7 @@ function sMove(d) { if (!cases.length) return; sIdx = Math.min(cases.length - 1,
 function sRender() {
   document.querySelectorAll('.qitem').forEach(x => x.classList.toggle('sel', Number(x.dataset.i) === sIdx));
   const c = cases[sIdx];
-  if (!c) { $('#sinfo').innerHTML = '<p class="dim">Holat tanlanmagan.</p>'; $('#sbtns').innerHTML = ''; $('#sshot').removeAttribute('src'); $('#sref').innerHTML = ''; $('#sdone').textContent = ''; return; }
+  if (!c) { $('#sinfo').innerHTML = `<p class="dim">${cases.length ? 'Holat tanlanmagan.' : "Bu tur va holat bo'yicha navbat bo'sh."}</p>`; $('#sbtns').innerHTML = ''; $('#sshot').removeAttribute('src'); $('#sref').innerHTML = ''; $('#sdone').textContent = ''; return; }
   document.querySelector(`.qitem[data-i="${sIdx}"]`)?.scrollIntoView({block: 'nearest'});
   $('#sshot').src = `/img/snapshot/${encodeURIComponent(c.event_id)}`;
   const d = c.detail, other = d.offline_uid ?? d.other_uid ?? d.matched_uid ?? null;
@@ -898,12 +1021,12 @@ async function loadClusters() {
   catch (e) { $('#clist').innerHTML = `<p class="dim" style="padding:12px">${esc(e.message)}</p>`; return; }
   $('#ccount').textContent = `${rows.length} ta`;
   $('#clist').innerHTML = rows.length ? `<table><thead><tr><th>Klaster</th><th>Yuz</th><th>Visit</th><th>Xil odam</th>
-      <th style="text-align:left">Asosiy odam</th><th>Ulushi</th><th style="text-align:left">Namuna</th></tr></thead><tbody>${rows.map(r => `
+      <th style="text-align:left">Asosiy odam</th><th>Ulushi</th><th class="c-thumbs" style="text-align:left">Namuna</th></tr></thead><tbody>${rows.map(r => `
       <tr data-c="${r.cluster_id}"><td>#${r.cluster_id}</td><td>${r.size}</td><td>${r.n_events}</td>
       <td><span class="chip ${r.n_users > 2 ? 'bad' : 'warn'}">${r.n_users}</span></td>
       <td style="text-align:left;font-family:var(--sans)">${esc(r.top_name ?? r.top_uid ?? '—')}</td>
       <td>${mbar(r.top_share, 'info')}${pct(r.top_share, 0)}</td>
-      <td><div class="thumbs">${r.sample_faces.slice(0, 6).map(f => `<img src="/img/face/${f}" loading="lazy" alt="">`).join('')}</div></td></tr>`).join('')}
+      <td class="c-thumbs"><div class="thumbs">${r.sample_faces.slice(0, 6).map(f => `<img src="/img/face/${f}" loading="lazy" alt="">`).join('')}</div></td></tr>`).join('')}
       </tbody></table>` : '<p class="dim" style="padding:12px">Aralash klaster topilmadi.</p>';
   document.querySelectorAll('#clist tr[data-c]').forEach(tr => tr.onclick = () => {
     document.querySelectorAll('#clist tr').forEach(x => x.classList.remove('sel'));
@@ -963,10 +1086,10 @@ async function loadReport() {
     </div>
     <div class="panel"><div class="panel-h"><span class="t">Tarix</span><span class="s"><span style="color:var(--primary)">━ aniqlik</span> ·
       <span style="color:var(--error)">━ FAR ×20</span> · <span style="color:var(--tertiary)">━ FRR ×20</span></span></div>
-      <div class="panel-b">${hist.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:120px;display:block">
+      <div class="panel-b">${hist.length < 2 ? '<p class="dim" style="margin:0">Grafik uchun kamida 2 kunlik tarix kerak — kechki tahlil har kuni bitta nuqta qo\'shadi.</p>' : `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:120px;display:block">
         <polyline fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts('precision')}"/>
         <polyline fill="none" stroke="var(--error)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts2('far')}"/>
-        <polyline fill="none" stroke="var(--tertiary)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts2('frr_estimated')}"/></svg>` : ''}
+        <polyline fill="none" stroke="var(--tertiary)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts2('frr_estimated')}"/></svg>`}
         <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Kun</th><th>Aniqlik</th><th>FAR</th><th>FRR</th><th>Tekshirilgan</th></tr></thead><tbody>
         ${r.history.map(d => `<tr><td>${esc(d.day)}</td><td class="${tone(d.precision)}">${pct(d.precision)}</td><td>${pct(d.far, 2)}</td>
         <td>${pct(d.frr_estimated, 2)}</td><td>${d.reviewed ?? '—'}</td></tr>`).join('')}</tbody></table></div></div></div>
@@ -987,7 +1110,7 @@ let galleryN = 0;
 
 const person = (p, sim) => `<figure class="person">${p.has_reference
     ? `<img src="/img/reference/${p.id}" loading="lazy" alt="">` : '<div class="noph">rasm yo\'q</div>'}
-  <figcaption><b title="${esc(p.full_name ?? '#' + p.id)}">${esc(p.full_name ?? '#' + p.id)}</b><span>${esc(p.role ?? '')} · id ${p.id}
+  <figcaption><b title="${esc(p.full_name ?? '#' + p.id)}" class="plink" data-person="${Number(p.id)}">${esc(p.full_name ?? '#' + p.id)}</b><span>${esc(p.role ?? '')} · id ${p.id}
   ${p.sammu_user_id ? '<br>sammu ' + esc(p.sammu_user_id) : ''}</span>${sim !== undefined ? `<br><span>o'xshashlik</span> <b style="display:inline;color:var(--primary)">${sim.toFixed(3)}</b>` : ''}</figcaption></figure>`;
 
 function sizeHeat() {
@@ -1001,7 +1124,13 @@ function sizeHeat() {
 async function loadGallery() {
   let g;
   try { g = await j('/api/gallery'); }
-  catch (e) { $('#gsum').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
+  catch (e) {
+    $('#gsum').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>Galereya tahlili hali tayyor emas</b>
+      Kechki tahlil (har kuni 03:38) tugagach bu yerda bazadagi odamlarning o'xshashlik matritsasi chiqadi.</div>`;
+    document.querySelector('.gsplit').classList.add('hidden');
+    return;
+  }
+  document.querySelector('.gsplit').classList.remove('hidden');
   galleryN = g.n;
   const s = g.stats, ident = g.groups.filter(x => x.identical), alike = g.groups.filter(x => !x.identical);
   const people = a => a.reduce((n, x) => n + x.members.length, 0);
@@ -1017,12 +1146,172 @@ async function loadGallery() {
       ${x.same_photo_file ? '<span class="chip">rasm fayllari bayt-bayt bir xil</span>' : ''}</div>
     <div class="gpeople">${x.people.map(p => person(p)).join('')}</div>
     ${x.identical ? '<div class="act">Rasm kimniki? → qolganlariga sammu.uz\'da to\'g\'ri rasm</div>' : ''}</div>`;
-  $('#ggroups').innerHTML = `<div class="ghead"><span class="t" style="font:500 15px/22px var(--sans)">Bir xil rasmli guruhlar (${ident.length})</span>
+  $('#ggroups').innerHTML = `<div id="pflags"></div><div class="ghead"><span class="t" style="font:500 15px/22px var(--sans)">Bir xil rasmli guruhlar (${ident.length})</span>
     <span class="s mono dim" style="font-size:11px">${nf(s.pairs)} juftlik · ${esc(g.generated_at)} UTC</span></div>
     ${ident.map(card).join('') || '<p class="dim">Yo\'q.</p>'}
     <div class="ghead" style="margin-top:16px"><span class="t" style="font:500 15px/22px var(--sans)">O'xshash yuzlar (${alike.length})</span></div>
     ${alike.map((x, k) => card(x, k)).join('') || '<p class="dim">Yo\'q.</p>'}`;
+  loadPhotoFlags();
 }
+
+// ── enrolment photo problems (RPT-6 12.3) ──
+const REASON = {wrong_person: "boshqa odamning rasmi", poor_quality: 'sifatsiz rasm', duplicate: "boshqa odam bilan bir xil rasm", other: 'boshqa sabab'};
+async function loadPhotoFlags() {
+  let rows;
+  try { rows = await j('/api/photo-flags'); } catch (e) { $('#pflags').innerHTML = ''; return; }
+  const manual = rows.filter(r => r.source === 'manual').length;
+  $('#pflags').innerHTML = `<details class="pflags panel" open><summary class="panel-h"><span class="t">Rasm muammolari: ${rows.length}</span>
+    <span class="s">${manual} ta qo'lda · ${rows.length - manual} ta galereyadan · <a href="/api/photo-flags.csv" download>CSV yuklab olish</a></span></summary>
+    <div class="panel-b scroll" style="max-height:260px"><table><thead><tr><th>ID</th><th style="text-align:left">Ism</th><th style="text-align:left">Sabab</th>
+    <th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.user_id}</td>
+    <td>${plink(r.user_id, r.person.full_name ?? r.user_id)}</td><td>${esc(REASON[r.reason] ?? r.reason)}${r.note ? ` <span class="faint">· ${esc(r.note)}</span>` : ''}
+      <span class="faint">· ${r.source === 'manual' ? esc(r.reviewer) : 'galereya'}</span></td>
+    <td>${r.source === 'manual' ? `<button class="iconbtn" data-unflag="${r.user_id}" title="Belgini olib tashlash">✕</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div></details>`;
+  document.querySelectorAll('[data-unflag]').forEach(b => b.onclick = async () => {
+    await j(`/api/photo-flag/${b.dataset.unflag}`, {method: 'DELETE'}); loadPhotoFlags();
+  });
+}
+
+// ── quick review (RPT-6 12.3/12.4) ──
+let quick = [], quickFlagged = JSON.parse(sessionStorage.getItem('quickFlagged') || '[]');
+const keepFlagged = () => sessionStorage.setItem('quickFlagged', JSON.stringify(quickFlagged));
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3000); }
+
+function cropInto(canvas, eid, b) {
+  const im = new Image();
+  im.onload = () => {
+    // the face box plus 30% margin, squared
+    const side = Math.max(b.bbox_w, b.bbox_h) * 1.6, cx = b.bbox_x + b.bbox_w / 2, cy = b.bbox_y + b.bbox_h / 2;
+    const sx = Math.max(0, Math.min(im.naturalWidth - side, cx - side / 2)), sy = Math.max(0, Math.min(im.naturalHeight - side, cy - side / 2));
+    canvas.width = canvas.height = 200;
+    canvas.getContext('2d').drawImage(im, sx, sy, side, side, 0, 0, 200, 200);
+  };
+  im.src = `/img/snapshot/${encodeURIComponent(eid)}`;
+}
+
+async function loadQuick() {
+  const day = $('#day').value;
+  if (!day) return;
+  const skip = quickFlagged.map(id => '&exclude=' + encodeURIComponent(id)).join('');
+  const r = await j(`/api/quick?day=${day}&limit=20${skip}`);
+  quick = r.items;
+  $('#qinfo').textContent = `${day} · o'xshashlik ≥ ${r.min_sim}, margin ≥ ${r.min_margin} · qolgan ${nf(r.remaining)} ta`;
+  $('#qsave').disabled = !quick.length;
+  $('#qgrid').innerHTML = quick.map((q, i) => `<div class="qcard" data-i="${i}">
+      <div class="qpair">${q.face_id ? `<img src="/img/face/${q.face_id}" alt="" title="kadrdagi yuz">` : '<canvas title="kadrdagi yuz"></canvas>'}${q.has_reference ? `<img src="/img/reference/${q.user_id}" alt="" title="bazadagi rasm">` : '<div class="noph">rasm yo\'q</div>'}</div>
+      <div class="qmeta"><b>${esc(q.full_name ?? q.user_id)}</b><span>${esc((q.seen_at || '').slice(11, 16))} · ${fmt(q.similarity, 2)} · m ${fmt(q.margin, 2)}</span></div></div>`).join('')
+    || `<div class="card empty" style="grid-column:1/-1"><b>Bu kunda ishonchli tekshirilmagan holat qolmadi</b>Qolganlari Tekshirish oynasida bittalab ko'riladi.</div>`;
+  document.querySelectorAll('.qcard').forEach(card => {
+    const q = quick[Number(card.dataset.i)];
+    if (!q.face_id) cropInto(card.querySelector('canvas'), q.id, q);
+    card.onclick = () => card.classList.toggle('flag');
+  });
+  showFlaggedButton();
+}
+
+function showFlaggedButton() {
+  $('#qflagged').classList.toggle('hidden', !quickFlagged.length);
+  $('#qflagged').textContent = `Xato deb belgilangan ${quickFlagged.length} tani Tekshirish'da ochish`;
+}
+
+async function quickSave() {
+  if (!quick.length) return;
+  const flagged = new Set([...document.querySelectorAll('.qcard.flag')].map(c => quick[Number(c.dataset.i)].id));
+  const ok = quick.filter(q => !flagged.has(q.id)).map(q => q.id);
+  if (ok.length) {
+    const r = await j('/api/verdicts/bulk', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({event_ids: ok, verdict: 'correct', reviewer: $('#reviewer').value || 'reviewer'})});
+    toast(`${r.saved} ta "to'g'ri" deb saqlandi${flagged.size ? `, ${flagged.size} ta bittalab ko'rish uchun qoldi` : ''}`);
+  }
+  quickFlagged = [...new Set([...quickFlagged, ...flagged])]; keepFlagged();
+  refreshProgress();
+  loadQuick();
+}
+
+$('#qsave').onclick = quickSave;
+$('#qreload').onclick = loadQuick;
+$('#qflagged').onclick = async () => {
+  const all = await j(`/api/day/${$('#day').value}?only=unreviewed`);
+  events = all.filter(e => quickFlagged.includes(e.id));
+  quickFlagged = []; keepFlagged();
+  idx = 0;
+  showTab('review', false);
+  render();
+};
+
+// ── person page (RPT-6 12.3) ──
+let personTimer;
+$('#pq').oninput = () => {
+  clearTimeout(personTimer);
+  personTimer = setTimeout(async () => {
+    const q = $('#pq').value.trim();
+    if (/^\d+$/.test(q)) { $('#pres').innerHTML = candRow(Number(q), null, `ID ${q}`, 'ochish', null, false); return; }
+    if (q.length < 2) { $('#pres').innerHTML = ''; return; }
+    const users = await j('/api/users?q=' + encodeURIComponent(q));
+    $('#pres').innerHTML = users.map(u => candRow(u.id, null, u.full_name, `id ${u.id} · ${u.role ?? ''}`, null, false)).join('')
+      || '<p class="dim" style="padding:10px;margin:0">Topilmadi.</p>';
+  }, 250);
+};
+$('#pres').onclick = ev => { const el = ev.target.closest('.cand'); if (el) openPerson(Number(el.dataset.uid)); };
+
+async function openPerson(uid) {
+  showTab('person', false);
+  $('#pres').innerHTML = ''; $('#pq').value = '';
+  let r;
+  try { r = await j(`/api/person/${uid}`); }
+  catch (e) { $('#pbody').innerHTML = `<div class="card empty"><b>Odam topilmadi</b>ID ${esc(uid)}</div>`; return; }
+  const p = r.person, f = r.photo_flag, T = r.trend;
+  $('#pinfo').textContent = `${nf(r.visits_total)} ta tashrif`;
+  const W = 600, H = 90, y = v => (H - 6 - Math.max(0, Math.min(1, (v - 0.3) / 0.5)) * (H - 12)).toFixed(1);
+  const xs = i => (T.length < 2 ? W / 2 : i * W / (T.length - 1)).toFixed(1);
+  const trend = T.length < 2 ? '<p class="dim" style="margin:0">Trend uchun kamida 2 kunlik tashrif kerak.</p>'
+    : `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;display:block">
+      <polyline fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" points="${T.map((d, i) => `${xs(i)},${y(d.avg ?? 0)}`).join(' ')}"/>
+      <polyline fill="none" stroke="var(--tertiary)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${T.map((d, i) => `${xs(i)},${y(d.min ?? 0)}`).join(' ')}"/></svg>
+      <div class="lbl" style="margin-top:4px"><span style="color:var(--primary)">━ kunlik o'rtacha</span> · <span style="color:var(--tertiary)">━ kunlik eng past</span> · ${esc(T[0].day)} – ${esc(T[T.length - 1].day)}</div>`;
+  const vchip = v => v ? `<span class="chip ${v === 'correct' ? 'ok' : v === 'wrong_person' ? 'bad' : 'warn'}">${esc(v)}</span>` : '<span class="faint">—</span>';
+  $('#pbody').innerHTML = `<div class="pgrid">
+    <div class="panel"><div class="panel-b">
+      ${p.has_reference ? `<img class="pphoto" src="/img/reference/${p.id}" alt="">` : '<div class="pphoto empty">rasm yo\'q</div>'}
+      <h3 style="margin-top:10px;font-size:16px">${esc(p.full_name ?? '#' + p.id)}</h3>
+      <div class="lbl" style="margin-top:4px">id ${p.id}${p.sammu_user_id ? ' · sammu ' + esc(p.sammu_user_id) : ''} · ${esc(p.role ?? '')}${p.enrollment_status ? ' · ' + esc(p.enrollment_status) : ''}</div>
+      ${r.recorded_as_other ? `<p class="callout" style="margin-top:10px">Tekshiruvda ${r.recorded_as_other} marta boshqa odam nomiga yozilgani aniqlangan.</p>` : ''}
+      <div class="flagbox"><div class="lbl">Bazadagi rasm muammosi</div>
+        ${f ? `<div><span class="chip bad">${esc(REASON[f.reason] ?? f.reason)}</span> <span class="faint mono" style="font-size:11px">${esc(f.reviewer)} · ${esc(f.flagged_at)}</span>${f.note ? `<div class="dim">${esc(f.note)}</div>` : ''}</div>` : ''}
+        <div class="row"><select id="pfreason">${Object.entries(REASON).map(([k, v]) => `<option value="${k}" ${f?.reason === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <input id="pfnote" placeholder="Izoh (ixtiyoriy)" value="${esc(f?.note ?? '')}">
+        <div class="row"><button id="pfsave" class="v-bad">${f ? 'Yangilash' : 'Belgilash'}</button>${f ? '<button id="pfclear">Belgini olib tashlash</button>' : ''}</div>
+      </div>
+    </div></div>
+    <div class="panel"><div class="panel-h"><span class="t">Tashriflar</span><span class="s">oxirgi ${r.visits.length} ta · bosing — kadr</span></div>
+      <div class="panel-b">${trend}</div>
+      <div class="scroll-y panel-b" style="padding-top:0"><table><thead><tr><th>Vaqt</th><th>Kamera</th><th>O'xshashlik</th><th>Margin</th><th>px</th><th>Javob</th></tr></thead>
+      <tbody>${r.visits.map(v => `<tr class="vrow" data-e="${esc(v.id)}" data-img="${v.has_image ? 1 : 0}"><td>${esc((v.seen_at || '').replace('T', ' ').slice(0, 16))}</td><td>${esc(v.camera_id)}</td>
+        <td>${fmt(v.similarity ?? v.confidence)}</td><td>${fmt(v.margin)}</td><td>${v.face_px ?? '—'}</td><td>${vchip(v.verdict)}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="panel p-looks"><div class="panel-h"><span class="t">O'xshash odamlar</span><span class="s">galereya, ≥ 0.45</span></div>
+      <div class="scroll-y panel-b">${r.lookalikes.length ? `<div class="looks">${r.lookalikes.map(x => person(x, x.sim)).join('')}</div>` : '<p class="dim">O\'xshash odam topilmadi.</p>'}</div></div>
+  </div>`;
+  document.querySelectorAll('#pbody .vrow').forEach(tr => tr.onclick = () => {
+    if (tr.dataset.img !== '1') { toast('Bu tashrif uchun kadr saqlanmagan'); return; }
+    $('#lightbox img').src = `/img/snapshot/${encodeURIComponent(tr.dataset.e)}`; $('#lightbox').classList.remove('hidden');
+  });
+  $('#pfsave').onclick = async () => {
+    await j('/api/photo-flag', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({user_id: p.id, reason: $('#pfreason').value, note: $('#pfnote').value || null, reviewer: $('#reviewer').value || 'reviewer'})});
+    toast('Rasm muammosi belgilandi'); openPerson(p.id);
+  };
+  if ($('#pfclear')) $('#pfclear').onclick = async () => { await j(`/api/photo-flag/${p.id}`, {method: 'DELETE'}); toast('Belgi olib tashlandi'); openPerson(p.id); };
+}
+
+$('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+// any name with data-person opens that person's page (except while picking the real identity)
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-person]');
+  if (!el || el.closest('.picking') || el.closest('.pres')) return;
+  ev.preventDefault();
+  openPerson(Number(el.dataset.person));
+});
 
 $('#gzoom').onchange = sizeHeat;
 window.addEventListener('resize', () => { if (currentTab === 'gallery') sizeHeat(); });

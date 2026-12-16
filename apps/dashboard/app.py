@@ -17,8 +17,10 @@ and the snapshot directory, so it cannot disturb recognition. Binds to
 from __future__ import annotations
 
 import asyncio
+import csv
 import hashlib
 import hmac
+import io
 import json
 import os
 import secrets
@@ -31,10 +33,10 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
@@ -499,6 +501,7 @@ REVIEW_DATA = Path(os.environ.get("REVIEW_DATA", "/home/attendance/review-data")
 ANALYSIS_DB = REVIEW_DATA / "analysis.db"
 CROPS_ROOT = (REVIEW_DATA / "crops").resolve()
 CASE_KINDS = (
+    "vote_changed",  # live DB: the frame vote recorded someone other than the first matched frame
     "low_margin",
     "likely_wrong_person",
     "duplicate",
@@ -555,15 +558,8 @@ def analysis_report():
     return {"report": json.loads(row["value"]), "history": history}
 
 
-@app.get("/api/suspicious")
-def suspicious(
-    kind: str = Query("all", pattern="^(all|" + "|".join(CASE_KINDS) + ")$"),
-    only: str = Query("unreviewed", pattern="^(all|unreviewed|reviewed)$"),
-    day: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
-    limit: int = Query(200, ge=1, le=1000),
-):
-    """The review queue: worst first. Event cases are judged with /api/verdict,
-    face cases (missed, unknown_face) with /api/face-label."""
+def _analysis_cases(kind: str, day: str | None) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Cases from the nightly job; with kind=all and no nightly data yet, none (the vote cases still show)."""
     where, params = [], []
     if kind != "all":
         where.append("s.kind = ?")
@@ -580,12 +576,34 @@ def suspicious(
     if where:
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY s.score DESC"
-    with adb() as conn:
-        rows = [dict(r) for r in conn.execute(sql, params)]
-        counts = {
-            r["kind"]: r["n"]
-            for r in conn.execute("SELECT kind, COUNT(*) n FROM suspicious GROUP BY kind")
-        }
+    try:
+        with adb() as conn:
+            rows = [dict(r) for r in conn.execute(sql, params)]
+            counts = {
+                r["kind"]: r["n"]
+                for r in conn.execute("SELECT kind, COUNT(*) n FROM suspicious GROUP BY kind")
+            }
+    except HTTPException:
+        if kind != "all":
+            raise  # a nightly-job kind was asked for and there is no nightly data
+        return [], {}
+    return rows, counts
+
+
+@app.get("/api/suspicious")
+def suspicious(
+    kind: str = Query("all", pattern="^(all|" + "|".join(CASE_KINDS) + ")$"),
+    only: str = Query("unreviewed", pattern="^(all|unreviewed|reviewed)$"),
+    day: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    limit: int = Query(200, ge=1, le=1000),
+):
+    """The review queue: worst first. Event cases are judged with /api/verdict,
+    face cases (missed, unknown_face) with /api/face-label."""
+    vote_rows = _vote_cases(day) if kind in ("all", "vote_changed") else []
+    rows, counts = _analysis_cases(kind, day) if kind != "vote_changed" else ([], {})
+    if vote_rows or kind == "vote_changed":
+        counts["vote_changed"] = len(_vote_cases(None)) if day else len(vote_rows)
+    rows = vote_rows + rows
     ids = [r["event_id"] for r in rows]
     verdicts: dict[str, str] = {}
     with db() as conn:
@@ -597,7 +615,8 @@ def suspicious(
                 verdicts[v["event_id"]] = v["verdict"]
     out = []
     for r in rows:
-        r["detail"] = json.loads(r["detail"])
+        if isinstance(r["detail"], str):
+            r["detail"] = json.loads(r["detail"])
         face_case = r["kind"] in ("missed", "unknown_face")
         r["review"] = r["face_label"] if face_case else verdicts.get(r["event_id"])
         if only == "unreviewed" and r["review"] is not None:
@@ -614,6 +633,51 @@ def suspicious(
     for r in out:
         r["names"] = {str(k): v for k, v in names.items()}
     return {"counts": counts, "cases": out}
+
+
+def _cols(conn: sqlite3.Connection, table: str) -> set[str]:
+    """Columns of a table (empty if it does not exist); table names come from code, never from a request."""
+    return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _vote_cases(day: str | None) -> list[dict[str, Any]]:
+    """Visits whose identity the frame vote changed (event_metrics.first_user_id != user_id)."""
+    with db() as conn:
+        if "first_user_id" not in _cols(conn, "event_metrics"):
+            return []  # production DB older than migration 20261217_0010
+        sql = (
+            "SELECT e.id event_id, substr(replace(e.seen_at,'T',' '),1,10) day, e.seen_at, e.camera_id,"
+            " e.user_id, m.first_user_id, m.votes, m.vote_users FROM event_metrics m"
+            " JOIN recognition_events e ON e.id = m.event_id"
+            " WHERE m.first_user_id IS NOT NULL AND m.first_user_id != e.user_id"
+        )
+        params: list[Any] = []
+        if day:
+            sql += " AND substr(replace(e.seen_at,'T',' '),1,10) = ?"
+            params.append(day)
+        rows = conn.execute(sql + " ORDER BY e.seen_at DESC LIMIT 1000", params).fetchall()
+    return [
+        {
+            "id": f"vote-{r['event_id']}",
+            "kind": "vote_changed",
+            "day": r["day"],
+            "event_id": r["event_id"],
+            "face_id": None,
+            "score": float(r["votes"] or 0),
+            "detail": {
+                "other_uid": r["first_user_id"],
+                "votes": r["votes"],
+                "vote_users": r["vote_users"],
+            },
+            "seen_at": r["seen_at"],
+            "camera_id": r["camera_id"],
+            "user_id": r["user_id"],
+            "crop_rel": None,
+            "face_label": None,
+            "label_user_id": None,
+        }
+        for r in rows
+    ]
 
 
 class FaceLabelIn(BaseModel):
@@ -775,6 +839,293 @@ def face_crop(face_id: int):
     if path is None or not path.is_relative_to(CROPS_ROOT) or not path.is_file():
         raise HTTPException(404, "no crop for this face")
     return FileResponse(path, media_type="image/jpeg")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Quick review (RPT-6 12.3/12.4): a grid of confident cases only, confirmed in bulk.
+# Low-confidence visits stay in the one-by-one Tekshirish view.
+# ─────────────────────────────────────────────────────────────────────────────
+
+QUICK_MIN_SIM = float(os.environ.get("QUICK_MIN_SIM", "0.55"))
+QUICK_MIN_MARGIN = float(os.environ.get("QUICK_MIN_MARGIN", "0.10"))
+QUICK_MAX = 50
+
+
+@app.get("/api/quick")
+def quick(
+    day: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    limit: int = Query(20, ge=1, le=QUICK_MAX),
+    exclude: Annotated[list[str] | None, Query(max_length=200)] = None,
+):
+    """`exclude`: visits the reviewer already marked as wrong here; they are judged one by one, never in bulk."""
+    out: dict[str, Any] = {
+        "min_sim": QUICK_MIN_SIM,
+        "min_margin": QUICK_MIN_MARGIN,
+        "remaining": 0,
+        "items": [],
+    }
+    with db() as conn:
+        if "margin" not in _cols(conn, "event_metrics"):
+            return out
+        where = (
+            " FROM recognition_events e JOIN event_metrics m ON m.event_id = e.id"
+            " LEFT JOIN review_verdicts v ON v.event_id = e.id"
+            " WHERE substr(replace(e.seen_at,'T',' '),1,10) = ? AND v.verdict IS NULL"
+            " AND m.similarity >= ? AND m.margin >= ? AND e.snapshot_url IS NOT NULL AND m.bbox_w IS NOT NULL"
+        )
+        skip = sorted(set(exclude or []))
+        if skip:
+            where += f" AND e.id NOT IN ({','.join('?' * len(skip))})"
+        args = (day, QUICK_MIN_SIM, QUICK_MIN_MARGIN, *skip)
+        out["remaining"] = conn.execute("SELECT COUNT(*)" + where, args).fetchone()[0]
+        rows = conn.execute(
+            "SELECT e.id, e.user_id, e.full_name, e.seen_at, e.camera_id, m.similarity, m.margin, m.face_px,"
+            " m.bbox_x, m.bbox_y, m.bbox_w, m.bbox_h" + where + " ORDER BY e.seen_at LIMIT ?",
+            (*args, limit),
+        ).fetchall()
+    # The nightly job keeps a small crop of each event face; a full snapshot is ~1.7 MB, so the grid
+    # uses the crop when there is one and crops the snapshot in the browser only for visits it has not seen yet.
+    face_ids: dict[str, int] = {}
+    if rows and ANALYSIS_DB.is_file():
+        marks = ",".join("?" * len(rows))
+        with adb() as a:
+            face_ids = {
+                f["event_id"]: f["id"]
+                for f in a.execute(
+                    f"SELECT event_id, id FROM faces WHERE is_event_face = 1 AND crop_rel IS NOT NULL"  # nosec B608
+                    f" AND event_id IN ({marks})",
+                    [r["id"] for r in rows],
+                )
+            }
+    for r in rows:
+        item = dict(r)
+        item["has_reference"] = (REFERENCE_ROOT / f"{r['user_id']}.jpg").is_file()
+        item["face_id"] = face_ids.get(r["id"])
+        out["items"].append(item)
+    return out
+
+
+class BulkVerdictIn(BaseModel):
+    event_ids: list[str] = Field(min_length=1, max_length=QUICK_MAX)
+    verdict: Literal["correct"] = (
+        "correct"  # bulk only ever confirms; anything else is judged one by one
+    )
+    reviewer: str = Field("reviewer", max_length=100)
+
+
+@app.post("/api/verdicts/bulk")
+def bulk_verdicts(payload: BulkVerdictIn):
+    """Confirm many visits at once. A visit that already has a verdict is never overwritten."""
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
+    saved = 0
+    with db(write=True) as conn:
+        for eid in dict.fromkeys(payload.event_ids):
+            cur = conn.execute(
+                "INSERT INTO review_verdicts (id, event_id, verdict, actual_user_id, reviewer, note, reviewed_at)"
+                " SELECT ?, id, ?, NULL, ?, 'tezkor', ? FROM recognition_events WHERE id = ?"
+                " ON CONFLICT(event_id) DO NOTHING",
+                (str(uuid.uuid4()), payload.verdict, payload.reviewer, now, eid),
+            )
+            saved += cur.rowcount
+    return {"saved": saved, "skipped": len(set(payload.event_ids)) - saved}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Person page (RPT-6 12.3): one enrolled person — photo, visits, similarity trend, look-alikes.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@app.get("/api/person/{user_id}")
+def person_page(user_id: int, limit: int = Query(300, ge=1, le=2000)):
+    info = _people({user_id})[user_id]
+    if "full_name" not in info:
+        raise HTTPException(404, "bunday odam yo'q")
+    with db() as conn:
+        has_m = "similarity" in _cols(conn, "event_metrics")
+        metric_cols = (
+            "m.similarity, m.margin, m.face_px"
+            if has_m
+            else "NULL similarity, NULL margin, NULL face_px"
+        )
+        join = " LEFT JOIN event_metrics m ON m.event_id = e.id" if has_m else ""
+        visits = [
+            dict(r)
+            for r in conn.execute(
+                f"SELECT e.id, e.seen_at, e.camera_id, e.confidence, {metric_cols}, v.verdict, v.actual_user_id,"  # nosec B608 - fixed fragments
+                f" e.snapshot_url FROM recognition_events e{join} LEFT JOIN review_verdicts v ON v.event_id = e.id"
+                " WHERE e.user_id = ? ORDER BY e.seen_at DESC LIMIT ?",
+                (user_id, limit),
+            )
+        ]
+        total = conn.execute(
+            "SELECT COUNT(*) FROM recognition_events WHERE user_id = ?", (user_id,)
+        ).fetchone()[0]
+        recorded_as_other = conn.execute(
+            "SELECT COUNT(*) FROM review_verdicts WHERE verdict = 'wrong_person' AND actual_user_id = ?",
+            (user_id,),
+        ).fetchone()[0]
+    trend: dict[str, dict[str, Any]] = {}
+    for v in visits:
+        v["has_image"] = _resolve_snapshot(v.pop("snapshot_url")) is not None
+        sim = v["similarity"] if v["similarity"] is not None else v["confidence"]
+        t = trend.setdefault(v["seen_at"][:10], {"day": v["seen_at"][:10], "n": 0, "sims": []})
+        t["n"] += 1
+        if sim is not None:
+            t["sims"].append(sim)
+    days = []
+    for t in sorted(trend.values(), key=lambda x: x["day"]):
+        sims = t.pop("sims")
+        t["avg"] = round(sum(sims) / len(sims), 4) if sims else None
+        t["min"] = round(min(sims), 4) if sims else None
+        days.append(t)
+    lookalikes: list[dict[str, Any]] = []
+    if GALLERY_JSON.is_file():
+        g = _gallery()
+        near = [
+            (p["b"] if p["a"] == user_id else p["a"], p["sim"])
+            for p in g["pairs"]
+            if user_id in (p["a"], p["b"])
+        ]
+        people = _people({u for u, _ in near})
+        lookalikes = [
+            {**people[u], "sim": sim} for u, sim in sorted(near, key=lambda x: -x[1])[:12]
+        ]
+    flag = None
+    if ANALYSIS_DB.is_file():
+        with adb(write=True) as conn:
+            conn.executescript(PHOTO_FLAGS_SQL)
+            row = conn.execute("SELECT * FROM photo_flags WHERE user_id = ?", (user_id,)).fetchone()
+            flag = dict(row) if row else None
+    return {
+        "person": info,
+        "visits_total": total,
+        "recorded_as_other": recorded_as_other,
+        "visits": visits,
+        "trend": days,
+        "lookalikes": lookalikes,
+        "photo_flag": flag,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Enrolment photo problems (RPT-6 12.3): flagged by a reviewer, plus every person whose photo
+# is byte-identical or near-identical to someone else's (gallery job). Exported as CSV for re-upload.
+# ─────────────────────────────────────────────────────────────────────────────
+
+PHOTO_REASONS = ("wrong_person", "poor_quality", "duplicate", "other")
+PHOTO_REASON_NAMES = {
+    "wrong_person": "boshqa odamning rasmi",
+    "poor_quality": "sifatsiz rasm",
+    "duplicate": "boshqa odam bilan bir xil rasm",
+    "other": "boshqa sabab",
+}
+PHOTO_FLAGS_SQL = """
+CREATE TABLE IF NOT EXISTS photo_flags (
+    user_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, note TEXT, reviewer TEXT NOT NULL,
+    flagged_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+
+class PhotoFlagIn(BaseModel):
+    user_id: int
+    reason: str = Field(pattern="^(" + "|".join(PHOTO_REASONS) + ")$")
+    note: str | None = Field(None, max_length=500)
+    reviewer: str = Field("reviewer", max_length=100)
+
+
+@app.post("/api/photo-flag")
+def save_photo_flag(payload: PhotoFlagIn):
+    if "full_name" not in _people({payload.user_id})[payload.user_id]:
+        raise HTTPException(404, "bunday odam yo'q")
+    with adb(write=True) as conn:
+        conn.executescript(PHOTO_FLAGS_SQL)
+        conn.execute(
+            "INSERT INTO photo_flags (user_id, reason, note, reviewer, flagged_at) VALUES (?,?,?,?,?)"
+            " ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason, note=excluded.note,"
+            " reviewer=excluded.reviewer, flagged_at=excluded.flagged_at",
+            (
+                payload.user_id,
+                payload.reason,
+                payload.note,
+                payload.reviewer,
+                datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"),
+            ),
+        )
+    return {"ok": True}
+
+
+@app.delete("/api/photo-flag/{user_id}")
+def clear_photo_flag(user_id: int):
+    with adb(write=True) as conn:
+        conn.executescript(PHOTO_FLAGS_SQL)
+        conn.execute("DELETE FROM photo_flags WHERE user_id = ?", (user_id,))
+    return {"ok": True}
+
+
+def _photo_problems() -> list[dict[str, Any]]:
+    """Manual flags first, then gallery groups of identical photos (each member once)."""
+    rows: list[dict[str, Any]] = []
+    if ANALYSIS_DB.is_file():
+        with adb(write=True) as conn:
+            conn.executescript(PHOTO_FLAGS_SQL)
+            rows = [
+                {**dict(r), "source": "manual"}
+                for r in conn.execute("SELECT * FROM photo_flags ORDER BY flagged_at DESC")
+            ]
+    seen = {r["user_id"] for r in rows}
+    if GALLERY_JSON.is_file():
+        for k, grp in enumerate(_gallery()["groups"], 1):
+            if not grp.get("identical"):
+                continue
+            for uid in grp["members"]:
+                if uid not in seen:
+                    seen.add(uid)
+                    rows.append(
+                        {
+                            "user_id": uid,
+                            "reason": "duplicate",
+                            "note": f"galereya: {k}-guruh",
+                            "reviewer": "galereya",
+                            "flagged_at": None,
+                            "source": "gallery",
+                        }
+                    )
+    people = _people({r["user_id"] for r in rows})
+    for r in rows:
+        r["person"] = people[r["user_id"]]
+    return rows
+
+
+@app.get("/api/photo-flags")
+def photo_flags():
+    return _photo_problems()
+
+
+@app.get("/api/photo-flags.csv")
+def photo_flags_csv():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["sammu_user_id", "id", "full_name", "reason", "source", "note", "flagged_at"])
+    for r in _photo_problems():
+        p = r["person"]
+        w.writerow(
+            [
+                p.get("sammu_user_id"),
+                r["user_id"],
+                p.get("full_name"),
+                PHOTO_REASON_NAMES.get(r["reason"], r["reason"]),
+                r["source"],
+                r["note"],
+                r["flagged_at"],
+            ]
+        )
+    # BOM so Excel opens Uzbek letters correctly
+    return Response(
+        "\ufeff" + buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="rasm-muammolari.csv"'},
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
