@@ -870,6 +870,91 @@ def set_app_state(key: str, value: str) -> None:
         pass
 
 
+def list_app_state(prefix: str) -> list[tuple[str, str]]:
+    """(key, value) for every key starting with prefix (prefix compared literally, not as a LIKE)."""
+    try:
+        with _sync_db() as c:
+            rows = c.execute(
+                "SELECT key, value FROM app_state WHERE substr(key, 1, ?) = ? ORDER BY key",
+                (len(prefix), prefix),
+            ).fetchall()
+        return [(str(r[0]), str(r[1])) for r in rows]
+    except Exception:
+        return []
+
+
+def delete_app_state(key: str) -> None:
+    try:
+        with _sync_db() as c:
+            c.execute("DELETE FROM app_state WHERE key = ?", (key,))
+    except Exception:
+        pass
+
+
+# ── Telegram bot reports (read-only) ───────────────────────────────────────────
+
+
+def events_summary(start: str, end: str) -> dict[str, Any]:
+    """Visits recorded in [start, end) (ISO 'YYYY-MM-DDTHH:MM:SSZ', as recognition_events stores them)."""
+    with _sync_db() as c:
+        row = c.execute(
+            "SELECT COUNT(*), COUNT(DISTINCT user_id), MIN(seen_at), MAX(seen_at)"
+            " FROM recognition_events WHERE seen_at >= ? AND seen_at < ?",
+            (start, end),
+        ).fetchone()
+        roles = c.execute(
+            "SELECT role, COUNT(DISTINCT user_id) FROM recognition_events"
+            " WHERE seen_at >= ? AND seen_at < ? GROUP BY role ORDER BY 2 DESC",
+            (start, end),
+        ).fetchall()
+    return {
+        "visits": int(row[0]),
+        "people": int(row[1]),
+        "first": row[2],
+        "last": row[3],
+        "roles": {str(r[0]): int(r[1]) for r in roles},
+    }
+
+
+def vote_overrides(start: str, end: str) -> list[dict[str, Any]]:
+    """Visits where the frame vote picked someone other than the first accepted frame did."""
+    with _sync_db() as c:
+        rows = c.execute(
+            "SELECT e.seen_at, e.full_name AS winner, u.full_name AS first, m.votes, m.vote_users"
+            " FROM event_metrics m JOIN recognition_events e ON e.id = m.event_id"
+            " LEFT JOIN users u ON u.id = m.first_user_id"
+            " WHERE e.seen_at >= ? AND e.seen_at < ?"
+            " AND m.first_user_id IS NOT NULL AND m.first_user_id != e.user_id"
+            " ORDER BY e.seen_at",
+            (start, end),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def last_event_at() -> str | None:
+    with _sync_db() as c:
+        row = c.execute("SELECT MAX(seen_at) FROM recognition_events").fetchone()
+    return str(row[0]) if row and row[0] else None
+
+
+def user_names(ids: list[int]) -> dict[int, str]:
+    if not ids:
+        return {}
+    marks = ",".join("?" * len(ids))
+    with _sync_db() as c:
+        rows = c.execute(
+            f"SELECT id, full_name FROM users WHERE id IN ({marks})",  # nosec B608 - placeholders only
+            ids,
+        ).fetchall()
+    return {int(r[0]): str(r[1]) for r in rows}
+
+
+def reviewed_event_ids() -> set[str]:
+    with _sync_db() as c:
+        rows = c.execute("SELECT event_id FROM review_verdicts").fetchall()
+    return {str(r[0]) for r in rows}
+
+
 def upsert_user(data: dict) -> None:
     """Upsert Yii2 metadata without wiping existing embedding/status."""
     sql = """

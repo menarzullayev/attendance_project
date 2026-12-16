@@ -102,7 +102,15 @@ healthy() {  # $1 = "inst=line ..." marks. Every instance active HEALTH_SECS, no
     return 0
 }
 
-restart_all() { for i in "${INSTANCES[@]}"; do uctl restart "attendance@$i"; done; }
+restart_all() {
+    for i in "${INSTANCES[@]}"; do
+        uctl restart "attendance@$i"
+        # the Telegram bot (attendance-bot@) runs the same release; best effort, never fails a deploy
+        if [ "$(uctl is-enabled "attendance-bot@$i" 2>/dev/null)" = enabled ]; then
+            uctl restart "attendance-bot@$i" || echo "    warning: attendance-bot@$i restart failed"
+        fi
+    done
+}
 
 step "switch $CURRENT -> $R"
 switch_to "$R"

@@ -4,22 +4,24 @@ from __future__ import annotations
 
 import asyncio
 import json
-import time
 from collections import namedtuple
 from unittest.mock import patch
 
-import httpx
 import pytest
 
 from config.settings import get_settings
 from infrastructure import health
+from tests.unit.tg_fakes import FakeApi
 from workers import alert_worker as aw
+from workers.alert_book import AlertBook
 
 _DU = namedtuple("_DU", "total used free")
 
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
+    from infrastructure.migrate import run_migrations
+
     monkeypatch.setenv("DB_PATH", str(tmp_path / "attendance-in.db"))
     monkeypatch.setenv("INSTANCE_NAME", "in")
     for k in (
@@ -30,6 +32,7 @@ def env(tmp_path, monkeypatch):
     ):
         monkeypatch.delenv(k, raising=False)
     get_settings.cache_clear()
+    run_migrations()
     health.last_frame.clear()
     health.inference_failures_in_row = 0
     yield tmp_path
@@ -38,20 +41,18 @@ def env(tmp_path, monkeypatch):
     health.inference_failures_in_row = 0
 
 
-class FakeSender:
-    """Delivers to chat 1; while `down` is set nothing gets through and every chat is retried."""
+def _book(api: FakeApi) -> AlertBook:
+    return AlertBook(api, [1], "in", owner="worker")
 
-    def __init__(self) -> None:
-        self.chat_ids = [1]
-        self.sent: list[str] = []
-        self.down = False
 
-    async def send(self, text: str, chat_ids: list[int] | None = None) -> list[int]:
-        chats = self.chat_ids if chat_ids is None else chat_ids
-        if self.down:
-            return list(chats)
-        self.sent.append(text)
-        return []
+def _titles(api: FakeApi) -> list[str]:
+    """The heading of every message as it was sent or last edited, in order."""
+    out = []
+    for method, p in api.calls:
+        if method in ("sendRichMessage", "editMessageText"):
+            html = p["rich_message"]["html"]
+            out.append(html[html.index("<h3>") + 4 : html.index("</h3>")])
+    return out
 
 
 def test_admin_ids_parses_comma_list() -> None:
@@ -96,50 +97,6 @@ class TestAlertState:
         assert st.started(10_000 + 1800) == 3  # next message reports all 3 starts
 
 
-class TestTelegramSender:
-    def test_returns_only_chats_worth_retrying(self) -> None:
-        def handler(req: httpx.Request) -> httpx.Response:
-            chat = json.loads(req.content)["chat_id"]
-            if chat == 1:
-                return httpx.Response(200, json={"ok": True})
-            if chat == 2:  # never pressed /start: final, not retried
-                return httpx.Response(
-                    400, json={"ok": False, "description": "Bad Request: chat not found"}
-                )
-            if chat == 4:
-                return httpx.Response(502, text="bad gateway")
-            if chat == 5:
-                return httpx.Response(429, json={"ok": False, "description": "Too Many Requests"})
-            raise httpx.ConnectError("down")
-
-        async def run() -> list[int]:
-            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-                sender = aw.TelegramSender("123:SECRET", [1, 2, 3, 4, 5], client=c)
-                assert await sender.send("x", [1]) == []  # explicit chat list
-                return await sender.send("hi")
-
-        assert asyncio.run(run()) == [3, 4, 5]
-
-    def test_posts_plain_text_to_send_message(self) -> None:
-        seen = []
-
-        def handler(req: httpx.Request) -> httpx.Response:
-            seen.append((req.url.path, json.loads(req.content)))
-            return httpx.Response(200, json={"ok": True})
-
-        async def run() -> None:
-            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-                await aw.TelegramSender("123:SECRET", [42], client=c).send("salom")
-
-        asyncio.run(run())
-        assert seen == [
-            (
-                "/bot123:SECRET/sendMessage",
-                {"chat_id": 42, "text": "salom", "disable_web_page_preview": True},
-            )
-        ]
-
-
 class TestChecks:
     def _keys(self, checks):
         return {k: failing for k, failing, *_ in checks}
@@ -157,9 +114,10 @@ class TestChecks:
         with patch("workers.alert_worker.shutil.disk_usage", return_value=_DU(100, 90, 10)):
             checks = aw.collect_checks(started_at=0.0, now=1000.0 + 301)
         assert self._keys(checks) == {"camera_1": True, "inference": True, "disk": True}
-        texts = {k: fail for k, _, fail, _ in checks}
-        assert "5 daqiqadan beri" in texts["camera_1"]
-        assert "CUDA failure 2" in texts["inference"]
+        texts = {k: (title, detail) for k, _, title, detail, _ in checks}
+        assert texts["camera_1"][0] == "Kamera 1: kadr kelmayapti"
+        assert "5 daqiqadan beri" in texts["camera_1"][1]
+        assert "CUDA failure 2" in texts["inference"][1]
 
     def test_camera_never_seen_counts_from_start(self, env) -> None:
         with patch("workers.alert_worker.shutil.disk_usage", return_value=_DU(100, 1, 99)):
@@ -189,63 +147,27 @@ class TestLoop:
     def test_announces_start_then_stops_on_shutdown(self, env, monkeypatch) -> None:
         monkeypatch.setenv("ALERT_CHECK_INTERVAL_SECONDS", "5")
         get_settings.cache_clear()
-        sender = FakeSender()
+        api = FakeApi()
 
         async def run() -> None:
             shutdown = asyncio.Event()
-            task = asyncio.create_task(aw.alert_worker_loop(shutdown, sender=sender))
+            task = asyncio.create_task(aw.alert_worker_loop(shutdown, book=_book(api)))
             await asyncio.sleep(0.05)
             shutdown.set()
             await asyncio.wait_for(task, 2)
 
         asyncio.run(run())
-        assert len(sender.sent) == 1
-        assert "Worker ishga tushdi." in sender.sent[0]
-        assert "[attendance in @" in sender.sent[0]
-
-    def test_sends_fail_and_recovery(self, env, monkeypatch) -> None:
-        monkeypatch.setenv("ALERT_CHECK_INTERVAL_SECONDS", "5")
-        get_settings.cache_clear()
-        sender = FakeSender()
-        rounds = iter(
-            [[("disk", True, "disk full", "disk ok")], [("disk", False, "disk full", "disk ok")]]
-        )
-
-        async def fast_wait(aw_, timeout):  # every check interval elapses at once
-            aw_.close()
-            raise TimeoutError
-
-        async def run() -> None:
-            shutdown = asyncio.Event()
-
-            def checks(*_a):
-                try:
-                    return next(rounds)
-                except StopIteration:
-                    shutdown.set()
-                    return []
-
-            with (
-                patch("workers.alert_worker.collect_checks", side_effect=checks),
-                patch("workers.alert_worker.asyncio.wait_for", side_effect=fast_wait),
-            ):
-                await aw.alert_worker_loop(shutdown, sender=sender)
-
-        asyncio.run(run())
-        assert [m.split("\n", 1)[1] for m in sender.sent] == [
-            "Worker ishga tushdi.",
-            "⚠️ disk full",
-            "✅ disk ok",
-        ]
+        assert _titles(api) == ["ℹ️ Worker ishga tushdi"]
+        assert "attendance in @" in api.of("sendRichMessage")[0]["rich_message"]["html"]
 
 
-class TestRetryQueue:
-    def _run(self, env, monkeypatch, sender, rounds, wait_calls=None):
+class TestRounds:
+    def _run(self, env, monkeypatch, api, rounds):
         monkeypatch.setenv("ALERT_CHECK_INTERVAL_SECONDS", "5")
         get_settings.cache_clear()
         script = iter(rounds)
 
-        async def fast_wait(aw_, timeout):
+        async def fast_wait(aw_, timeout):  # every check interval elapses at once
             aw_.close()
             raise TimeoutError
 
@@ -258,52 +180,56 @@ class TestRetryQueue:
                 except StopIteration:
                     shutdown.set()
                     return []
-                sender.down = step["down"]
+                api.down = step["down"]
                 return step["checks"]
 
             with (
                 patch("workers.alert_worker.collect_checks", side_effect=checks),
                 patch("workers.alert_worker.asyncio.wait_for", side_effect=fast_wait),
             ):
-                await aw.alert_worker_loop(shutdown, sender=sender)
+                await aw.alert_worker_loop(shutdown, book=_book(api))
 
         asyncio.run(run())
 
+    def test_sends_fail_then_edits_it_on_recovery(self, env, monkeypatch) -> None:
+        api = FakeApi()
+        fail = [("disk", True, "Disk to'lib qolyapti", "91%", "Disk yana past")]
+        ok = [("disk", False, "Disk to'lib qolyapti", "91%", "Disk yana past")]
+        self._run(
+            env, monkeypatch, api, [{"down": False, "checks": fail}, {"down": False, "checks": ok}]
+        )
+        assert _titles(api) == [
+            "ℹ️ Worker ishga tushdi",
+            "⚠️ Disk to'lib qolyapti",
+            "✅ Disk to'lib qolyapti",
+        ]
+        edit = api.of("editMessageText")[0]
+        assert edit["message_id"] == 101  # the alert's own message (100 was the start notice)
+        assert "Disk yana past" in edit["rich_message"]["html"]
+
     def test_alerts_raised_during_an_outage_arrive_later(self, env, monkeypatch) -> None:
-        sender = FakeSender()
-        sender.down = True  # the start message is lost too
-        cam_down = [("camera_1", True, "kamera uzildi", "kamera tiklandi")]
-        cam_up = [("camera_1", False, "kamera uzildi", "kamera tiklandi")]
+        api = FakeApi()
+        api.down = True  # the start message is lost too
+        cam_down = [
+            ("camera_1", True, "Kamera 1: kadr kelmayapti", "uzildi", "Kadrlar yana kelyapti.")
+        ]
+        cam_up = [
+            ("camera_1", False, "Kamera 1: kadr kelmayapti", "uzildi", "Kadrlar yana kelyapti.")
+        ]
         self._run(
             env,
             monkeypatch,
-            sender,
+            api,
             [
-                {"down": True, "checks": cam_down},  # alert raised, network down: queued
-                {"down": True, "checks": cam_up},  # recovery raised, still down: queued
-                {"down": False, "checks": []},  # network back: both delivered, in order
+                {"down": True, "checks": cam_down},  # alert raised, network down: kept
+                {"down": True, "checks": cam_up},  # recovery raised, still down: kept
+                {"down": False, "checks": []},  # network back: delivered once, already resolved
                 {"down": False, "checks": []},  # nothing left to resend
             ],
         )
-        bodies = [m.split("\n") for m in sender.sent]
-        assert [b[0] for b in bodies] == ["⏱ Kechikkan xabar"] * 3
-        assert [b[-1] for b in bodies] == [
-            "Worker ishga tushdi.",
-            "⚠️ kamera uzildi",
-            "✅ kamera tiklandi",
-        ]
+        assert _titles(api) == ["ℹ️ Worker ishga tushdi", "✅ Kamera 1: kadr kelmayapti"]
+        assert all(
+            "kechikib yetkazildi" in p["rich_message"]["html"] for p in api.of("sendRichMessage")
+        )
         state = json.loads((env / "alert-state-in.json").read_text(encoding="utf-8"))
-        assert state["_pending"] == []
-
-    def test_undelivered_alerts_expire_after_a_day(self, env, monkeypatch) -> None:
-        state_file = env / "alert-state-in.json"
-        old = {
-            "text": "old alert",
-            "chats": [1],
-            "created": time.time() - aw.PENDING_MAX_AGE_S - 60,
-        }
-        fresh = {"text": "fresh alert", "chats": [1], "created": time.time() - 60}
-        state_file.write_text(json.dumps({"_pending": [old, fresh]}), encoding="utf-8")
-        sender = FakeSender()
-        self._run(env, monkeypatch, sender, [{"down": False, "checks": []}])
-        assert [m.split("\n")[-1] for m in sender.sent] == ["Worker ishga tushdi.", "fresh alert"]
+        assert state["camera_1"]["active"] is False
