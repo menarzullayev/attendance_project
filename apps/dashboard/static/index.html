@@ -3,114 +3,284 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Attendance — aniqlik tekshiruvi</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Sammu Attendance — aniqlik tekshiruvi</title>
+<!-- fonts only (no scripts from third parties on a page that shows staff faces) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
+  /* Design system "Precision Review" (Google Stitch, 2026-12-16): dark, data-dense, mono labels. */
   :root{
-    --bg:#0f1115; --panel:#171a21; --line:#262b36; --fg:#e7eaf0; --dim:#98a2b3;
-    --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#3b82f6; --accent:#8b5cf6;
-  }
-  @media (prefers-color-scheme: light){
-    :root{ --bg:#f6f7f9; --panel:#fff; --line:#e3e6ec; --fg:#111827; --dim:#6b7280; }
+    --bg:#111318; --s-lowest:#0c0e13; --s-low:#1a1b21; --s:#1e1f25; --s-high:#282a2f; --s-highest:#33353a; --s-bright:#37393f;
+    --on:#e2e2e9; --on-var:#bbcabf; --outline:#86948a; --line:#3c4a42; --line-soft:rgba(60,74,66,.45);
+    --primary:#4edea3; --primary-c:#10b981; --secondary:#adc6ff; --secondary-c:#0566d9;
+    --tertiary:#ffb95f; --tertiary-c:#e29100; --error:#ffb4ab; --error-c:#93000a;
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,"Cascadia Mono",monospace;
+    --r:4px; --r-lg:8px;
+    /* legacy names still used by templates */
+    --ok:var(--primary); --bad:var(--error); --warn:var(--tertiary); --info:var(--secondary); --dim:var(--on-var);
   }
   *{box-sizing:border-box}
-  /* App shell: the page itself never scrolls; long tabs scroll inside their own area. */
   html,body{height:100%}
-  body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);
-    display:flex;flex-direction:column;overflow:hidden}
-  header{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
-  header select,header input,header button{padding:4px 8px}
-  h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
-  select,button,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-  button{cursor:pointer}
-  button:hover{border-color:var(--dim)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .tabs{display:flex;gap:4px;margin-left:auto}
-  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
-  .wrap{flex:1;min-height:0;width:100%;padding:12px}
-  .wrap > div{height:100%;overflow:auto}
-  .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px}
-  @media (max-width:1000px){ .grid{grid-template-columns:1fr} #tab-review{overflow:auto !important} #tab-review .grid{height:auto} #tab-review .stage{height:50vh;flex:none} }
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-  .stage{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;height:62vh;min-height:240px}
+  body{margin:0;font:400 13px/18px var(--sans);background:var(--bg);color:var(--on);display:flex;flex-direction:column;overflow:hidden;
+    -webkit-font-smoothing:antialiased}
+  .mono,kbd,.kbd{font-family:var(--mono)}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .dim,.muted{color:var(--on-var)}
+  .faint{color:var(--outline)}
+  .hidden{display:none !important}
+  h2,h3{margin:0;font-weight:600}
+  a{color:var(--secondary)}
+  :focus-visible{outline:2px solid var(--secondary);outline-offset:2px}
+  ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:var(--s-highest);border-radius:8px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* controls */
+  select,input{font:400 12px/16px var(--sans);color:var(--on);background:var(--s-lowest);border:1px solid var(--line);border-radius:var(--r);
+    height:30px;padding:0 10px;outline:none;transition:border-color .15s}
+  select:focus,input:focus{border-color:var(--secondary)}
+  select.mono{font:500 11px/14px var(--mono)}
+  input::placeholder{color:var(--outline)}
+  button{font:500 12px/16px var(--sans);color:var(--on);background:var(--s);border:1px solid var(--line);border-radius:var(--r);
+    height:32px;padding:0 12px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+  button:hover{background:var(--s-high)}
+  kbd,.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:1px 5px;border-radius:3px;background:var(--s-lowest);
+    border:1px solid var(--line);color:var(--on-var)}
+  .btn-sec{background:rgba(5,102,217,.25);border-color:rgba(173,198,255,.4);color:var(--secondary);display:inline-flex;align-items:center;gap:8px}
+  .btn-sec:hover{background:rgba(5,102,217,.35)}
+  .iconbtn{width:32px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent;color:var(--on-var)}
+  .iconbtn:hover{border-color:var(--line);color:var(--on)}
+  .iconbtn svg{width:18px;height:18px}
+
+  /* chips (also .pill for older templates) */
+  .chip,.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:var(--r);font:500 11px/14px var(--mono);
+    background:var(--s-high);border:1px solid var(--line);color:var(--on-var);white-space:nowrap}
+  .chip.ok,.pill.ok{background:rgba(16,185,129,.15);border-color:rgba(78,222,163,.4);color:var(--primary)}
+  .chip.bad,.pill.bad{background:rgba(147,0,10,.25);border-color:rgba(255,180,171,.4);color:var(--error)}
+  .chip.warn,.pill.warn{background:rgba(226,145,0,.15);border-color:rgba(255,185,95,.4);color:var(--tertiary)}
+  .chip.info,.pill.info{background:rgba(5,102,217,.2);border-color:rgba(173,198,255,.4);color:var(--secondary)}
+
+  /* top bar */
+  header{height:52px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--s);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;flex:none}
+  .mark{width:24px;height:24px;border-radius:var(--r);background:rgba(16,185,129,.2);border:1px solid rgba(78,222,163,.4);
+    display:grid;place-items:center;color:var(--primary)}
+  .mark svg{width:15px;height:15px}
+  .brand b{font:600 14px/20px var(--sans);letter-spacing:-.01em}
+  .brand .sub{font-size:12px;color:var(--on-var)} .brand .sep{color:var(--outline)}
+  .controls{display:flex;align-items:center;gap:10px;min-width:0}
+  #reviewer{width:120px}
+  .switch{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 6px;border-radius:var(--r);white-space:nowrap;color:var(--on-var);font-size:12px}
+  .switch:hover{background:var(--s-high)}
+  .switch input{appearance:none;width:28px;height:16px;padding:0;border-radius:99px;background:var(--s-highest);border:1px solid var(--line);
+    position:relative;cursor:pointer;flex:none}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--on-var);transition:transform .15s}
+  .switch input:checked{background:rgba(16,185,129,.3);border-color:var(--primary)}
+  .switch input:checked::after{transform:translateX(12px);background:var(--primary)}
+  .progress{display:flex;align-items:center;gap:8px;padding-left:10px;border-left:1px solid var(--line)}
+  .progress .bar{width:80px;height:6px;background:var(--s-lowest);border:1px solid rgba(60,74,66,.6);border-radius:99px;overflow:hidden}
+  .progress .bar span{display:block;height:100%;background:var(--primary);transition:width .3s}
+  #progtext{font:500 11px/14px var(--mono);color:var(--on-var);white-space:nowrap}
+  .tabs{display:flex;align-items:stretch;gap:2px;margin-left:auto;height:52px}
+  .tab{height:52px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--on-var);
+    font:500 12px/16px var(--mono);padding:0 9px}
+  .tab:hover{background:var(--s-high);color:var(--on)}
+  .tab.active{color:var(--primary);border-bottom-color:var(--primary);background:transparent}
+
+  /* work area */
+  .wrap{flex:1;min-height:0;display:flex;flex-direction:column}
+  .wrap > section{flex:1;min-height:0}
+  .pad{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+  .intro{margin:0;color:var(--on-var);max-width:1100px}
+  .card,.panel{background:var(--s-low);border:1px solid var(--line);border-radius:var(--r-lg)}
+  .card{padding:14px}
+  .panel{display:flex;flex-direction:column;min-height:0}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .panel-h .t{font:500 15px/22px var(--sans)} .panel-h .s{font:500 11px/14px var(--mono);color:var(--on-var)}
+  .panel-b{padding:12px 14px;min-height:0}
+  .lbl{font:500 11px/14px var(--mono);color:var(--outline);letter-spacing:.02em}
+  .cap{font:500 11px/14px var(--mono);color:var(--on-var);text-transform:uppercase;letter-spacing:.06em}
+  .scroll-y{overflow:auto;min-height:0}
+
+  /* KPI tiles */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .kpi{background:var(--s-low);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;
+    justify-content:space-between;align-items:flex-start;gap:10px;min-height:84px}
+  .kpi .k{font:500 11px/14px var(--mono);color:var(--on-var);text-transform:uppercase;letter-spacing:.06em}
+  .kpi .v{font:600 24px/32px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:6px}
+  .kpi .v small{font:400 12px/16px var(--mono);color:var(--on-var);margin-left:6px;letter-spacing:0}
+  .kpi .v.ok{color:var(--primary)} .kpi .v.bad{color:var(--error)} .kpi .v.warn{color:var(--tertiary)}
+
+  /* tables */
+  table{border-collapse:collapse;width:100%;font:400 12px/16px var(--mono);font-variant-numeric:tabular-nums}
+  th{font:500 11px/14px var(--mono);color:var(--on-var);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr:hover{background:var(--s-high)}
+  tr.t-bad{background:rgba(147,0,10,.18)} tr.t-bad td:first-child{color:var(--error)}
+  tr.t-warn{background:rgba(226,145,0,.1)} tr.t-warn td:first-child{color:var(--tertiary)}
+  td.ok{color:var(--primary)} td.bad{color:var(--error)} td.warn{color:var(--tertiary)}
+  .scroll{overflow-x:auto}
+  .mbar{display:inline-block;vertical-align:middle;width:72px;height:6px;border-radius:99px;background:var(--s-highest);overflow:hidden;margin-right:8px}
+  .mbar i{display:block;height:100%;background:var(--primary)} .mbar i.bad{background:var(--error)} .mbar i.warn{background:var(--tertiary)}
+  .mbar i.info{background:var(--secondary)}
+  .sub-t{font:500 11px/14px var(--mono);color:var(--on-var);margin:12px 0 4px}
+
+  /* ── review ── */
+  #tab-review{display:grid;grid-template-columns:minmax(0,1fr) 380px}
+  .rv-left{display:flex;flex-direction:column;gap:12px;padding:16px;min-height:0;min-width:0}
+  .stage{position:relative;flex:1;min-height:0;background:var(--s-lowest);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
   /* the image fills the stage (letterboxed); drawOverlay maps boxes onto the same rectangle */
   .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .stage canvas{position:absolute;left:0;top:0;pointer-events:none}
-  #tab-review{overflow:hidden}
-  #tab-review .grid{height:100%}
-  #tab-review .grid > .card{display:flex;flex-direction:column;min-height:0}
-  #tab-review .stage{flex:1;height:auto;min-height:0}
-  #tab-review .grid > div:last-child{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
-  .metrics-box{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);flex:none}
-  #tab-review .meta{grid-template-columns:repeat(4,auto minmax(0,1fr));font-size:12px;gap:1px 10px}
-  @media (max-height:800px){ .ref img{width:80px} .verdicts button{padding:6px 8px} .cand img{width:30px;height:30px} .cand{padding:3px 6px} }
-  .meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
-  .meta dt{color:var(--dim)}
-  .meta dd{margin:0;font-variant-numeric:tabular-nums}
-  .hidden{display:none !important}
-  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
-  .pill.ok{background:rgba(34,197,94,.15);border-color:var(--ok);color:var(--ok)}
-  .pill.bad{background:rgba(239,68,68,.15);border-color:var(--bad);color:var(--bad)}
-  .pill.warn{background:rgba(245,158,11,.15);border-color:var(--warn);color:var(--warn)}
-  .pill.info{background:rgba(59,130,246,.15);border-color:var(--info);color:var(--info)}
-  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-  .verdicts button{padding:9px 8px;font-weight:600}
-  .v-ok{border-color:var(--ok);color:var(--ok)}
-  .v-bad{border-color:var(--bad);color:var(--bad)}
-  .v-warn{border-color:var(--warn);color:var(--warn)}
-  .cands{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-  /* Informational by default — only clickable while actually picking a person,
-     otherwise looking at a candidate photo silently files a verdict. */
-  .cand{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:default;background:var(--bg)}
-  .picking .cand{cursor:pointer}
-  .picking .cand:hover{border-color:var(--accent)}
-  .cand.self{opacity:.6}
-  .cand .tag{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap}
-  .cand img{width:38px;height:38px;object-fit:cover;border-radius:6px;background:#222}
-  .ref{display:flex;gap:12px;align-items:flex-start;margin-top:8px}
-  .ref img{width:120px;border-radius:8px;background:#222}
-  .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
-  .bar span{display:block;height:100%;background:var(--ok)}
-  table{border-collapse:collapse;width:100%;font-size:13px}
-  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-  th:first-child,td:first-child{text-align:left}
-  thead th{color:var(--dim);font-weight:600}
-  .scroll{overflow-x:auto}
-  .kbd{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--dim)}
-  .muted{color:var(--dim)}
-  h3{margin:18px 0 8px;font-size:14px}
-  .qlist{display:flex;flex-direction:column;gap:6px;max-height:72vh;overflow-y:auto}
-  .qitem{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
-  .qitem.sel{border-color:var(--accent)}
-  .qitem img{width:56px;height:56px;object-fit:cover;border-radius:6px;background:#222;flex:none}
-  .faces{display:flex;flex-wrap:wrap;gap:8px}
-  .faces figure{margin:0;width:120px;font-size:11px}
-  .faces img{width:120px;height:120px;object-fit:cover;border-radius:8px;background:#222;display:block}
-  .gwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:8px;background:#000}
-  .gwrap img{display:block;image-rendering:pixelated;cursor:crosshair}
+  .camchip{position:absolute;top:12px;left:12px;z-index:2;padding:4px 8px;border-radius:var(--r);background:rgba(12,14,19,.8);border:1px solid var(--line);
+    font:500 11px/14px var(--mono);color:var(--on-var);text-transform:uppercase;letter-spacing:.04em}
+  .camchip:empty{display:none}
+  .noimg{position:relative;padding:40px;text-align:center;color:var(--on-var);max-width:460px}
+  .noimg b{color:var(--on);display:block;margin-bottom:6px}
+  .ctlbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--s-low);border:1px solid var(--line);
+    border-radius:var(--r-lg);padding:8px 12px;flex-wrap:wrap}
+  .ctlbar .l{display:flex;align-items:center;gap:8px}
+  #counter{font:500 12px/16px var(--mono);color:var(--on-var);margin-left:6px}
+  .hints{display:flex;align-items:center;gap:8px;font:500 11px/14px var(--mono);color:var(--outline);flex-wrap:wrap}
+  .strip{flex:none;background:var(--s-low);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 14px}
+  .kvgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 24px;margin-top:8px}
+  .kv{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--line-soft);min-width:0}
+  .kv span{color:var(--outline);font-size:12px;white-space:nowrap}
+  .kv b{font:500 11px/14px var(--mono);font-variant-numeric:tabular-nums;color:var(--on);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kv b.ok{color:var(--primary)}
+  .rv-right{border-left:1px solid var(--line);background:var(--s-low);padding:16px;display:flex;flex-direction:column;justify-content:space-between;
+    gap:12px;min-height:0;overflow:auto}
+  .rv-top{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .ans{background:var(--s);padding:14px;display:flex;flex-direction:column;gap:12px}
+  .ans-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .ans-h h2{font:600 16px/24px var(--sans);letter-spacing:-.01em}
+  .ans-h p{margin:2px 0 0;font:500 11px/14px var(--mono);color:var(--on-var)}
+  .refbox{height:128px;border-radius:var(--r);background:var(--s-lowest) center/56px no-repeat;border:1px solid var(--line);display:flex;
+    justify-content:center;overflow:hidden;margin-top:6px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%2386948a' stroke-width='2'%3E%3Ccircle cx='32' cy='22' r='11'/%3E%3Cpath d='M14 52c0-10 8-18 18-18s18 8 18 18' stroke-linecap='round'/%3E%3C/svg%3E")}
+  .refbox img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
+  .blind{padding:20px 14px;text-align:center;color:var(--on-var)}
+  .cands{display:flex;flex-direction:column;background:var(--s);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-top:6px}
+  .cands:empty{display:none}
+  .cand{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-bottom:1px solid var(--line);cursor:default;min-width:0}
+  .cand:last-child{border-bottom:0}
+  .cand.self{background:rgba(40,42,47,.5)}
+  .picking .cand{cursor:pointer} .picking .cand:hover{background:var(--s-high);box-shadow:inset 2px 0 0 var(--primary)}
+  .cand .rk{font:500 11px/14px var(--mono);color:var(--outline);width:20px;flex:none}
+  .cand img{width:26px;height:26px;border-radius:3px;object-fit:cover;background:var(--s-lowest);border:1px solid var(--line);flex:none}
+  .cand .nm{font:500 13px/18px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .cand .nm small{display:block;font:400 11px/14px var(--mono);color:var(--on-var)}
+  .cand .sc{margin-left:auto;font:500 12px/16px var(--mono);color:var(--on-var);flex:none}
+  .cand.self .sc{color:var(--primary)}
+  .pick{display:flex;flex-direction:column;gap:8px;border:1px solid rgba(255,180,171,.4);background:rgba(147,0,10,.12);border-radius:var(--r-lg);padding:12px}
+  .pick .row{display:flex;align-items:center;gap:8px}
+  .pick b{color:var(--error)}
+  .rv-bottom{display:flex;flex-direction:column;gap:12px;flex:none}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .verdicts button{height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 13px/18px var(--sans)}
+  .v-ok{background:rgba(16,185,129,.1);border-color:rgba(78,222,163,.4);color:var(--primary)} .v-ok:hover{background:rgba(16,185,129,.2)}
+  .v-bad{background:rgba(147,0,10,.2);border-color:rgba(255,180,171,.4);color:var(--error)} .v-bad:hover{background:rgba(147,0,10,.3)}
+  .v-warn{background:rgba(226,145,0,.15);border-color:rgba(255,185,95,.4);color:var(--tertiary)} .v-warn:hover{background:rgba(226,145,0,.25)}
+  .v-neu{background:var(--s-high);color:var(--on-var)} .v-neu:hover{background:var(--s-bright);color:var(--on)}
+  .v-ok kbd{border-color:rgba(78,222,163,.3)} .v-bad kbd{border-color:rgba(255,180,171,.3)} .v-warn kbd{border-color:rgba(255,185,95,.3)}
+  #note{height:34px;width:100%}
+
+  /* ── stats ── */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  /* ── suspicious ── */
+  .filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px}
+  #tab-susp.pad{overflow:hidden}
+  .susp-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px 320px;gap:12px}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .refstrip{flex:none;display:flex;gap:12px;flex-wrap:wrap}
+  .refstrip figure{margin:0;width:120px}
+  .refstrip img{width:120px;height:120px;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);border:1px solid var(--line);display:block}
+  .refstrip figcaption{font:500 11px/14px var(--mono);color:var(--on-var);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .case-h{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .case-h .why{color:var(--on-var)}
+  .kvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:12px;margin-bottom:12px}
+  .kvl dt{color:var(--outline)} .kvl dd{margin:0;font:500 11px/16px var(--mono);overflow-wrap:anywhere}
+  #sdone{margin-top:8px}
+  .qlist{display:flex;flex-direction:column}
+  .qitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line-soft);cursor:pointer}
+  .qitem:hover{background:var(--s-high)}
+  .qitem.sel{background:var(--s-high);box-shadow:inset 2px 0 0 var(--primary)}
+  .qitem img{width:44px;height:44px;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);border:1px solid var(--line);flex:none}
+  .qitem .meta2{min-width:0;flex:1;font-size:12px}
+  .qitem .meta2 div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qitem .meta2 .t{font:400 11px/14px var(--mono);color:var(--on-var)}
+
+  /* ── clusters ── */
+  .split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);gap:12px}
+  #clist tr{cursor:pointer} #clist tr.sel{background:var(--s-high);box-shadow:inset 2px 0 0 var(--primary)}
+  .thumbs{display:flex;gap:3px} .thumbs img{width:26px;height:26px;object-fit:cover;border-radius:3px;background:var(--s-lowest)}
+  .faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+  .faces figure{margin:0;background:var(--s);border:1px solid var(--line);border-radius:var(--r-lg);padding:6px;font-size:11px}
+  .faces figure.other{border-color:rgba(255,180,171,.6)}
+  .faces img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);display:block}
+  .faces figcaption{margin-top:6px;line-height:15px;overflow:hidden}
+  .faces figcaption .t{font-family:var(--mono);color:var(--on-var)}
+
+  /* ── report ── */
+  .grid3{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:12px}
+  .legend{display:flex;flex-direction:column;gap:6px;font-size:12px}
+  .legend div{display:flex;align-items:center;gap:8px} .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .legend b{margin-left:auto;font:500 12px/16px var(--mono)}
+  details.note{background:var(--s-low);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 14px;color:var(--on-var)}
+  details.note summary{cursor:pointer;color:var(--on);font-weight:500}
+  .callout{border-left:2px solid var(--tertiary);padding:6px 10px;background:rgba(226,145,0,.08);margin-top:8px}
+  pre{background:var(--s-lowest);border:1px solid var(--line);border-radius:var(--r);padding:10px;overflow-x:auto;font:400 12px/16px var(--mono)}
+
+  /* ── gallery ── */
+  #tab-gallery.pad{overflow:hidden}
+  .gsplit{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:12px}
+  .gwrap{flex:1;min-height:0;overflow:auto;background:#000;border-radius:0 0 var(--r-lg) var(--r-lg)}
+  .gwrap img{display:block;margin:0 auto;image-rendering:pixelated;cursor:crosshair}
+  #gcell{flex:none;border-top:1px solid var(--line)}
+  #gcell:empty{display:none}
   .gpeople{display:flex;gap:12px;flex-wrap:wrap}
-  .gpeople figure{margin:0;width:150px}
-  .gpeople img{width:150px;height:150px;object-fit:cover;border-radius:8px;background:#222;display:block}
-  .gpeople figcaption{font-size:12px;margin-top:4px}
-  .ggroup{border-top:1px solid var(--line);padding:12px 0}
-  .big{font-size:22px;font-weight:650}
+  .person{width:150px;margin:0}
+  .person img,.person .noph{width:150px;height:150px;object-fit:cover;border-radius:var(--r);background:var(--s-lowest);border:1px solid var(--line);display:block}
+  .person .noph{display:grid;place-items:center;color:var(--outline);font:500 11px/14px var(--mono)}
+  .person figcaption{font-size:12px;margin-top:6px;line-height:16px}
+  .person figcaption b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .person figcaption span{font:400 11px/14px var(--mono);color:var(--on-var)}
+  .ggroup{background:var(--s);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;margin-bottom:10px}
+  .ggroup .gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:500 11px/14px var(--mono);color:var(--on-var)}
+  .ggroup .gh b{color:var(--on);font-family:var(--sans);font-size:13px}
+  .ggroup .act{font:500 11px/14px var(--mono);color:var(--outline);margin-top:8px}
+  .ghead{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 10px}
+
+  @media (max-width:1280px){ .tabs .tab{padding:0 6px} #reviewer{width:96px} .brand .sub,.brand .sep{display:none} }
+  @media (max-width:1100px){ header{height:auto;flex-wrap:wrap;padding:6px 12px} .tabs{height:40px;margin-left:0} .tab{height:40px}
+    #tab-review{grid-template-columns:1fr;overflow:auto} .rv-left .stage{flex:none;height:50vh}
+    .susp-grid,.split,.gsplit,.grid2,.grid3{grid-template-columns:1fr} #tab-susp.pad,#tab-gallery.pad{overflow:auto} }
+  @media (max-height:800px){ .refbox{height:96px} .verdicts button{height:38px} .cand{height:36px} .kvgrid{gap:3px 20px} }
 </style>
 </head>
 <body>
 <header>
-  <h1>Aniqlik tekshiruvi</h1>
-  <select id="day"></select>
-  <select id="filter">
-    <option value="unreviewed">Tekshirilmagan</option>
-    <option value="all">Hammasi</option>
-    <option value="reviewed">Tekshirilgan</option>
-  </select>
-  <input id="reviewer" placeholder="Tekshiruvchi ismi" style="width:150px">
-  <label style="display:flex;gap:6px;align-items:center;white-space:nowrap">
-    <input type="checkbox" id="auto" checked> Javobni darhol ko'rsat
-  </label>
-  <div class="bar"><span id="prog" style="width:0%"></span></div>
-  <span id="progtext" class="muted"></span>
-  <div class="tabs">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4" stroke-linecap="round"/></svg></span>
+    <b>Sammu Attendance</b><span class="sep">/</span><span class="sub">Aniqlik tekshiruvi</span>
+  </div>
+  <div class="controls">
+    <select id="day" class="mono" aria-label="Kun"></select>
+    <select id="filter" aria-label="Filtr">
+      <option value="unreviewed">Tekshirilmagan</option>
+      <option value="all">Hammasi</option>
+      <option value="reviewed">Tekshirilgan</option>
+    </select>
+    <input id="reviewer" placeholder="Tekshiruvchi" aria-label="Tekshiruvchi ismi">
+    <label class="switch"><input type="checkbox" id="auto" checked> Javobni darhol ko'rsat</label>
+    <div class="progress"><div class="bar"><span id="prog" style="width:0%"></span></div><span id="progtext"></span></div>
+  </div>
+  <nav class="tabs" aria-label="Bo'limlar">
     <button class="tab active" data-tab="review">Tekshirish</button>
     <button class="tab" data-tab="stats">Statistika</button>
     <button class="tab" data-tab="recall">Recall</button>
@@ -118,169 +288,171 @@
     <button class="tab" data-tab="clusters">Klasterlar</button>
     <button class="tab" data-tab="report">Hisobot</button>
     <button class="tab" data-tab="gallery">Galereya</button>
-  </div>
-  <button id="logout" title="Chiqish">Chiqish</button>
+  </nav>
+  <button id="logout" class="iconbtn" title="Chiqish" aria-label="Chiqish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+  </button>
 </header>
 
-<div class="wrap">
+<main class="wrap">
   <!-- ── REVIEW ── -->
-  <div id="tab-review">
-    <div class="grid">
-      <div class="card">
-        <div class="stage" id="stage">
-          <img id="shot" alt="">
-          <canvas id="ov"></canvas>
-          <div id="noimg" class="hidden" style="padding:40px;text-align:center;color:var(--dim)">
-            <div style="font-size:34px;margin-bottom:10px">🚫</div>
-            <b>Bu yozuv uchun rasm saqlanmagan</b>
-            <p style="margin:8px 0 0;max-width:420px">
-              Rasm saqlash 2026-07-28 19:47 da yoqilgan. Undan oldingi eventlarda rasm
-              sammu.uz'ga yuklangach o'chirib yuborilgan, shuning uchun tekshirib bo'lmaydi.
-              Yangi eventlar rasm va sifat ko'rsatkichlari bilan keladi.
-            </p>
-          </div>
+  <section id="tab-review">
+    <div class="rv-left">
+      <div class="stage" id="stage">
+        <img id="shot" alt="">
+        <canvas id="ov"></canvas>
+        <div class="camchip" id="camchip"></div>
+        <div id="noimg" class="noimg hidden">
+          <b>Bu yozuv uchun rasm saqlanmagan</b>
+          Rasm saqlash 2026-07-28 19:47 da yoqilgan. Undan oldingi eventlarda rasm sammu.uz'ga yuklangach o'chirib
+          yuborilgan, shuning uchun tekshirib bo'lmaydi. Yangi eventlar rasm va sifat ko'rsatkichlari bilan keladi.
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+      </div>
+      <div class="ctlbar">
+        <div class="l">
           <button id="prev">← Oldingi</button>
           <button id="next">Keyingi →</button>
-          <button id="revealBtn" class="primary">Kim ekanini ko'rsat <span class="kbd">space</span></button>
-          <span id="counter" class="muted"></span>
+          <button id="revealBtn" class="btn-sec">Kim ekanini ko'rsat <kbd>space</kbd></button>
+          <span id="counter"></span>
         </div>
-        <p class="muted" style="margin:8px 0 0">
-          <span id="blindHint" class="hidden">Avval <b>xolis</b> qarang — tizim javobini ko'rmasdan. </span>
-          <span class="kbd">1</span> to'g'ri · <span class="kbd">2</span> noto'g'ri odam ·
-          <span class="kbd">3</span> yuz emas · <span class="kbd">4</span> aniq emas ·
-          <span class="kbd">←</span><span class="kbd">→</span> harakat
-        </p>
-        <div class="metrics-box">
-          <div class="muted" style="font-size:12px;margin-bottom:4px">Sifat ko'rsatkichlari</div>
-          <dl class="meta" id="metrics"></dl>
+        <div class="hints">
+          <span id="blindHint" class="hidden" style="color:var(--on-var)">Avval xolis qarang — tizim javobini ko'rmasdan ·</span>
+          <span><kbd>1</kbd> to'g'ri</span>·<span><kbd>2</kbd> noto'g'ri odam</span>·<span><kbd>3</kbd> yuz emas</span>·
+          <span><kbd>4</kbd> aniq emas</span>·<span><kbd>←→</kbd> harakat</span>
         </div>
       </div>
-
-      <div>
-        <div class="card">
-          <div id="answer" class="hidden">
-            <div style="font-size:17px;font-weight:650" id="who"></div>
-            <div class="muted" id="whoMeta"></div>
-            <div class="ref">
-              <div>
-                <div class="muted" style="font-size:12px;margin-bottom:4px">Bazadagi rasm</div>
-                <img id="refimg" alt="reference">
-              </div>
-            </div>
-            <div class="cands" id="cands"></div>
-          </div>
-          <div id="blind" class="muted">Javob yashirilgan — <span class="kbd">space</span> bilan oching.</div>
-
-          <div class="verdicts">
-            <button class="v-ok"   data-v="correct">1 · To'g'ri</button>
-            <button class="v-bad"  data-v="wrong_person">2 · Boshqa odam</button>
-            <button class="v-warn" data-v="not_a_face">3 · Yuz emas</button>
-            <button           data-v="unsure">4 · Aniq emas</button>
-          </div>
-          <input id="note" placeholder="Izoh (ixtiyoriy)" style="width:100%;margin-top:8px">
-          <div id="wrongPick" class="hidden" style="margin-top:10px">
-            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-              <b style="color:var(--bad)">Aslida kim edi?</b>
-              <button id="cancelPick" style="margin-left:auto">Bekor qilish</button>
-            </div>
-            <p class="muted" style="margin:0 0 6px">
-              Yuqoridagi nomzodlardan tanlang yoki qidiring. Tanlanmaguncha hech narsa saqlanmaydi.
-            </p>
-            <input id="userq" placeholder="Ism bo'yicha qidiring" style="width:100%">
-            <div class="cands" id="userres"></div>
-            <button id="unknownPick" style="margin-top:8px;width:100%">
-              Kimligini bilmayman — shunchaki noto'g'ri
-            </button>
-          </div>
-        </div>
+      <div class="strip">
+        <div class="cap">Sifat ko'rsatkichlari</div>
+        <div class="kvgrid" id="metrics"></div>
       </div>
     </div>
-  </div>
+
+    <aside class="rv-right">
+      <div class="rv-top">
+        <div class="card ans">
+          <div id="answer" class="hidden">
+            <div class="ans-h">
+              <div><h2 id="who"></h2><p id="whoMeta"></p></div>
+              <span class="chip ok">tizim javobi</span>
+            </div>
+            <div class="lbl" style="margin-top:12px">Bazadagi rasm</div>
+            <div class="refbox"><img id="refimg" alt="bazadagi rasm"></div>
+            <div class="lbl" style="margin-top:12px">Nomzodlar ro'yxati</div>
+            <div class="cands" id="cands"></div>
+          </div>
+          <div id="blind" class="blind">Javob yashirilgan — <kbd>space</kbd> bilan oching.</div>
+        </div>
+
+        <div id="wrongPick" class="pick hidden">
+          <div class="row"><b>Aslida kim edi?</b><button id="cancelPick" style="margin-left:auto">Bekor qilish</button></div>
+          <div class="dim" style="font-size:12px">Yuqoridagi nomzodlardan tanlang yoki qidiring. Tanlanmaguncha hech narsa saqlanmaydi.</div>
+          <input id="userq" placeholder="Ism bo'yicha qidiring">
+          <div class="cands" id="userres"></div>
+          <button id="unknownPick">Kimligini bilmayman — shunchaki noto'g'ri</button>
+        </div>
+      </div>
+
+      <div class="rv-bottom">
+        <div class="verdicts">
+          <button class="v-ok" data-v="correct"><kbd>1</kbd><span>To'g'ri</span></button>
+          <button class="v-bad" data-v="wrong_person"><kbd>2</kbd><span>Boshqa odam</span></button>
+          <button class="v-warn" data-v="not_a_face"><kbd>3</kbd><span>Yuz emas</span></button>
+          <button class="v-neu" data-v="unsure"><kbd>4</kbd><span>Aniq emas</span></button>
+        </div>
+        <input id="note" placeholder="Izoh (ixtiyoriy)">
+      </div>
+    </aside>
+  </section>
+
+  <!-- ── STATS ── -->
+  <section id="tab-stats" class="pad hidden">
+    <div id="overall" class="kpis"></div>
+    <div id="stats" class="grid2"></div>
+  </section>
 
   <!-- ── RECALL ── -->
-  <div id="tab-recall" class="hidden">
-    <div class="card"><div id="recall"></div></div>
-  </div>
+  <section id="tab-recall" class="pad hidden"><div id="recall" style="display:flex;flex-direction:column;gap:12px"></div></section>
 
   <!-- ── SUSPICIOUS QUEUE (0001.A7) ── -->
-  <div id="tab-susp" class="hidden">
-    <div class="card" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <select id="skind"></select>
-      <select id="sonly">
+  <section id="tab-susp" class="pad hidden">
+    <div class="card filterbar">
+      <select id="skind" aria-label="Turi"></select>
+      <select id="sonly" aria-label="Holati">
         <option value="unreviewed">Tekshirilmagan</option>
         <option value="all">Hammasi</option>
         <option value="reviewed">Tekshirilgan</option>
       </select>
-      <span id="scount" class="muted"></span>
-      <span class="muted" style="margin-left:auto"><span class="kbd">1</span>-<span class="kbd">4</span> javob ·
-        <span class="kbd">↑</span><span class="kbd">↓</span> harakat</span>
+      <span id="scount" class="dim mono" style="font-size:11px"></span>
+      <span class="hints" style="margin-left:auto"><span><kbd>1</kbd>–<kbd>4</kbd> javob</span>·<span><kbd>↑</kbd><kbd>↓</kbd> harakat</span></span>
     </div>
-    <div class="grid">
-      <div class="card">
+    <div class="susp-grid">
+      <div class="col">
         <div class="stage"><img id="sshot" alt=""></div>
-        <div class="ref" id="sref"></div>
+        <div class="refstrip" id="sref"></div>
       </div>
-      <div>
-        <div class="card">
-          <div id="sinfo"></div>
-          <div class="verdicts" id="sbtns"></div>
-          <div id="sdone" class="muted" style="margin-top:8px"></div>
-        </div>
-        <div class="card" style="margin-top:12px"><div class="qlist" id="slist"></div></div>
+      <div class="col">
+        <div class="card"><div id="sinfo"></div><div class="verdicts" id="sbtns"></div><div id="sdone" class="dim mono" style="font-size:11px"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="t">Navbat</span><span class="s" id="squeue"></span></div>
+        <div class="scroll-y"><div class="qlist" id="slist"></div></div>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- ── CLUSTERS ── -->
-  <div id="tab-clusters" class="hidden">
-    <div class="card">
-      <p class="muted" style="margin-top:0">Model bitta odam deb hisoblagan yuzlar guruhi. Bir guruhda bir necha
-        xil odam nomiga yozilgan visitlar bo'lsa — o'sha joyda shaxslar chalkashyapti.</p>
-      <div id="clist"></div>
-      <div id="cdetail" style="margin-top:14px"></div>
+  <section id="tab-clusters" class="pad hidden" style="overflow:hidden">
+    <p class="intro">Model bitta odam deb hisoblagan yuzlar guruhi. Bir guruhda bir necha xil odam nomiga yozilgan visitlar bo'lsa —
+      o'sha joyda shaxslar chalkashyapti.</p>
+    <div class="split">
+      <div class="panel"><div class="panel-h"><span class="t">Aralash klasterlar</span><span class="s" id="ccount"></span></div>
+        <div class="scroll-y"><div id="clist"></div></div></div>
+      <div class="panel"><div class="panel-h"><span class="t" id="ctitle">Klaster tafsiloti</span><span class="s" id="csub"></span></div>
+        <div class="scroll-y panel-b"><div id="cdetail"><p class="dim">Chapdan klasterni tanlang.</p></div></div></div>
     </div>
-  </div>
+  </section>
 
   <!-- ── REPORT ── -->
-  <div id="tab-report" class="hidden">
-    <div class="card"><div id="report"></div></div>
-  </div>
+  <section id="tab-report" class="pad hidden"><div id="report" style="display:flex;flex-direction:column;gap:12px"></div></section>
 
   <!-- ── GALLERY ── -->
-  <div id="tab-gallery" class="hidden">
-    <div class="card">
-      <p class="muted" style="margin-top:0">Bazadagi har bir odamning ro'yxatdan o'tish rasmi vektori qolgan hammasi bilan
-        solishtirilgan. Ikki xil odam bir-biridan uzoq turishi kerak; tanish chegarasidan (0.45) yuqori juftlik — yo
-        o'xshash odamlar, yo 1.0 ga yaqin bo'lsa ikki odamga bir xil rasm yuklangan (unda ikkalasi ham tanilmaydi).</p>
-      <div id="gsum"></div>
-      <div style="display:flex;gap:8px;align-items:center;margin:10px 0">
-        <span class="muted">Masshtab:</span>
-        <select id="gzoom"><option value="fit">ekranga</option><option value="1">1×</option><option value="2">2×</option>
-          <option value="4">4×</option><option value="8">8×</option></select>
-        <span class="muted">Katakni bosing — ikki odam yonma-yon chiqadi. Guruhlar chap yuqori burchakda.</span>
+  <section id="tab-gallery" class="pad hidden">
+    <p class="intro">Bazadagi har bir odamning ro'yxatdan o'tish rasmi vektori qolgan hammasi bilan solishtirilgan. 0.45 dan yuqori
+      juftlik — o'xshash odamlar; 0.90 dan yuqori — ikki odamga bir xil rasm yuklangan (ikkalasi ham tanilmaydi).</p>
+    <div id="gsum" class="kpis"></div>
+    <div class="gsplit">
+      <div class="panel">
+        <div class="panel-h"><span class="t">O'xshashlik matritsasi</span>
+          <span class="s" style="display:flex;align-items:center;gap:8px">Katakni bosing · masshtab
+            <select id="gzoom" class="mono"><option value="fit">ekranga</option><option value="1">1×</option><option value="2">2×</option>
+            <option value="4">4×</option><option value="8">8×</option></select></span></div>
+        <div class="gwrap"><img id="gheat" alt="o'xshashlik matritsasi"></div>
+        <div id="gcell" class="panel-b"></div>
       </div>
-      <div class="gwrap"><img id="gheat" alt="o'xshashlik matritsasi"></div>
-      <div id="gcell" style="margin-top:12px"></div>
+      <div class="panel"><div class="scroll-y panel-b"><div id="ggroups"></div></div></div>
     </div>
-    <div class="card" style="margin-top:14px"><div id="ggroups"></div></div>
-  </div>
-
-  <!-- ── STATS ── -->
-  <div id="tab-stats" class="hidden">
-    <div class="card">
-      <div id="overall"></div>
-      <div id="stats"></div>
-    </div>
-  </div>
-</div>
+  </section>
+</main>
 
 <script>
 const $ = s => document.querySelector(s);
 let events = [], idx = 0, revealed = false, pendingWrongUser = null, pickMode = false;
+let currentTab = 'review', cases = [], sIdx = 0;
 
 const fmt = (v, d=3) => (v === null || v === undefined) ? '—' : (typeof v === 'number' ? v.toFixed(d) : v);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (v, d=1) => v === null || v === undefined ? '—' : (v * 100).toFixed(d) + '%';
+const nf = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('uz').replace(/,/g, ' ');
+// 95% Wilson interval for k successes out of n
+function wilson(k, n) {
+  if (!n) return null;
+  const z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+  return [(c - m) / d, (c + m) / d];
+}
+const tone = p => p === null || p === undefined ? '' : p < 0.9 ? 'bad' : p < 0.97 ? 'warn' : 'ok';
+const mbar = (p, cls) => `<span class="mbar"><i class="${cls ?? tone(p)}" style="width:${Math.max(0, Math.min(1, p ?? 0)) * 100}%"></i></span>`;
+const kpi = (k, v, cls = '', extra = '', chip = '') => `<div class="kpi"><div><div class="k">${k}</div>
+  <div class="v ${cls}">${v}${extra ? `<small>${extra}</small>` : ''}</div></div>${chip}</div>`;
 
 async function j(url, opts) {
   const r = await fetch(url, opts);
@@ -292,7 +464,7 @@ async function j(url, opts) {
 async function loadDays() {
   const days = await j('/api/days');
   $('#day').innerHTML = days.map(d =>
-    `<option value="${d.day}">${d.day} — ${d.reviewed}/${d.total} tekshirildi</option>`).join('');
+    `<option value="${esc(d.day)}">${esc(d.day)} · ${d.reviewed}/${d.total} tekshirildi</option>`).join('');
   if (days.length) await loadDay();
   else $('#counter').textContent = 'Ma\'lumot yo\'q';
 }
@@ -310,9 +482,9 @@ async function refreshProgress() {
   const days = await j('/api/days');
   const d = days.find(x => x.day === $('#day').value);
   if (!d) return;
-  const pct = d.total ? Math.round(100 * d.reviewed / d.total) : 0;
-  $('#prog').style.width = pct + '%';
-  $('#progtext').textContent = `${d.reviewed}/${d.total} (${pct}%)`;
+  const p = d.total ? Math.round(100 * d.reviewed / d.total) : 0;
+  $('#prog').style.width = p + '%';
+  $('#progtext').textContent = `${d.reviewed}/${d.total} (${p}%)`;
 }
 
 function drawOverlay(e) {
@@ -325,19 +497,19 @@ function drawOverlay(e) {
   const k = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
   const ox = (img.clientWidth - img.naturalWidth * k) / 2, oy = (img.clientHeight - img.naturalHeight * k) / 2;
   const x = ox + e.bbox_x * k, y = oy + e.bbox_y * k;
-  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+  ctx.strokeStyle = '#4edea3'; ctx.lineWidth = 2;
   ctx.strokeRect(x, y, e.bbox_w * k, e.bbox_h * k);
-  const label = `${e.full_name || ''} ${(e.similarity ?? e.confidence ?? 0).toFixed(2)}`;
-  ctx.font = '600 15px system-ui'; const w = ctx.measureText(label).width + 12;
-  const ly = Math.max(oy + 20, y - 8);
-  ctx.fillStyle = '#22c55e'; ctx.fillRect(x, ly - 18, w, 22);
-  ctx.fillStyle = '#04140a'; ctx.fillText(label, x + 6, ly - 2);
+  const label = `${e.full_name || ''} · ${(e.similarity ?? e.confidence ?? 0).toFixed(2)}`;
+  ctx.font = '600 12px "JetBrains Mono", Consolas, monospace'; const w = ctx.measureText(label).width + 12;
+  const ly = Math.max(oy + 22, y - 6);
+  ctx.fillStyle = 'rgba(16,185,129,.92)'; ctx.fillRect(x, ly - 18, w, 20);
+  ctx.fillStyle = '#00422b'; ctx.fillText(label, x + 6, ly - 4);
 }
 
 function render() {
   const e = events[idx];
   $('#counter').textContent = events.length ? `${idx + 1} / ${events.length}` : 'Bu filtrda yozuv yo\'q';
-  if (!e) { $('#shot').removeAttribute('src'); $('#metrics').innerHTML = ''; return; }
+  if (!e) { $('#shot').removeAttribute('src'); $('#metrics').innerHTML = ''; $('#camchip').textContent = ''; return; }
 
   revealed = false; pendingWrongUser = null; pickMode = false;
   $('#cands').classList.remove('picking');
@@ -347,12 +519,14 @@ function render() {
   $('#wrongPick').classList.add('hidden');
   $('#note').value = e.note || '';
   $('#userres').innerHTML = ''; $('#userq').value = '';
+  const when = (e.seen_at || '').replace('T', ' ').replace('Z', '');
+  $('#camchip').textContent = `Kamera ${e.camera_id ?? '—'} · ${when.slice(11, 19)}`;
 
   const img = $('#shot');
   if (e.has_image) {
     $('#noimg').classList.add('hidden');
     img.style.display = '';
-    img.src = `/img/snapshot/${e.id}`;
+    img.src = `/img/snapshot/${encodeURIComponent(e.id)}`;
     img.onload = () => drawOverlay(e);
   } else {
     // An empty <img> just renders as a black rectangle, which reads like a
@@ -365,22 +539,16 @@ function render() {
   }
 
   const badge = e.verdict
-    ? `<span class="pill ${e.verdict==='correct'?'ok':e.verdict==='wrong_person'?'bad':'warn'}">${e.verdict}</span>`
-    : '<span class="pill info">tekshirilmagan</span>';
-
-  $('#metrics').innerHTML = `
-    <dt>Vaqt</dt><dd>${(e.seen_at||'').replace('T',' ').replace('Z','')}</dd>
-    <dt>Holat</dt><dd>${badge}</dd>
-    <dt>Yuz o'lchami</dt><dd>${e.face_px ?? '—'} px</dd>
-    <dt>Frontallik</dt><dd>${fmt(e.frontality)}</dd>
-    <dt>Detection</dt><dd>${fmt(e.detection_score)}</dd>
-    <dt>Similarity</dt><dd>${fmt(e.similarity ?? e.confidence)}</dd>
-    <dt>Margin</dt><dd>${fmt(e.margin)}</dd>
-    <dt>Trek</dt><dd>${e.track_frames ?? '—'} kadr / ${fmt(e.track_seconds,1)} s</dd>
-    <dt>Tanildi</dt><dd>${e.recognized_frames ?? '—'} kadr</dd>
-    <dt>Ball min/o'rt/max</dt><dd>${fmt(e.sim_min)} / ${fmt(e.sim_avg)} / ${fmt(e.sim_max)}</dd>
-    <dt>Kadrdagi yuzlar</dt><dd>${e.faces_in_frame ?? '—'}</dd>
-    <dt>Yorug'lik</dt><dd>${fmt(e.frame_brightness,1)}</dd>`;
+    ? `<span class="chip ${e.verdict === 'correct' ? 'ok' : e.verdict === 'wrong_person' ? 'bad' : 'warn'}">${esc(e.verdict)}</span>`
+    : '<span class="chip">tekshirilmagan</span>';
+  const kv = (k, v, cls = '') => `<div class="kv"><span>${k}:</span><b class="${cls}">${v}</b></div>`;
+  $('#metrics').innerHTML =
+    kv('Vaqt', esc(when)) + `<div class="kv"><span>Holat:</span>${badge}</div>` +
+    kv("Yuz o'lchami", `${e.face_px ?? '—'} px`) + kv('Frontallik', fmt(e.frontality)) +
+    kv('Detection', fmt(e.detection_score)) + kv('Similarity', fmt(e.similarity ?? e.confidence), 'ok') +
+    kv('Margin', fmt(e.margin)) + kv('Trek', `${e.track_frames ?? '—'} kadr / ${fmt(e.track_seconds, 1)} s`) +
+    kv('Tanildi', `${e.recognized_frames ?? '—'} kadr`) + kv("Ball min/o'rt/max", `${fmt(e.sim_min)}/${fmt(e.sim_avg)}/${fmt(e.sim_max)}`) +
+    kv('Kadrdagi yuzlar', e.faces_in_frame ?? '—') + kv("Yorug'lik", fmt(e.frame_brightness, 1));
 
   if ($('#auto').checked) reveal();
 }
@@ -396,6 +564,15 @@ function applyAutoMode() {
   else if (e) render();
 }
 
+const candRow = (uid, rank, name, sub, score, self) => `
+  <div class="cand ${self ? 'self' : ''}" data-uid="${uid}">
+    ${rank ? `<span class="rk">#${rank}</span>` : ''}
+    <img src="/img/reference/${uid}" alt="" onerror="this.style.visibility='hidden'">
+    <span class="nm">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+    ${self ? '<span class="chip ok">tizim javobi</span>' : ''}
+    ${score !== null && score !== undefined ? `<span class="sc">${score.toFixed(3)}</span>` : ''}
+  </div>`;
+
 function reveal() {
   const e = events[idx]; if (!e) return;
   revealed = true;
@@ -406,13 +583,8 @@ function reveal() {
   const ref = $('#refimg');
   if (e.has_reference) { ref.src = `/img/reference/${e.user_id}`; ref.classList.remove('hidden'); }
   else { ref.removeAttribute('src'); ref.classList.add('hidden'); }
-  $('#cands').innerHTML = (e.candidates || []).map(c => `
-    <div class="cand ${c.user_id === e.user_id ? 'self' : ''}" data-uid="${c.user_id}">
-      <img src="/img/reference/${c.user_id}" onerror="this.style.visibility='hidden'">
-      <div><b>#${c.rank}</b> ${c.full_name ?? c.user_id}<br>
-      <span class="muted">${c.similarity.toFixed(3)}</span></div>
-      ${c.user_id === e.user_id ? '<span class="tag">tizim javobi</span>' : ''}
-    </div>`).join('');
+  $('#cands').innerHTML = (e.candidates || []).map(c =>
+    candRow(c.user_id, c.rank, c.full_name ?? c.user_id, '', c.similarity, c.user_id === e.user_id)).join('');
   drawOverlay(e);
 }
 
@@ -475,42 +647,83 @@ function move(d) {
 
 // ── stats ──
 async function loadStats() {
-  const s = await j('/api/stats');
-  const o = s.overall;
-  $('#overall').innerHTML = `
-    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
-      <div><b style="font-size:22px">${o.precision === null ? '—' : (o.precision*100).toFixed(1) + '%'}</b>
-        <div class="muted">aniqlik (to'g'ri / hal qilingan)</div></div>
-      <div><b style="font-size:22px">${o.n}</b><div class="muted">tekshirilgan</div></div>
-      <div><span class="pill ok">${o.correct} to'g'ri</span></div>
-      <div><span class="pill bad">${o.wrong_person} boshqa odam</span></div>
-      <div><span class="pill warn">${o.not_a_face} yuz emas</span></div>
-      <div><span class="pill">${o.unsure} aniqmas</span></div>
-    </div>`;
+  let s;
+  try { s = await j('/api/stats'); }
+  catch (e) { $('#stats').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
+  const o = s.overall, decided = o.correct + o.wrong_person, ci = wilson(o.correct, decided);
+  const share = x => o.n ? `${(100 * x / o.n).toFixed(2)}%` : '—';
+  $('#overall').innerHTML =
+    kpi('Tekshirilgan', nf(o.n), '', '', '<span class="chip">jami audit</span>') +
+    kpi('Aniqlik (precision)', pct(o.precision), 'ok', ci ? `95%: ${pct(ci[0])}–${pct(ci[1])}` : '', `<span class="chip ok">to'g'ri: ${nf(o.correct)}</span>`) +
+    kpi('Boshqa odam', nf(o.wrong_person), 'bad', '', `<span class="chip bad">${share(o.wrong_person)}</span>`) +
+    kpi('Yuz emas / aniq emas', nf(o.not_a_face + o.unsure), 'warn', '', `<span class="chip warn">${share(o.not_a_face + o.unsure)}</span>`);
 
-  const names = {similarity:'Similarity', face_px:"Yuz o'lchami (px)", frontality:'Frontallik', margin:'Margin'};
+  const names = {similarity: ['Similarity', "kosinus o'xshashligi"], face_px: ["Yuz o'lchami (px)", 'minimal kenglik'],
+    frontality: ['Frontallik', 'bosh burilishi'], margin: ['Margin', 'top-1 va top-2 farqi']};
   let html = '';
   for (const k of Object.keys(s.breakdown)) {
-    html += `<h3>${names[k] || k} — oraliqlar bo'yicha aniqlik</h3><div class="scroll"><table>
-      <thead><tr><th>Oraliq</th><th>n</th><th>to'g'ri</th><th>boshqa odam</th><th>yuz emas</th><th>aniqlik</th></tr></thead><tbody>`;
+    const [title, sub] = names[k] || [k, ''];
+    let t = `<div class="sub-t">Oraliqlar bo'yicha aniqlik</div><div class="scroll"><table><thead><tr><th>Oraliq</th><th>Jami</th>
+      <th>To'g'ri</th><th>Boshqa odam</th><th>Yuz emas</th><th>Aniqlik</th><th>95% CI</th></tr></thead><tbody>`;
     for (const b of s.breakdown[k]) {
-      const label = b.label || `${b.from} – ${b.to}`;
-      html += `<tr><td>${label}</td><td>${b.n}</td><td>${b.correct}</td><td>${b.wrong_person}</td>
-        <td>${b.not_a_face}</td><td>${b.precision === null ? '—' : (b.precision*100).toFixed(1)+'%'}</td></tr>`;
+      const label = b.label || `${b.from} – ${b.to}`, bci = wilson(b.correct, b.correct + b.wrong_person), tn = tone(b.precision);
+      t += `<tr class="${tn === 'bad' ? 't-bad' : tn === 'warn' ? 't-warn' : ''}"><td>${esc(label)}</td><td>${b.n}</td><td>${b.correct}</td>
+        <td>${b.wrong_person}</td><td>${b.not_a_face}</td><td>${b.precision === null ? '—' : mbar(b.precision) + pct(b.precision)}</td>
+        <td class="dim">${bci ? `${pct(bci[0])}–${pct(bci[1])}` : '—'}</td></tr>`;
     }
-    html += '</tbody></table></div>';
-
-    html += `<h3 class="muted" style="font-size:13px">${names[k]||k} — chegara qo'ysak nima bo'ladi</h3><div class="scroll"><table>
-      <thead><tr><th>Chegara ≥</th><th>qoladi</th><th>qolganning aniqligi</th><th>tushadi</th>
-      <th>tushgan to'g'rilar</th><th>tushgan xatolar</th></tr></thead><tbody>`;
-    for (const t of s.thresholds[k]) {
-      html += `<tr><td>${t.cut}</td><td>${t.kept}</td>
-        <td>${t.kept_precision === null ? '—' : (t.kept_precision*100).toFixed(1)+'%'}</td>
-        <td>${t.dropped_total}</td><td>${t.dropped_correct}</td><td>${t.dropped_wrong}</td></tr>`;
+    t += `</tbody></table></div><div class="sub-t">Chegara qo'ysak nima bo'ladi</div><div class="scroll"><table><thead><tr>
+      <th>Chegara ≥</th><th>Qoladi</th><th>Qolganning aniqligi</th><th>Tushadi</th><th>to'g'ri</th><th>xato</th></tr></thead><tbody>`;
+    for (const c of s.thresholds[k]) {
+      t += `<tr><td>${esc(c.cut)}</td><td>${c.kept}</td><td class="${tone(c.kept_precision)}">${pct(c.kept_precision)}</td>
+        <td>${c.dropped_total}</td><td class="dim">${c.dropped_correct}</td><td class="${c.dropped_wrong ? 'bad' : 'dim'}">${c.dropped_wrong}</td></tr>`;
     }
-    html += '</tbody></table></div>';
+    t += '</tbody></table></div>';
+    html += `<div class="panel"><div class="panel-h"><span class="t">${title}</span><span class="s">${sub}</span></div><div class="panel-b">${t}</div></div>`;
   }
   $('#stats').innerHTML = html;
+}
+
+// ── recall ──
+async function loadRecall() {
+  let r;
+  try { r = await j('/api/recall'); }
+  catch (e) { $('#recall').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
+  if (!r.enabled) {
+    $('#recall').innerHTML = `<div class="card" style="max-width:820px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="chip warn">o'chirilgan</span>
+        <h3 style="font-size:16px">Recall o'lchash yoqilmagan</h3></div>
+      <p class="dim" style="margin:0 0 8px">${esc(r.reason)}</p>
+      <p class="dim" style="margin:0 0 8px">Filtrlar rad etgan yuz hech qayerda qolmaydi, shuning uchun <b style="color:var(--on)">nechta odam
+      umuman yozilmagani</b> noma'lum. Yoqilsa, rad etilganlarning bir qismi baribir tanib ko'riladi — visit yaratilmaydi,
+      HEMIS'ga hech narsa ketmaydi.</p>
+      <pre>echo "AI_LOG_REJECTIONS=true" >> in.env
+systemctl --user restart attendance@in</pre></div>`;
+    return;
+  }
+  let h = `<p class="intro">Filtrlar rad etgan yuzlarning namunasi saqlanadi — kim yozilmay qolganini taxminlash uchun.
+    <span class="mono" style="font-size:11px">${esc(r.day)} · namuna ${(r.sample_rate * 100).toFixed(0)}% (${nf(r.sampled)} ta)</span></p>
+    <div class="kpis">${kpi('Taxminiy recall', r.recall === null ? '—' : pct(r.recall), tone(r.recall))}
+    ${kpi('Yozilgan odam', nf(r.recorded_people))}
+    ${kpi("Yo'qotilgan odam", nf(r.missed_people), 'bad')}
+    ${kpi('Taxminiy rad etilgan yuz', nf(r.estimated_total_rejections || 0), 'warn')}</div>`;
+  const maxN = Math.max(1, ...r.reasons.map(x => x.n));
+  h += `<div class="grid2"><div class="panel"><div class="panel-h"><span class="t">Sabab bo'yicha</span></div><div class="panel-b scroll">
+    <table><thead><tr><th>Sabab</th><th>n</th><th>o'rt. px</th><th>o'rt. frontallik</th><th>o'rt. similarity</th></tr></thead><tbody>`;
+  for (const x of r.reasons) h += `<tr><td>${esc(x.reason)}</td><td>${mbar(x.n / maxN, 'warn')}${nf(x.n)}</td>
+    <td>${(x.avg_px ?? 0).toFixed(0)}</td><td>${(x.avg_front ?? 0).toFixed(2)}</td><td>${(x.avg_sim ?? 0).toFixed(3)}</td></tr>`;
+  h += `</tbody></table></div></div><div class="panel"><div class="panel-h"><span class="t">Chegarani pasaytirsak nechta odam qaytadi</span></div>
+    <div class="panel-b scroll"><table><thead><tr><th>Sozlama</th><th>Chegara</th><th>Qaytadigan odam</th></tr></thead><tbody>`;
+  for (const x of r.thresholds) h += `<tr><td>${esc(x.gate)}</td><td>${esc(x.cut)}</td><td class="ok">${x.recovers}</td></tr>`;
+  h += '</tbody></table></div></div></div>';
+  if (r.missed.length) {
+    h += `<div class="panel"><div class="panel-h"><span class="t">Yo'qotilgan odamlar</span><span class="s">${r.missed.length} ta</span></div>
+      <div class="panel-b scroll"><table><thead><tr><th>Ism</th><th>necha marta</th><th>eng yaxshi similarity</th>
+      <th>eng kichik px</th><th>eng yaxshi frontallik</th></tr></thead><tbody>`;
+    for (const m of r.missed) h += `<tr><td style="font-family:var(--sans)">${esc(m.name ?? m.uid)}</td><td>${m.hits}</td>
+      <td>${m.best.toFixed(3)}</td><td>${m.min_px}</td><td>${(m.best_front ?? 0).toFixed(2)}</td></tr>`;
+    h += '</tbody></table></div></div>';
+  }
+  $('#recall').innerHTML = h;
 }
 
 // ── wiring ──
@@ -519,7 +732,7 @@ $('#filter').onchange = loadDay;
 $('#prev').onclick = () => move(-1);
 $('#next').onclick = () => move(1);
 $('#revealBtn').onclick = reveal;
-document.querySelectorAll('.verdicts button').forEach(b => b.onclick = () => verdict(b.dataset.v));
+document.querySelectorAll('#tab-review .verdicts button').forEach(b => b.onclick = () => verdict(b.dataset.v));
 
 $('#cands').onclick = ev => {
   if (!pickMode) return;           // informational unless we are actually picking
@@ -536,9 +749,7 @@ $('#userq').oninput = () => {
     const q = $('#userq').value.trim();
     if (q.length < 2) { $('#userres').innerHTML = ''; return; }
     const users = await j('/api/users?q=' + encodeURIComponent(q));
-    $('#userres').innerHTML = users.map(u =>
-      `<div class="cand" data-uid="${u.id}"><img src="/img/reference/${u.id}" onerror="this.style.visibility='hidden'">
-       <div>${u.full_name}<br><span class="muted">id ${u.id} · ${u.role}</span></div></div>`).join('');
+    $('#userres').innerHTML = users.map(u => candRow(u.id, null, u.full_name, `id ${u.id} · ${u.role ?? ''}`, null, false)).join('');
   }, 250);
 };
 $('#userres').onclick = ev => {
@@ -547,15 +758,14 @@ $('#userres').onclick = ev => {
   pickPerson(Number(el.dataset.uid));
 };
 
+const TABS = ['review', 'stats', 'recall', 'susp', 'clusters', 'report', 'gallery'];
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
   t.classList.add('active');
   const which = t.dataset.tab;
-  $('#tab-review').classList.toggle('hidden', which !== 'review');
-  $('#tab-stats').classList.toggle('hidden', which !== 'stats');
-  $('#tab-recall').classList.toggle('hidden', which !== 'recall');
-  for (const k of ['susp', 'clusters', 'report', 'gallery']) $('#tab-' + k).classList.toggle('hidden', which !== k);
+  for (const k of TABS) $('#tab-' + k).classList.toggle('hidden', which !== k);
   currentTab = which;
+  if (which === 'review') { const e = events[idx]; if (e) drawOverlay(e); }
   if (which === 'stats') loadStats();
   if (which === 'recall') loadRecall();
   if (which === 'susp') loadSusp();
@@ -564,56 +774,10 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   if (which === 'gallery') loadGallery();
 });
 
-async function loadRecall() {
-  const r = await j('/api/recall');
-  if (!r.enabled) {
-    $('#recall').innerHTML = `
-      <h3 style="margin-top:0">Recall o'lchash yoqilmagan</h3>
-      <p class="muted">${r.reason}</p>
-      <p class="muted">Filtrlar rad etgan yuz hech qayerda qolmaydi, shuning uchun
-      <b>nechta odam umuman yozilmagani</b> noma'lum. Yoqilsa, rad etilganlarning bir
-      qismi baribir tanib ko'riladi — visit yaratilmaydi, HEMIS'ga hech narsa ketmaydi.</p>
-      <pre style="background:var(--bg);padding:10px;border-radius:8px;overflow-x:auto">echo "AI_LOG_REJECTIONS=true" >> in.env
-systemctl --user restart attendance@in</pre>`;
-    return;
-  }
-  const pct = r.recall === null ? '—' : (r.recall * 100).toFixed(1) + '%';
-  let h = `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
-      <div><b style="font-size:22px">${pct}</b><div class="muted">taxminiy recall</div></div>
-      <div><b style="font-size:22px">${r.recorded_people}</b><div class="muted">yozilgan odam</div></div>
-      <div><b style="font-size:22px;color:var(--bad)">${r.missed_people}</b><div class="muted">yo'qotilgan odam</div></div>
-      <div><b style="font-size:22px">${(r.estimated_total_rejections||0).toLocaleString()}</b><div class="muted">taxminiy rad etilgan yuz</div></div>
-      <div class="muted">${r.day} · namuna ${(r.sample_rate*100).toFixed(0)}% (${r.sampled} ta)</div>
-    </div>`;
-
-  h += `<h3>Sabab bo'yicha</h3><div class="scroll"><table><thead><tr>
-    <th>Sabab</th><th>n</th><th>o'rt. px</th><th>o'rt. frontallik</th><th>o'rt. similarity</th>
-    </tr></thead><tbody>`;
-  for (const x of r.reasons) h += `<tr><td>${x.reason}</td><td>${x.n}</td>
-    <td>${(x.avg_px??0).toFixed(0)}</td><td>${(x.avg_front??0).toFixed(2)}</td>
-    <td>${(x.avg_sim??0).toFixed(3)}</td></tr>`;
-  h += '</tbody></table></div>';
-
-  h += `<h3>Chegarani pasaytirsak nechta odam qaytadi</h3><div class="scroll"><table><thead><tr>
-    <th>Sozlama</th><th>Chegara</th><th>Qaytadigan odam</th></tr></thead><tbody>`;
-  for (const x of r.thresholds) h += `<tr><td>${x.gate}</td><td>${x.cut}</td><td>${x.recovers}</td></tr>`;
-  h += '</tbody></table></div>';
-
-  if (r.missed.length) {
-    h += `<h3>Yo'qotilgan odamlar</h3><div class="scroll"><table><thead><tr>
-      <th>Ism</th><th>necha marta</th><th>eng yaxshi similarity</th>
-      <th>eng kichik px</th><th>eng yaxshi frontallik</th></tr></thead><tbody>`;
-    for (const m of r.missed) h += `<tr><td>${m.name ?? m.uid}</td><td>${m.hits}</td>
-      <td>${m.best.toFixed(3)}</td><td>${m.min_px}</td><td>${(m.best_front??0).toFixed(2)}</td></tr>`;
-    h += '</tbody></table></div>';
-  }
-  $('#recall').innerHTML = h;
-}
-
 document.addEventListener('keydown', ev => {
-  if (['INPUT','TEXTAREA','SELECT'].includes(ev.target.tagName)) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
   if (currentTab === 'susp') {
-    if (['1','2','3','4'].includes(ev.key)) { const b = document.querySelectorAll('#sbtns button')[Number(ev.key) - 1]; if (b) b.click(); }
+    if (['1', '2', '3', '4'].includes(ev.key)) { const b = document.querySelectorAll('#sbtns button')[Number(ev.key) - 1]; if (b) b.click(); }
     else if (ev.key === 'ArrowDown') { ev.preventDefault(); sMove(1); }
     else if (ev.key === 'ArrowUp') { ev.preventDefault(); sMove(-1); }
     return;
@@ -639,34 +803,33 @@ $('#revealBtn').classList.toggle('hidden', $('#auto').checked);
 $('#blindHint').classList.toggle('hidden', $('#auto').checked);
 
 // ── 0001.A7: suspicious queue, clusters, report (data from the nightly analysis job) ──
-let currentTab = 'review', cases = [], sIdx = 0;
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct = (v, d=1) => v === null || v === undefined ? '—' : (v * 100).toFixed(d) + '%';
 const KIND = {
-  low_margin: ['Zaif dalil', 'Yozilgan, lekin ikkinchi nomzod juda yaqin yoki similarity chegaraga yaqin'],
-  likely_wrong_person: ['Ehtimol boshqa odam', "Yuz qayta tahlil qilinganda boshqa odamga ko'proq o'xshadi"],
-  duplicate: ['Takror', "Shu odam shu kamerada qisqa vaqt ichida yana yozilgan"],
-  broken_track: ["Bir yuz — ikki ism", "Bir xil yuz ketma-ket ikki xil odam nomiga yozilgan"],
-  missed: ["Yo'qotilgan", "Kadrda bazadagi odam aniq ko'rinadi, lekin uning visiti yozilmagan"],
-  unknown_face: ["Noma'lum yuz", "Kadrdagi yuz bazadagi hech kimga o'xshamadi"],
+  low_margin: ['Zaif dalil', 'Yozilgan, lekin ikkinchi nomzod juda yaqin yoki similarity chegaraga yaqin', 'warn'],
+  likely_wrong_person: ['Ehtimol boshqa odam', "Yuz qayta tahlil qilinganda boshqa odamga ko'proq o'xshadi", 'bad'],
+  duplicate: ['Takror', 'Shu odam shu kamerada qisqa vaqt ichida yana yozilgan', 'info'],
+  broken_track: ['Bir yuz — ikki ism', 'Bir xil yuz ketma-ket ikki xil odam nomiga yozilgan', 'bad'],
+  missed: ["Yo'qotilgan", "Kadrda bazadagi odam aniq ko'rinadi, lekin uning visiti yozilmagan", 'warn'],
+  unknown_face: ["Noma'lum yuz", "Kadrdagi yuz bazadagi hech kimga o'xshamadi", ''],
 };
 const FACE_CASE = k => k === 'missed' || k === 'unknown_face';
-const nm = (c, uid) => uid === null || uid === undefined ? '—' : `${esc(c.names[String(uid)] ?? 'id ' + uid)} <span class="muted">#${uid}</span>`;
+const kchip = k => `<span class="chip ${KIND[k]?.[2] ?? ''}">${esc(KIND[k]?.[0] ?? k)}</span>`;
+const nm = (c, uid) => uid === null || uid === undefined ? '—' : `${esc(c.names[String(uid)] ?? 'id ' + uid)} <span class="faint">#${uid}</span>`;
 
 async function loadSusp() {
-  if (!$('#skind').options.length) {
-    $('#skind').innerHTML = '<option value="all">Barcha turlar</option>' +
-      Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
-  }
   let r;
-  try { r = await j(`/api/suspicious?kind=${$('#skind').value}&only=${$('#sonly').value}`); }
-  catch (e) { $('#sinfo').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  try { r = await j(`/api/suspicious?kind=${$('#skind').value || 'all'}&only=${$('#sonly').value}`); }
+  catch (e) { $('#sinfo').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
+  const cur = $('#skind').value || 'all', total = Object.values(r.counts).reduce((a, n) => a + n, 0);
+  $('#skind').innerHTML = `<option value="all">Hammasi · ${nf(total)}</option>` +
+    Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v[0]} · ${nf(r.counts[k] ?? 0)}</option>`).join('');
+  $('#skind').value = cur;
   cases = r.cases; sIdx = 0;
-  $('#scount').textContent = Object.entries(r.counts).map(([k, n]) => `${KIND[k]?.[0] ?? k}: ${n}`).join(' · ');
+  $('#scount').textContent = `${cases.length} ta holat`;
+  $('#squeue').textContent = `${cases.length} ta`;
   $('#slist').innerHTML = cases.map((c, i) => `<div class="qitem" data-i="${i}">
-      <img src="${c.face_id ? `/img/face/${c.face_id}` : `/img/snapshot/${c.event_id}`}" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div><b>${KIND[c.kind][0]}</b> <span class="muted">${esc(c.seen_at)}</span><br>${nm(c, c.user_id)}</div>
-      <span class="pill" style="margin-left:auto">${c.score.toFixed(2)}</span></div>`).join('') || '<p class="muted">Navbat bo\'sh.</p>';
+      <img src="${c.face_id ? `/img/face/${c.face_id}` : `/img/snapshot/${encodeURIComponent(c.event_id)}`}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
+      <div class="meta2"><div>${kchip(c.kind)}</div><div>${nm(c, c.user_id)}</div><div class="t">${esc(c.seen_at)}</div></div>
+      <span class="chip" style="margin-left:auto">${c.score.toFixed(2)}</span></div>`).join('') || '<p class="dim" style="padding:12px">Navbat bo\'sh.</p>';
   sRender();
 }
 
@@ -675,31 +838,31 @@ function sMove(d) { if (!cases.length) return; sIdx = Math.min(cases.length - 1,
 function sRender() {
   document.querySelectorAll('.qitem').forEach(x => x.classList.toggle('sel', Number(x.dataset.i) === sIdx));
   const c = cases[sIdx];
-  if (!c) { $('#sinfo').innerHTML = ''; $('#sbtns').innerHTML = ''; $('#sshot').removeAttribute('src'); $('#sref').innerHTML = ''; return; }
+  if (!c) { $('#sinfo').innerHTML = '<p class="dim">Holat tanlanmagan.</p>'; $('#sbtns').innerHTML = ''; $('#sshot').removeAttribute('src'); $('#sref').innerHTML = ''; $('#sdone').textContent = ''; return; }
   document.querySelector(`.qitem[data-i="${sIdx}"]`)?.scrollIntoView({block: 'nearest'});
-  $('#sshot').src = `/img/snapshot/${c.event_id}`;
+  $('#sshot').src = `/img/snapshot/${encodeURIComponent(c.event_id)}`;
   const d = c.detail, other = d.offline_uid ?? d.other_uid ?? d.matched_uid ?? null;
-  let info = `<div class="big">${KIND[c.kind][0]}</div><div class="muted">${KIND[c.kind][1]}</div>
-    <dl class="meta" style="margin-top:8px"><dt>Vaqt</dt><dd>${esc(c.seen_at)} · kamera ${c.camera_id}</dd>
+  let info = `<div class="case-h">${kchip(c.kind)}<div class="why">${esc(KIND[c.kind]?.[1] ?? '')}</div></div>
+    <dl class="kvl"><dt>Vaqt</dt><dd>${esc(c.seen_at)} · kamera ${esc(c.camera_id)}</dd>
     <dt>${FACE_CASE(c.kind) ? 'Kadrdagi visit' : 'Yozilgan odam'}</dt><dd>${nm(c, c.user_id)}</dd>`;
-  for (const [k, v] of Object.entries(d)) if (!['user_id'].includes(k)) info += `<dt>${esc(k)}</dt><dd>${k.endsWith('uid') ? nm(c, v) : esc(v)}</dd>`;
+  for (const [k, v] of Object.entries(d)) if (k !== 'user_id') info += `<dt>${esc(k)}</dt><dd>${k.endsWith('uid') ? nm(c, v) : esc(typeof v === 'number' ? +v.toFixed(4) : v)}</dd>`;
   info += '</dl>';
   $('#sinfo').innerHTML = info;
+  const fig = (label, src) => `<figure><img src="${src}" alt="" onerror="this.style.visibility='hidden'"><figcaption title="${esc(label)}">${esc(label)}</figcaption></figure>`;
   const refs = [];
-  if (c.face_id) refs.push(`<div><div class="muted" style="font-size:12px">Shu yuz</div><img src="/img/face/${c.face_id}"></div>`);
-  if (!FACE_CASE(c.kind)) refs.push(`<div><div class="muted" style="font-size:12px">Yozilgan: ${esc(c.names[String(c.user_id)] ?? '')}</div><img src="/img/reference/${c.user_id}" onerror="this.style.visibility='hidden'"></div>`);
-  if (other !== null) refs.push(`<div><div class="muted" style="font-size:12px">Nomzod: ${esc(c.names[String(other)] ?? '')}</div><img src="/img/reference/${other}" onerror="this.style.visibility='hidden'"></div>`);
+  if (c.face_id) refs.push(fig('Shu yuz', `/img/face/${c.face_id}`));
+  if (!FACE_CASE(c.kind)) refs.push(fig(`Yozilgan: ${c.names[String(c.user_id)] ?? ''}`, `/img/reference/${c.user_id}`));
+  if (other !== null) refs.push(fig(`Nomzod: ${c.names[String(other)] ?? ''}`, `/img/reference/${other}`));
   $('#sref').innerHTML = refs.join('');
+  const btn = (cls, a, n, text) => `<button class="${cls}" data-a="${a}"><kbd>${n}</kbd><span>${text}</span></button>`;
   if (FACE_CASE(c.kind)) {
     const who = c.kind === 'missed' ? `Ha, bu ${esc(c.names[String(d.matched_uid)] ?? '')}` : 'Bazadagi odam (tanlash)';
-    $('#sbtns').innerHTML = `<button class="v-bad" data-a="missed_user">1 · ${who}</button>
-      <button class="v-ok" data-a="stranger">2 · Begona / bazada yo'q</button>
-      <button class="v-warn" data-a="not_a_face">3 · Yuz emas</button><button data-a="unsure">4 · Aniq emas</button>`;
+    $('#sbtns').innerHTML = btn('v-bad', 'missed_user', 1, who) + btn('v-ok', 'stranger', 2, "Begona / bazada yo'q") +
+      btn('v-warn', 'not_a_face', 3, 'Yuz emas') + btn('v-neu', 'unsure', 4, 'Aniq emas');
   } else {
     const alt = other !== null && c.kind !== 'duplicate' ? ` (${esc(c.names[String(other)] ?? other)})` : '';
-    $('#sbtns').innerHTML = `<button class="v-ok" data-a="correct">1 · To'g'ri yozilgan</button>
-      <button class="v-bad" data-a="wrong_person">2 · Boshqa odam${alt}</button>
-      <button class="v-warn" data-a="not_a_face">3 · Yuz emas</button><button data-a="unsure">4 · Aniq emas</button>`;
+    $('#sbtns').innerHTML = btn('v-ok', 'correct', 1, "To'g'ri yozilgan") + btn('v-bad', 'wrong_person', 2, `Boshqa odam${alt}`) +
+      btn('v-warn', 'not_a_face', 3, 'Yuz emas') + btn('v-neu', 'unsure', 4, 'Aniq emas');
   }
   $('#sdone').textContent = c.review ? `Javob: ${c.review}` : '';
   document.querySelectorAll('#sbtns button').forEach(b => b.onclick = () => sAnswer(c, b.dataset.a, other));
@@ -728,108 +891,150 @@ $('#skind').onchange = loadSusp;
 $('#sonly').onchange = loadSusp;
 $('#slist').onclick = ev => { const el = ev.target.closest('.qitem'); if (el) { sIdx = Number(el.dataset.i); sRender(); } };
 
+// ── clusters ──
 async function loadClusters() {
   let rows;
   try { rows = await j('/api/clusters?mixed=true'); }
-  catch (e) { $('#clist').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
-  $('#clist').innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Klaster</th><th>yuz</th><th>visit</th>
-      <th>xil odam</th><th>asosiy odam</th><th>ulushi</th><th>namuna</th></tr></thead><tbody>${rows.map(r => `
-      <tr data-c="${r.cluster_id}" style="cursor:pointer"><td>#${r.cluster_id}</td><td>${r.size}</td><td>${r.n_events}</td>
-      <td>${r.n_users}</td><td>${esc(r.top_name ?? r.top_uid ?? '—')}</td><td>${pct(r.top_share, 0)}</td>
-      <td style="text-align:left">${r.sample_faces.map(f => `<img src="/img/face/${f}" loading="lazy" style="width:36px;height:36px;object-fit:cover;border-radius:4px">`).join(' ')}</td></tr>`).join('')}
-      </tbody></table></div>` : '<p class="muted">Aralash klaster topilmadi.</p>';
-  document.querySelectorAll('#clist tr[data-c]').forEach(tr => tr.onclick = () => loadCluster(tr.dataset.c));
+  catch (e) { $('#clist').innerHTML = `<p class="dim" style="padding:12px">${esc(e.message)}</p>`; return; }
+  $('#ccount').textContent = `${rows.length} ta`;
+  $('#clist').innerHTML = rows.length ? `<table><thead><tr><th>Klaster</th><th>Yuz</th><th>Visit</th><th>Xil odam</th>
+      <th style="text-align:left">Asosiy odam</th><th>Ulushi</th><th style="text-align:left">Namuna</th></tr></thead><tbody>${rows.map(r => `
+      <tr data-c="${r.cluster_id}"><td>#${r.cluster_id}</td><td>${r.size}</td><td>${r.n_events}</td>
+      <td><span class="chip ${r.n_users > 2 ? 'bad' : 'warn'}">${r.n_users}</span></td>
+      <td style="text-align:left;font-family:var(--sans)">${esc(r.top_name ?? r.top_uid ?? '—')}</td>
+      <td>${mbar(r.top_share, 'info')}${pct(r.top_share, 0)}</td>
+      <td><div class="thumbs">${r.sample_faces.slice(0, 6).map(f => `<img src="/img/face/${f}" loading="lazy" alt="">`).join('')}</div></td></tr>`).join('')}
+      </tbody></table>` : '<p class="dim" style="padding:12px">Aralash klaster topilmadi.</p>';
+  document.querySelectorAll('#clist tr[data-c]').forEach(tr => tr.onclick = () => {
+    document.querySelectorAll('#clist tr').forEach(x => x.classList.remove('sel'));
+    tr.classList.add('sel');
+    loadCluster(tr.dataset.c, tr.children[4].textContent.trim());
+  });
 }
 
-async function loadCluster(id) {
-  const faces = await j(`/api/cluster/${id}`);
-  $('#cdetail').innerHTML = `<h3>Klaster #${esc(id)} — ${faces.length} yuz</h3><div class="faces">${faces.map(f => `
-    <figure><img src="/img/face/${f.face_id}" loading="lazy"><figcaption>${esc(f.seen_at.slice(0, 16))}<br>
-    ${f.is_event_face ? `<b>${esc(f.recorded_name ?? f.user_id)}</b>` : '<span class="muted">visitsiz yuz</span>'}<br>
-    <span class="muted">model: ${esc(f.top1_name ?? f.top1_uid ?? '—')} ${(f.top1_sim ?? 0).toFixed(2)}</span></figcaption></figure>`).join('')}</div>`;
+async function loadCluster(id, main) {
+  const faces = await j(`/api/cluster/${encodeURIComponent(id)}`);
+  $('#ctitle').textContent = `Klaster #${id}`;
+  $('#csub').textContent = `${faces.length} yuz`;
+  $('#cdetail').innerHTML = `<div class="faces">${faces.map(f => {
+    const other = f.is_event_face && main && (f.recorded_name ?? '') !== main;
+    return `<figure class="${other ? 'other' : ''}"><img src="/img/face/${f.face_id}" loading="lazy" alt=""><figcaption>
+      <span class="t">${esc(f.seen_at.slice(0, 16).replace('T', ' '))}</span><br>
+      ${f.is_event_face ? `<b>${esc(f.recorded_name ?? f.user_id)}</b>` : '<span class="dim">visitsiz yuz</span>'}<br>
+      <span class="t">model: ${esc(f.top1_name ?? f.top1_uid ?? '—')} ${(f.top1_sim ?? 0).toFixed(2)}</span></figcaption></figure>`;
+  }).join('')}</div>`;
 }
 
+// ── report ──
 async function loadReport() {
   let r;
   try { r = await j('/api/analysis/report'); }
-  catch (e) { $('#report').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
-  const x = r.report, ci = v => v ? ` <span class="muted">(95%: ${pct(v[0])}–${pct(v[1])})</span>` : '';
-  let h = `<div style="display:flex;gap:28px;flex-wrap:wrap">
-    <div><div class="big">${pct(x.precision)}</div><div class="muted">aniqlik (precision)${ci(x.precision_ci95)}</div></div>
-    <div><div class="big" style="color:var(--bad)">${pct(x.far, 2)}</div><div class="muted">FAR — noto'g'ri qabul${ci(x.far_ci95)}</div></div>
-    <div><div class="big" style="color:var(--warn)">${pct(x.frr_estimated, 2)}</div><div class="muted">FRR — taxminiy rad (yo'qotish)</div></div>
-    <div><div class="big">${pct(x.recall_estimated)}</div><div class="muted">recall (taxminiy)</div></div></div>
-    <p class="muted">Oyna: ${esc(x.window_from)} dan · ${x.frames} kadr · ${x.faces} yuz · ${x.clusters} klaster
-    (${x.mixed_clusters} aralash) · tayyorlangan ${esc(x.generated_at)} UTC</p>
-    <p>Takroriy yozuvlar: <b>${pct(x.duplicate_share)}</b> <span class="muted">— oynadagi ${x.events_in_window} visitdan
-    shu odam shu kamerada 5 daqiqa ichida yana yozilganlari (AI_DEDUPE_WINDOW_SECONDS dan keyin)</span></p>
-    <h3>Qanday hisoblanadi</h3><p class="muted">Aniqlik va FAR — inson javoblaridan (to'g'ri / boshqa odam), butun davrdagi
-    ${x.reviewed} ta tekshirilgan visit bo'yicha. FRR — kadrlarda bazadagi odam aniq ko'rinib (similarity ≥
-    ${x.thresholds.missed_sim}, margin ≥ ${x.thresholds.missed_margin}, sifat filtrlaridan o'tgan), lekin ±${x.thresholds.missed_window_s / 60}
-    daqiqada visiti yozilmagan odam-kunlar ulushi: ${x.missed_person_days_estimated} / (${x.recorded_person_days} + ${x.missed_person_days_estimated}).
-    Tasdiqlangan yo'qotishlar: ${x.missed_confirmed} ta (belgilangan ${x.missed_cases_labelled} tadan).</p>
-    <p class="muted"><b>Cheklov:</b> kadr faqat kimdir tanilgan paytda saqlanadi, shuning uchun FRR faqat o'sha kadrlarda
-    yonida turgan odamlar bo'yicha o'lchanadi — umuman tanilmay o'tib ketganlar bu yerda ko'rinmaydi. To'liq recall uchun
-    "Recall" oynasidagi AI_LOG_REJECTIONS namunasi kerak.</p>
-    <h3>Shubhali holatlar</h3><div class="scroll"><table><thead><tr><th>Tur</th><th>soni</th></tr></thead><tbody>
-    ${Object.entries(x.cases).map(([k, n]) => `<tr><td>${KIND[k]?.[0] ?? esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Javoblar</h3><p class="muted">Butun davr: ${esc(JSON.stringify(x.verdicts))} · oynada: ${esc(JSON.stringify(x.window_verdicts))}
-    · yuz belgilari: ${esc(JSON.stringify(x.face_labels))}</p>
-    <h3>Tarix</h3><div class="scroll"><table><thead><tr><th>Kun</th><th>aniqlik</th><th>FAR</th><th>FRR</th><th>tekshirilgan</th></tr></thead><tbody>
-    ${r.history.map(d => `<tr><td>${esc(d.day)}</td><td>${pct(d.precision)}</td><td>${pct(d.far, 2)}</td><td>${pct(d.frr_estimated, 2)}</td><td>${d.reviewed ?? '—'}</td></tr>`).join('')}
-    </tbody></table></div>`;
-  $('#report').innerHTML = h;
+  catch (e) { $('#report').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
+  const x = r.report, ci = v => v ? `95%: ${pct(v[0])}–${pct(v[1])}` : '';
+  const caseMax = Math.max(1, ...Object.values(x.cases ?? {}));
+  const vs = x.verdicts ?? {}, vTot = Object.values(vs).reduce((a, n) => a + n, 0) || 1;
+  const vCol = {correct: 'var(--primary)', wrong_person: 'var(--error)', not_a_face: 'var(--tertiary)', unsure: 'var(--outline)'};
+  const vName = {correct: "to'g'ri", wrong_person: 'boshqa odam', not_a_face: 'yuz emas', unsure: 'aniq emas'};
+  let acc = 0;
+  const stops = Object.entries(vs).map(([k, n]) => { const a = acc; acc += 100 * n / vTot; return `${vCol[k] ?? 'var(--s-bright)'} ${a}% ${acc}%`; }).join(',');
+  const hist = [...r.history].reverse();
+  const W = 640, H = 120, pts = key => hist.map((d, i) => `${(hist.length < 2 ? W / 2 : i * W / (hist.length - 1)).toFixed(1)},${(H - 6 - (d[key] ?? 0) * (H - 12)).toFixed(1)}`).join(' ');
+  const pts2 = key => hist.map((d, i) => `${(hist.length < 2 ? W / 2 : i * W / (hist.length - 1)).toFixed(1)},${(H - 6 - Math.min(1, (d[key] ?? 0) * 20) * (H - 12)).toFixed(1)}`).join(' ');
+  $('#report').innerHTML = `
+    <div class="kpis">${kpi('Aniqlik (precision)', pct(x.precision), 'ok', ci(x.precision_ci95))}
+      ${kpi("FAR — noto'g'ri qabul", pct(x.far, 2), 'bad', ci(x.far_ci95))}
+      ${kpi('FRR — taxminiy rad', pct(x.frr_estimated, 2), 'warn')}
+      ${kpi('Recall (taxminiy)', pct(x.recall_estimated))}</div>
+    <p class="intro mono" style="font-size:11px">Oyna: ${esc(x.window_from)} dan · ${nf(x.frames)} kadr · ${nf(x.faces)} yuz ·
+      ${nf(x.clusters)} klaster (${x.mixed_clusters} aralash) · tayyorlangan ${esc(x.generated_at)} UTC</p>
+    <div class="grid3">
+      <div class="panel"><div class="panel-h"><span class="t">Takroriy yozuvlar</span></div><div class="panel-b">
+        <div class="kpi" style="border:0;padding:0;min-height:0"><div><div class="v warn">${pct(x.duplicate_share)}</div></div></div>
+        <p class="dim" style="margin:8px 0 0">Oynadagi ${nf(x.events_in_window)} visitdan shu odam shu kamerada 5 daqiqa ichida yana
+        yozilganlari (AI_DEDUPE_WINDOW_SECONDS dan keyin).</p></div></div>
+      <div class="panel"><div class="panel-h"><span class="t">Shubhali holatlar</span></div><div class="panel-b"><table><thead><tr><th>Tur</th>
+        <th>Soni</th></tr></thead><tbody>${Object.entries(x.cases ?? {}).map(([k, n]) => `<tr><td>${kchip(k)}</td>
+        <td>${mbar(n / caseMax, KIND[k]?.[2] || 'info')}${nf(n)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="panel"><div class="panel-h"><span class="t">Javoblar</span><span class="s">butun davr</span></div><div class="panel-b"
+        style="display:flex;gap:16px;align-items:center"><div style="width:96px;height:96px;border-radius:50%;flex:none;
+        background:conic-gradient(${stops || 'var(--s-high) 0 100%'});-webkit-mask:radial-gradient(circle 30px,transparent 98%,#000);
+        mask:radial-gradient(circle 30px,transparent 98%,#000)"></div><div class="legend" style="flex:1">${Object.entries(vs).map(([k, n]) =>
+        `<div><i style="background:${vCol[k] ?? 'var(--s-bright)'}"></i>${vName[k] ?? esc(k)}<b>${nf(n)}</b></div>`).join('')}</div></div></div>
+    </div>
+    <div class="panel"><div class="panel-h"><span class="t">Tarix</span><span class="s"><span style="color:var(--primary)">━ aniqlik</span> ·
+      <span style="color:var(--error)">━ FAR ×20</span> · <span style="color:var(--tertiary)">━ FRR ×20</span></span></div>
+      <div class="panel-b">${hist.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:120px;display:block">
+        <polyline fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts('precision')}"/>
+        <polyline fill="none" stroke="var(--error)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts2('far')}"/>
+        <polyline fill="none" stroke="var(--tertiary)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts2('frr_estimated')}"/></svg>` : ''}
+        <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Kun</th><th>Aniqlik</th><th>FAR</th><th>FRR</th><th>Tekshirilgan</th></tr></thead><tbody>
+        ${r.history.map(d => `<tr><td>${esc(d.day)}</td><td class="${tone(d.precision)}">${pct(d.precision)}</td><td>${pct(d.far, 2)}</td>
+        <td>${pct(d.frr_estimated, 2)}</td><td>${d.reviewed ?? '—'}</td></tr>`).join('')}</tbody></table></div></div></div>
+    <details class="note"><summary>Qanday hisoblanadi</summary>
+      <p>Aniqlik va FAR — inson javoblaridan (to'g'ri / boshqa odam), butun davrdagi ${nf(x.reviewed)} ta tekshirilgan visit bo'yicha.
+      FRR — kadrlarda bazadagi odam aniq ko'rinib (similarity ≥ ${x.thresholds?.missed_sim}, margin ≥ ${x.thresholds?.missed_margin},
+      sifat filtrlaridan o'tgan), lekin ±${(x.thresholds?.missed_window_s ?? 0) / 60} daqiqada visiti yozilmagan odam-kunlar ulushi:
+      ${x.missed_person_days_estimated} / (${x.recorded_person_days} + ${x.missed_person_days_estimated}). Tasdiqlangan yo'qotishlar:
+      ${x.missed_confirmed} ta (belgilangan ${x.missed_cases_labelled} tadan). Oynadagi javoblar: ${esc(JSON.stringify(x.window_verdicts))} ·
+      yuz belgilari: ${esc(JSON.stringify(x.face_labels))}.</p>
+      <div class="callout"><b style="color:var(--tertiary)">Cheklov:</b> kadr faqat kimdir tanilgan paytda saqlanadi, shuning uchun FRR
+      faqat o'sha kadrlarda yonida turgan odamlar bo'yicha o'lchanadi — umuman tanilmay o'tib ketganlar bu yerda ko'rinmaydi. To'liq
+      recall uchun "Recall" oynasidagi AI_LOG_REJECTIONS namunasi kerak.</div></details>`;
 }
 
+// ── gallery ──
 let galleryN = 0;
 
-const person = (p, sim) => `<figure>${p.has_reference
-    ? `<img src="/img/reference/${p.id}" loading="lazy">` : '<div class="muted" style="width:150px;height:150px">rasm yo\'q</div>'}
-  <figcaption><b>${esc(p.full_name ?? '#' + p.id)}</b><br><span class="muted">${esc(p.role ?? '')} · id ${p.id}
-  ${p.sammu_user_id ? ' · sammu ' + esc(p.sammu_user_id) : ''}</span>${sim !== undefined ? `<br>o'xshashlik <b>${sim.toFixed(3)}</b>` : ''}</figcaption></figure>`;
+const person = (p, sim) => `<figure class="person">${p.has_reference
+    ? `<img src="/img/reference/${p.id}" loading="lazy" alt="">` : '<div class="noph">rasm yo\'q</div>'}
+  <figcaption><b title="${esc(p.full_name ?? '#' + p.id)}">${esc(p.full_name ?? '#' + p.id)}</b><span>${esc(p.role ?? '')} · id ${p.id}
+  ${p.sammu_user_id ? '<br>sammu ' + esc(p.sammu_user_id) : ''}</span>${sim !== undefined ? `<br><span>o'xshashlik</span> <b style="display:inline;color:var(--primary)">${sim.toFixed(3)}</b>` : ''}</figcaption></figure>`;
 
 function sizeHeat() {
-  const img = $('#gheat'), z = $('#gzoom').value;
+  const img = $('#gheat'), z = $('#gzoom').value, box = img.parentElement;
   if (!galleryN) return;
-  img.style.width = z === 'fit' ? '100%' : `${galleryN * Number(z)}px`;
-  img.style.maxWidth = z === 'fit' ? `${galleryN}px` : 'none';
+  if (z === 'fit') { const s = Math.min(box.clientWidth, box.clientHeight); img.style.width = `${s}px`; }
+  else img.style.width = `${galleryN * Number(z)}px`;
+  img.style.maxWidth = 'none';
 }
 
 async function loadGallery() {
   let g;
   try { g = await j('/api/gallery'); }
-  catch (e) { $('#gsum').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  catch (e) { $('#gsum').innerHTML = `<p class="dim">${esc(e.message)}</p>`; return; }
   galleryN = g.n;
   const s = g.stats, ident = g.groups.filter(x => x.identical), alike = g.groups.filter(x => !x.identical);
-  $('#gsum').innerHTML = `<div style="display:flex;gap:28px;flex-wrap:wrap">
-    <div><div class="big">${g.n}</div><div class="muted">odam bazada</div></div>
-    <div><div class="big">${s.mean}</div><div class="muted">o'rtacha o'xshashlik (ikki xil odam)</div></div>
-    <div><div class="big">${s.p9999}</div><div class="muted">99.99-persentil</div></div>
-    <div><div class="big" style="color:var(--bad)">${ident.reduce((a, x) => a + x.members.length, 0)}</div>
-      <div class="muted">odam ${ident.length} ta "bir xil rasm" guruhida (≥ ${g.thresholds.identical})</div></div>
-    <div><div class="big" style="color:var(--warn)">${alike.reduce((a, x) => a + x.members.length, 0)}</div>
-      <div class="muted">odam ${alike.length} ta "o'xshash yuz" guruhida (${g.thresholds.lookalike}–${g.thresholds.identical})</div></div></div>
-    <p class="muted">${s.pairs.toLocaleString()} juftlik · tayyorlangan ${esc(g.generated_at)} UTC</p>`;
+  const people = a => a.reduce((n, x) => n + x.members.length, 0);
+  $('#gsum').innerHTML = kpi('Bazada', nf(g.n), '', 'odam') + kpi("O'rtacha o'xshashlik", s.mean, '', 'ikki xil odam') +
+    kpi('99.99-persentil', s.p9999) +
+    kpi('Bir xil rasm', people(ident), 'bad', `odam / ${ident.length} guruh`, `<span class="chip bad">≥ ${g.thresholds.identical}</span>`) +
+    kpi("O'xshash yuz", people(alike), 'warn', `odam / ${alike.length} guruh`, `<span class="chip warn">${g.thresholds.lookalike}–${g.thresholds.identical}</span>`);
   $('#gheat').src = '/img/gallery-heatmap.png?' + encodeURIComponent(g.generated_at);
+  $('#gheat').onload = sizeHeat;
   sizeHeat();
-  const card = (x, k) => `<div class="ggroup"><b>${k + 1}. ${x.identical ? '<span style="color:var(--bad)">bir xil rasm</span>'
-      : '<span style="color:var(--warn)">o\'xshash yuz</span>'}</b> <span class="muted">· ${x.members.length} kishi · o'xshashlik
-      ${x.min_pair_sim.toFixed(3)}–${x.max_sim.toFixed(3)}${x.same_photo_file ? ' · rasm fayllari bayt-bayt bir xil' : ''}</span>
-    <div class="gpeople" style="margin-top:8px">${x.people.map(p => person(p)).join('')}</div></div>`;
-  $('#ggroups').innerHTML = `<h3 style="margin-top:0">Bir xil rasmli guruhlar (${ident.length})</h3>
-    <p class="muted">Har guruhda rasm kimniki ekanini aniqlang; qolganlariga sammu.uz'da to'g'ri rasm kerak.</p>
-    ${ident.map(card).join('') || '<p class="muted">Yo\'q.</p>'}
-    <h3>O'xshash yuzlar (${alike.length})</h3>${alike.map((x, k) => card(x, k)).join('') || '<p class="muted">Yo\'q.</p>'}`;
+  const card = (x, k) => `<div class="ggroup"><div class="gh"><b>${k + 1}.</b>${x.identical ? '<span class="chip bad">bir xil rasm</span>'
+      : '<span class="chip warn">o\'xshash yuz</span>'}<span>${x.members.length} kishi · o'xshashlik ${x.min_pair_sim.toFixed(3)}–${x.max_sim.toFixed(3)}</span>
+      ${x.same_photo_file ? '<span class="chip">rasm fayllari bayt-bayt bir xil</span>' : ''}</div>
+    <div class="gpeople">${x.people.map(p => person(p)).join('')}</div>
+    ${x.identical ? '<div class="act">Rasm kimniki? → qolganlariga sammu.uz\'da to\'g\'ri rasm</div>' : ''}</div>`;
+  $('#ggroups').innerHTML = `<div class="ghead"><span class="t" style="font:500 15px/22px var(--sans)">Bir xil rasmli guruhlar (${ident.length})</span>
+    <span class="s mono dim" style="font-size:11px">${nf(s.pairs)} juftlik · ${esc(g.generated_at)} UTC</span></div>
+    ${ident.map(card).join('') || '<p class="dim">Yo\'q.</p>'}
+    <div class="ghead" style="margin-top:16px"><span class="t" style="font:500 15px/22px var(--sans)">O'xshash yuzlar (${alike.length})</span></div>
+    ${alike.map((x, k) => card(x, k)).join('') || '<p class="dim">Yo\'q.</p>'}`;
 }
 
 $('#gzoom').onchange = sizeHeat;
+window.addEventListener('resize', () => { if (currentTab === 'gallery') sizeHeat(); });
 $('#gheat').onclick = async ev => {
   const img = ev.currentTarget;
   const i = Math.floor(ev.offsetY / img.clientHeight * galleryN), jx = Math.floor(ev.offsetX / img.clientWidth * galleryN);
   try {
     const c = await j(`/api/gallery/cell?i=${i}&j=${jx}`);
-    $('#gcell').innerHTML = `<p class="muted">Qator ${c.i}, ustun ${c.j}</p><div class="gpeople">${person(c.a, c.sim)}${person(c.b)}</div>`;
-  } catch (e) { $('#gcell').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+    $('#gcell').innerHTML = `<div class="lbl" style="margin-bottom:8px">Qator ${c.i}, ustun ${c.j} · o'xshashlik
+      <b style="color:var(--primary)">${c.sim.toFixed(3)}</b></div><div class="gpeople">${person(c.a)}${person(c.b)}</div>`;
+  } catch (e) { $('#gcell').innerHTML = `<p class="dim">${esc(e.message)}</p>`; }
+  sizeHeat();  // the compare panel took height from the matrix area
 };
 
 $('#logout').onclick = async () => { await fetch('/api/logout', {method: 'POST'}); location.reload(); };

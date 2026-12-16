@@ -4,75 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Kirish — aniqlik tekshiruvi</title>
+<title>Kirish — Sammu Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
+  /* Design system "Precision Review" (Google Stitch, 2026-12-16) */
   :root{
-    --bg:#0f1115; --panel:#171a21; --line:#262b36; --fg:#e7eaf0; --dim:#98a2b3;
-    --bad:#ef4444; --warn:#f59e0b; --accent:#8b5cf6;
-  }
-  @media (prefers-color-scheme: light){
-    :root{ --bg:#f6f7f9; --panel:#fff; --line:#e3e6ec; --fg:#111827; --dim:#6b7280; }
+    --bg:#111318; --s-lowest:#0c0e13; --s-low:#1a1b21; --s:#1e1f25; --s-high:#282a2f;
+    --on:#e2e2e9; --on-var:#bbcabf; --outline:#86948a; --line:#3c4a42;
+    --primary:#4edea3; --primary-c:#10b981; --secondary:#adc6ff; --tertiary:#ffb95f; --error:#ffb4ab; --error-c:#93000a;
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;display:grid;place-items:center;padding:20px;
-       font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-  .card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
-  .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-  .logo{width:40px;height:40px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
-  .logo svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2}
-  h1{font-size:18px;margin:0;font-weight:650}
-  .sub{color:var(--dim);font-size:13px}
-  label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+  body{margin:0;display:grid;place-items:center;padding:20px;font:400 13px/18px var(--sans);color:var(--on);overflow:hidden;
+    background:var(--bg) radial-gradient(circle at 1px 1px,rgba(134,148,138,.12) 1px,transparent 0) 0 0/24px 24px;-webkit-font-smoothing:antialiased}
+  main{width:100%;max-width:400px}
+  .card{background:var(--s-low);border:1px solid var(--line);border-radius:8px;padding:28px}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .mark{width:36px;height:36px;border-radius:6px;background:rgba(16,185,129,.2);border:1px solid rgba(78,222,163,.4);
+    display:grid;place-items:center;color:var(--primary);flex:none}
+  .mark svg{width:20px;height:20px}
+  .brand b{display:block;font:600 16px/24px var(--sans);letter-spacing:-.01em}
+  .brand span{font:500 11px/14px var(--mono);color:var(--on-var);letter-spacing:.04em;text-transform:uppercase}
+  .note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:4px;background:var(--s);border:1px solid var(--line);
+    color:var(--on-var);font-size:12px;line-height:16px;margin-bottom:6px}
+  .note svg{width:16px;height:16px;flex:none;color:var(--tertiary);margin-top:1px}
+  label{display:block;font:500 11px/14px var(--mono);color:var(--on-var);letter-spacing:.04em;text-transform:uppercase;margin:16px 0 6px}
   .field{position:relative}
-  input{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);
-        border-radius:10px;padding:11px 12px;outline:none}
-  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.2)}
+  input{width:100%;height:38px;font:400 13px/18px var(--sans);color:var(--on);background:var(--s-lowest);border:1px solid var(--line);
+    border-radius:4px;padding:0 12px;outline:none;transition:border-color .15s,box-shadow .15s}
+  input:focus{border-color:var(--secondary);box-shadow:0 0 0 3px rgba(173,198,255,.15)}
   #pass{padding-right:44px}
-  .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;
-       color:var(--dim);padding:6px;cursor:pointer;border-radius:6px}
-  .eye:focus-visible{outline:2px solid var(--accent)}
-  .eye svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;display:block}
-  button.primary{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;background:var(--accent);
-                 color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--on-var);padding:6px;cursor:pointer;border-radius:4px}
+  .eye:hover{color:var(--on);background:var(--s-high)}
+  .eye:focus-visible,button.primary:focus-visible{outline:2px solid var(--secondary);outline-offset:2px}
+  .eye svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;display:block}
+  button.primary{width:100%;height:40px;margin-top:20px;border:1px solid rgba(78,222,163,.5);border-radius:4px;background:var(--primary-c);
+    color:#00221a;font:600 13px/18px var(--sans);cursor:pointer;transition:filter .15s}
+  button.primary:hover{filter:brightness(1.1)}
   button.primary:disabled{opacity:.6;cursor:progress}
-  .msg{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:13px;display:none}
-  .msg.show{display:block}
-  .msg.err{background:rgba(239,68,68,.12);border:1px solid var(--bad);color:var(--bad)}
-  .caps{color:var(--warn);font-size:12px;margin-top:6px;display:none}
+  .msg{margin-top:12px;padding:8px 12px;border-radius:4px;font-size:12px;display:none;gap:8px;align-items:center}
+  .msg.show{display:flex}
+  .msg.err{background:rgba(147,0,10,.2);border:1px solid rgba(255,180,171,.3);color:var(--error)}
+  .caps{color:var(--tertiary);font:500 11px/14px var(--mono);margin-top:6px;display:none}
   .caps.show{display:block}
-  .foot{margin-top:18px;color:var(--dim);font-size:12px;text-align:center}
+  .foot{margin-top:14px;color:var(--outline);font:500 11px/14px var(--mono);text-align:center}
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="brand">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+<main>
+  <section class="card">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4" stroke-linecap="round"/></svg></div>
+      <div><b>Sammu Attendance</b><span>Aniqlik tekshiruvi</span></div>
     </div>
-    <div>
-      <h1>Aniqlik tekshiruvi</h1>
-      <div class="sub">SamMU · Attendance</div>
-    </div>
-  </div>
+    <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      <span>Bu sahifada xodimlarning yuzi va ismlari bor — faqat ruxsat etilganlar uchun.</span></div>
 
-  <form id="f" method="post" autocomplete="on" novalidate>
-    <label for="user">Login</label>
-    <input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <form id="f" method="post" autocomplete="on" novalidate>
+      <label for="user">Login</label>
+      <input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
 
-    <label for="pass">Parol</label>
-    <div class="field">
-      <input id="pass" name="password" type="password" autocomplete="current-password" required>
-      <button type="button" class="eye" id="eye" aria-label="Parolni ko'rsatish" aria-pressed="false">
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-    </div>
-    <div class="caps" id="caps">Caps Lock yoqilgan</div>
+      <label for="pass">Parol</label>
+      <div class="field">
+        <input id="pass" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" class="eye" id="eye" aria-label="Parolni ko'rsatish" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="caps" id="caps">Caps Lock yoqilgan</div>
 
-    <button class="primary" id="go" type="submit">Kirish</button>
-    <div class="msg err" id="msg" role="alert"></div>
-  </form>
-  <div class="foot">Faqat SamMU VPN ichida ishlaydi</div>
+      <button class="primary" id="go" type="submit">Kirish</button>
+      <div class="msg err" id="msg" role="alert"></div>
+    </form>
+  </section>
+  <div class="foot">Kirish SSH tunnel orqali · 127.0.0.1</div>
 </main>
 <script>
 const $ = s => document.querySelector(s);
@@ -100,7 +109,7 @@ $('#f').onsubmit = async ev => {
     fail(typeof detail === 'string' && detail ? detail : `Kirib bo'lmadi (${r.status}).`);
     $('#pass').select();
   } catch (e) {
-    fail("Server bilan aloqa yo'q. VPN ulanganini tekshiring.");
+    fail("Server bilan aloqa yo'q. SSH tunnel ochiqligini tekshiring.");
   } finally {
     $('#go').disabled = false; $('#go').textContent = 'Kirish';
   }
