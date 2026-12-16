@@ -564,6 +564,7 @@ _METRIC_COLUMNS = (
     "votes",
     "vote_users",
     "first_user_id",
+    "det_max",
 )
 
 
@@ -935,6 +936,20 @@ def vote_overrides(start: str, end: str) -> list[dict[str, Any]]:
             (start, end),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def visit_det_max(start: str, end: str) -> list[float]:
+    """det_max of every visit in [start, end) that has one (new-track gate shadow mode)."""
+    with _sync_db() as c:
+        cols = {r[1] for r in c.execute("PRAGMA table_info(event_metrics)")}
+        if "det_max" not in cols:
+            return []
+        rows = c.execute(
+            "SELECT m.det_max FROM event_metrics m JOIN recognition_events e ON e.id = m.event_id"
+            " WHERE e.seen_at >= ? AND e.seen_at < ? AND m.det_max IS NOT NULL",
+            (start, end),
+        ).fetchall()
+    return [float(r[0]) for r in rows]
 
 
 def last_event_at() -> str | None:

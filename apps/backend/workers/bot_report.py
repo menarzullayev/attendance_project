@@ -137,6 +137,34 @@ def dup_alert(rec: dict[str, Any]) -> str:
     )
 
 
+GATE_CUTS = (0.5, 0.6, 0.7)
+
+
+def gate_section(day: date) -> str:
+    """New-track gate in shadow mode (RPT-6 14.2): what each candidate cut would cost and save today."""
+    start, end, _ = day_window(day)
+    visits = ai_db.visit_det_max(start, end)
+    hist = json.loads(ai_db.get_app_state(f"track_gate:{day.isoformat()}") or "{}")
+    empty = hist.get("empty", [])
+    if not visits and not empty:
+        return ""
+    n = len(empty) or 20
+    rows = []
+    for cut in GATE_CUTS:
+        lost = sum(1 for v in visits if v < cut)
+        avoided = sum(c for i, c in enumerate(empty) if (i + 1) / n <= cut)
+        rows.append(
+            f'<tr><td>{cut:.1f}</td><td align="right">{lost}</td><td align="right">{avoided}</td></tr>'
+        )
+    return (
+        "<h3>🧪 Yangi trek chegarasi (soya rejimi)</h3>"
+        f"<p>Bugun {len(visits)} yozuv, {sum(empty)} ta hech kim tanilmagan trek.</p>"
+        "<table bordered striped compact><tr><th>Chegara</th><th>Yo'qotiladigan yozuv</th><th>Oldi olinadigan bo'sh trek</th></tr>"
+        + "".join(rows)
+        + "</table>"
+    )
+
+
 def daily_report(day: date, book: AlertBook, final: bool) -> str:
     start, end, start_epoch = day_window(day)
     s = ai_db.events_summary(start, end)
@@ -189,6 +217,7 @@ def daily_report(day: date, book: AlertBook, final: bool) -> str:
         f"<h3>📷 Rasm muammolari: {len(dups) + gallery}</h3><p>Ro'yxatga olishda topilgan takroriy rasm: <b>{len(dups)}</b>"
         f" · galereyadagi bir xil rasmli odamlar: <b>{gallery}</b></p>"
     )
+    out.append(gate_section(day))
     out.append(accuracy_section())
     return "".join(out)
 

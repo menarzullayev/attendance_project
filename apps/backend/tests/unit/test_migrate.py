@@ -49,4 +49,4 @@ def test_head_adds_identity_vote_columns(tmp_path, monkeypatch) -> None:
         r[1]
         for r in sqlite3.connect(tmp_path / "test.db").execute("PRAGMA table_info(event_metrics)")
     }
-    assert {"votes", "vote_users", "first_user_id"} <= cols
+    assert {"votes", "vote_users", "first_user_id", "det_max"} <= cols
