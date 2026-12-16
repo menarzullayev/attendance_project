@@ -33,7 +33,7 @@ DETECTION_MODELS = {
     # Agar yo'q bo'lsa: ultralytics eksporti yoki loyiha administratoridan oling.
     "yolov11n-face": None,
     "scrfd_34g_gnkps": (
-        "https://huggingface.co/immich-app/scrfd_34g_gnkps/resolve/main/scrfd_34g_gnkps.onnx"
+        "https://huggingface.co/immich-app/scrfd_34g_gnkps/resolve/main/detection/model.onnx"
     ),
 }
 
