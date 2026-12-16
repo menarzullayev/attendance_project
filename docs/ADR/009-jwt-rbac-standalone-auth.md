@@ -64,6 +64,7 @@ class Role(StrEnum):
     STUDENT = "student"
     VIEWER = "viewer"
 
+
 # Casbin policy
 """
 p, super_admin, *, *

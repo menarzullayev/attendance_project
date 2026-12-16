@@ -40,6 +40,7 @@ ignore = [
     "E501",     # line too long (handled by formatter)
     "S101",     # assert (allow in tests)
     "PLR0913",  # too many arguments
+    "PLR0917",  # too many positional arguments (new in ruff 0.17; same reasoning as PLR0913)
     "PLR2004",  # magic numbers (allow in tests)
     "PLC0415",  # import-outside-toplevel: lazy AI imports + CI-skip pattern in tests
     "RUF002",   # ambiguous unicode (× in dimension docstrings is intentional)

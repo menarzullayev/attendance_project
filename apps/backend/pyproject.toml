@@ -4,18 +4,24 @@ version = "1.0.0"
 description = "Sammu Attendance System — headless camera+AI workers"
 requires-python = ">=3.12"
 dependencies = [
-    "pydantic==2.10.3",
-    "pydantic-settings==2.7.0",
-    "sqlalchemy==2.0.36",
-    "alembic==1.14.0",
-    "aiosqlite==0.20.0",
-    "loguru==0.7.3",
-    "httpx[http2]==0.28.1",
-    "numpy==2.4.6",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    # [asyncio] extra pulls in greenlet: SQLAlchemy 2.1 (unlike 2.0.36) hard-requires it at
+    # import time for sqlalchemy.ext.asyncio, even with a native-async driver (aiosqlite).
+    # Confirmed 2026-12-16: `from sqlalchemy.ext.asyncio import ...` raises ImportError without it.
+    "sqlalchemy[asyncio]==2.1.10",
+    "alembic==1.20.1",
+    "aiosqlite==0.22.1",
+    "loguru==0.8.0",
+    "httpx[http2]==0.29.0",
+    "numpy==2.5.5",
+    # High-risk tier (insightface, opencv, onnxruntime-gpu + CUDA wheels): pinned on purpose,
+    # not part of this bump — they feed the face-recognition pipeline directly and need a
+    # baseline-vs-new accuracy comparison before any version change (see RPT-6, 2026-12-16).
     "opencv-python-headless==4.10.0.84",
     "insightface==0.7.3",
     "onnxruntime-gpu==1.22.0",
-    "python-multipart==0.0.30",
+    "python-multipart==0.0.34",
     # CUDA runtime wheels for onnxruntime-gpu: same versions as the production venv (2026-12-08)
     "nvidia-cublas-cu12==12.4.5.8; sys_platform == 'linux'",
     "nvidia-cuda-nvrtc-cu12==12.9.86; sys_platform == 'linux'",
@@ -29,13 +35,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest==8.3.4",
-    "pytest-cov==6.0.0",
-    "factory-boy==3.3.1",
-    "ruff==0.15.16",
-    "mypy==1.13.0",
-    "bandit==1.8.0",
-    "pyinstaller==6.20.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "factory-boy==3.3.3",
+    "ruff==0.17.7",
+    "mypy==2.4.1",
+    "bandit==1.9.4",
+    "pyinstaller==6.22.3",
 ]
 
 [build-system]
