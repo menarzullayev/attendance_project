@@ -61,7 +61,8 @@ switch_to() {  # $1 = release dir
     # rewritten on every switch so it always matches this script
     as_app mkdir -p "$UNIT_DIR/attendance@.service.d"
     B=$CURRENT/apps/backend; S=$B/.venv/lib/python3.12/site-packages/nvidia
-    LD=$(printf "$S/%s/lib:" cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
+    # CUDA 13 wheels share nvidia/cu13/lib; CUDA 12 ones had a dir each. Both, so rollbacks keep the GPU.
+    LD=$(printf "$S/%s/lib:" cu13 cudnn cublas cufft curand cuda_nvrtc cuda_runtime nvjitlink cusparse); LD=${LD%:}
     as_app tee "$UNIT_DIR/attendance@.service.d/$DROPIN_NAME" >/dev/null <<EOF
 # Installed by deploy/release/activate.sh: run the release behind the attendance-current symlink.
 [Service]
