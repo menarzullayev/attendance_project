@@ -119,3 +119,58 @@ def test_failing_duplicate_check_never_fails_the_enrolment(monkeypatch) -> None:
     monkeypatch.setattr(enrollment_worker, "cache_reference_photo", lambda *a: True)
     monkeypatch.setattr(enrollment_worker, "check_duplicate_photo", boom)
     assert asyncio.run(enrollment_worker._enroll_user_photo(client, 42, "http://x/p.jpg")) is True
+
+
+def test_gate_shadow_counts_and_daily_section(tgdb, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from workers import ai_worker
+
+    monkeypatch.setattr(ai_worker, "_gate_flushed", -1e9)
+    for k in ai_worker._gate_hist:
+        ai_worker._gate_hist[k][:] = [0] * ai_worker.GATE_BUCKETS
+    tracks = [
+        SimpleNamespace(det_max=s, recognized=r)
+        for s, r in ((0.42, False), (0.55, False), (0.81, True), (1.0, True))
+    ]
+    ai_worker._gate_shadow(tracks)
+    day = datetime.now(UTC).astimezone(ai_worker._TASHKENT_TZ).date()
+    saved = json.loads(ai_db.get_app_state(f"track_gate:{day.isoformat()}"))
+    assert sum(saved["empty"]) == 2 and saved["empty"][8] == 1 and saved["empty"][11] == 1
+    assert (
+        saved["recognized"][16] == 1 and saved["recognized"][19] == 1
+    )  # 1.0 lands in the top bucket
+    assert sum(ai_worker._gate_hist["empty"]) == 0  # flushed counters restart from zero
+    html = bot_report.gate_section(day)
+    # cut 0.5 avoids the 0.42 empty track; 0.6 also the 0.55 one
+    assert '<td>0.5</td><td align="right">0</td><td align="right">1</td>' in html
+    assert '<td>0.6</td><td align="right">0</td><td align="right">2</td>' in html
+
+
+def test_review_metrics_carry_det_max() -> None:
+    from types import SimpleNamespace
+
+    from workers.ai_worker import _review_metrics
+
+    t = SimpleNamespace(
+        best_bbox=(1, 2, 60, 70),
+        best_frontality=0.9,
+        best_det_score=0.8,
+        best_sim=0.7,
+        best_margin=0.2,
+        hits=5,
+        last_update_ts=2.0,
+        first_seen_ts=1.0,
+        recognized_frames=4,
+        sim_min=0.6,
+        sim_max=0.7,
+        sim_sum=2.6,
+        best_faces_in_frame=1,
+        best_frame_brightness=100.0,
+        snapshot_url=None,
+        votes={},
+        user_id=1,
+        first_user_id=1,
+        det_max=0.8312,
+    )
+    assert _review_metrics(t, "e1")["det_max"] == 0.8312

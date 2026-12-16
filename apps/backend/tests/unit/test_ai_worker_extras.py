@@ -245,6 +245,7 @@ def _make_strack(**kwargs):
     t.sim_max = None
     t.votes = {}
     t.first_user_id = None
+    t.det_max = 0.0
     for k, v in kwargs.items():
         setattr(t, k, v)
     return t

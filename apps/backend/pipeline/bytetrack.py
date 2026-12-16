@@ -119,6 +119,8 @@ class STrack:
         # identity vote: per matched user, the frames that named them and their best frame
         "votes",
         "first_user_id",
+        # new-track gate in shadow mode (RPT-6 14.2): the highest detection score the track ever had
+        "det_max",
     )
 
     def __init__(self, xywh: np.ndarray) -> None:
@@ -157,6 +159,7 @@ class STrack:
         self.best_frame_brightness: float = 0.0
         self.votes: dict[int, dict[str, Any]] = {}
         self.first_user_id: int | None = None
+        self.det_max: float = 0.0
 
     @property
     def bbox(self) -> tuple[int, int, int, int]:

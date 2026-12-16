@@ -12,11 +12,12 @@ Tracking flow (BYTETrack + Kalman):
 from __future__ import annotations
 
 import asyncio
+import json
 import queue as _queue
 import re
 import threading
 import time as _time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -29,12 +30,14 @@ from config.settings import get_settings
 from infrastructure import health
 from infrastructure.ai_db import (
     exists_recent_event,
+    get_app_state,
     insert_event_review_data,
     insert_recognition_events_batch,
     insert_rejected_faces,
     mark_failed,
     mark_synced,
     search_face,
+    set_app_state,
     upsert_user_embedding,
 )
 from pipeline import FaceDetection, FacePipeline, RejectedFace
@@ -440,6 +443,7 @@ def _process_frame(camera_id: int, frame: np.ndarray) -> list[dict[str, Any]]:
 
     for i, track in enumerate(active_tracks):
         det = detections[i]
+        track.det_max = max(track.det_max, det.detection_score)
         if det.embedding is not None:
             _update_recognition(
                 track,
@@ -500,6 +504,45 @@ def _record_rejected(
     insert_rejected_faces(rows)
 
 
+# ── New-track gate, shadow mode (RPT-6 14.2) ───────────────────────────────────
+# ByteTrack's new_track_thresh would stop a detection below the cut from opening a track. Nothing is
+# gated here: every expired track's highest detection score is counted, split by whether the track
+# named anyone, so the cost (visits lost) and the gain (empty tracks avoided) of any cut can be read
+# off later. Visits also carry det_max in event_metrics.
+GATE_BUCKETS = 20  # 0.05 wide
+_TASHKENT_TZ = timezone(timedelta(hours=5))
+_gate_hist: dict[str, list[int]] = {"recognized": [0] * GATE_BUCKETS, "empty": [0] * GATE_BUCKETS}
+_gate_flushed = 0.0
+GATE_FLUSH_S = 300.0
+
+
+def _gate_shadow(expired: list[STrack]) -> None:
+    global _gate_flushed  # noqa: PLW0603
+    for t in expired:
+        b = min(GATE_BUCKETS - 1, int(max(0.0, t.det_max) * GATE_BUCKETS))
+        _gate_hist["recognized" if t.recognized else "empty"][b] += 1
+    now = _time.monotonic()
+    if now - _gate_flushed >= GATE_FLUSH_S and any(sum(v) for v in _gate_hist.values()):
+        _gate_flushed = now
+        _flush_gate_hist()
+
+
+def _flush_gate_hist() -> None:
+    """Add the in-memory counts to today's app_state record and start counting from zero."""
+    key = "track_gate:" + datetime.now(UTC).astimezone(_TASHKENT_TZ).strftime("%Y-%m-%d")
+    try:
+        day = json.loads(get_app_state(key) or "{}")
+        for kind, counts in _gate_hist.items():
+            day[kind] = [
+                a + b for a, b in zip(day.get(kind, [0] * GATE_BUCKETS), counts, strict=True)
+            ]
+        set_app_state(key, json.dumps(day))
+        for counts in _gate_hist.values():
+            counts[:] = [0] * GATE_BUCKETS
+    except Exception:
+        logger.exception("track gate counters not saved")
+
+
 def _review_metrics(track: STrack, event_id: str) -> dict[str, Any]:
     """Flatten a finished track into one accuracy-review metrics row."""
     bbox = track.best_bbox or (None, None, None, None)
@@ -529,6 +572,7 @@ def _review_metrics(track: STrack, event_id: str) -> dict[str, Any]:
         "votes": track.votes[track.user_id]["n"] if track.user_id in track.votes else None,
         "vote_users": len(track.votes),
         "first_user_id": track.first_user_id,
+        "det_max": round(track.det_max, 4),
     }
 
 
@@ -536,6 +580,7 @@ def _events_from_expired(expired_tracks: list[STrack], camera_id: int) -> list[d
     """Batch DB insert for expired recognized tracks, return event dicts."""
     settings = get_settings()
     dedupe_s = settings.AI_DEDUPE_WINDOW_SECONDS
+    _gate_shadow(expired_tracks)
     recognized = []
     for t in expired_tracks:
         if not t.recognized or t.user_id is None:
