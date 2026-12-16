@@ -63,9 +63,9 @@ apps/worker-ai/pipeline/
 ```python
 from pipeline import FacePipeline
 
-pipe = FacePipeline()            # env-driven
+pipe = FacePipeline()  # env-driven
 pipe.warmup()
-faces = pipe.analyze(frame)      # list[FaceDetection] — har birida 512-D embedding
+faces = pipe.analyze(frame)  # list[FaceDetection] — har birida 512-D embedding
 ```
 
 Ichida ikki yo'l avtomatik tanlanadi:

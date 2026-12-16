@@ -61,9 +61,11 @@ from __future__ import annotations
 from loguru import logger
 from pydantic import BaseModel
 
+
 class UserDTO(BaseModel):
     id: int
     full_name: str
+
 
 async def fetch_user(user_id: int) -> UserDTO:
     logger.bind(user_id=user_id).info("Fetching user")
@@ -73,12 +75,14 @@ async def fetch_user(user_id: int) -> UserDTO:
 **MISOL — XATO (PR reject):**
 ```python
 import logging
+
 log = logging.getLogger(__name__)
 
+
 def fetch_user(user_id):
-    print(f"Fetching {user_id}")   # ❌ print
-    log.info("Fetching")            # ❌ logging
-    ...                              # ❌ no type hints
+    print(f"Fetching {user_id}")  # ❌ print
+    log.info("Fetching")  # ❌ logging
+    ...  # ❌ no type hints
 ```
 
 ### §2.2 TypeScript (Frontend)

@@ -65,12 +65,12 @@ Content-Type: application/json
 
 ```python
 RETRY_SCHEDULE = [
-    timedelta(seconds=10),    # 1st retry: 10s
+    timedelta(seconds=10),  # 1st retry: 10s
     timedelta(seconds=30),
     timedelta(minutes=1),
     timedelta(minutes=5),
     timedelta(minutes=15),
-    timedelta(hours=1),       # eventual delivery
+    timedelta(hours=1),  # eventual delivery
 ]
 MAX_QUEUE_SIZE = 100_000  # ~3 oy 1 PC pilot uchun yetarli
 ```

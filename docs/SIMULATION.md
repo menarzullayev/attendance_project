@@ -86,7 +86,7 @@ class VideoFileGrabber(FrameGrabber):
                     continue
                 break
             yield frame
-            time.sleep(1/30)  # simulate 30 FPS
+            time.sleep(1 / 30)  # simulate 30 FPS
 ```
 
 ### 2.5 Test fixtures

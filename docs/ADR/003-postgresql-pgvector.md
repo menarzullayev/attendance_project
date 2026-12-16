@@ -53,7 +53,7 @@ class PgVectorStore(IFaceVectorStore):
         LIMIT %s;
         """
         rows = await db.fetch(sql, embedding, embedding, top_k)
-        return [r for r in rows if r['similarity'] >= threshold]
+        return [r for r in rows if r["similarity"] >= threshold]
 ```
 
 ### MySQL Setup (Dynamic)
@@ -65,8 +65,8 @@ class FaissVectorStore(IFaceVectorStore):
 
     def __init__(self):
         self.index = faiss.IndexFlatIP(512)  # cosine via normalized vectors
-        self.id_map: list[int] = []          # row position → user_id
-        self._load_from_mysql()              # bootstrap on startup
+        self.id_map: list[int] = []  # row position → user_id
+        self._load_from_mysql()  # bootstrap on startup
 
     async def search(self, embedding: np.ndarray, top_k: int = 1, threshold: float = 0.5):
         embedding = embedding / np.linalg.norm(embedding)  # normalize
@@ -79,8 +79,9 @@ class FaissVectorStore(IFaceVectorStore):
 
     async def insert(self, user_id: int, embedding: np.ndarray):
         # 1. Save to MySQL (as BLOB or VARBINARY(2048))
-        await db.execute("UPDATE users SET embedding_blob = %s WHERE id = %s",
-                         embedding.tobytes(), user_id)
+        await db.execute(
+            "UPDATE users SET embedding_blob = %s WHERE id = %s", embedding.tobytes(), user_id
+        )
         # 2. Add to Faiss index
         self.index.add(embedding.reshape(1, -1))
         self.id_map.append(user_id)

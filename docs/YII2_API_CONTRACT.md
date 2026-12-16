@@ -228,11 +228,7 @@ X-Yii2-Event-Id: <uuid>
 
 **HMAC signature:**
 ```python
-signature = hmac.new(
-    secret_key.encode(),
-    request_body,
-    hashlib.sha256
-).hexdigest()
+signature = hmac.new(secret_key.encode(), request_body, hashlib.sha256).hexdigest()
 ```
 
 ---
