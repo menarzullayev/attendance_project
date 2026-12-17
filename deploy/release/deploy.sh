@@ -1,7 +1,9 @@
 #!/bin/bash
 # Deploy a release tag to the faceid server (decision 0001.A11 / 0002.B5). Run from a clone of this repo:
 #   bash deploy/release/deploy.sh <tag> [--host <ssh-host>]
-# Gate: the tag's commit must have a green "CI Status" check on GitHub. The server side
+# Gate: the tag's commit must have a green "CI Status" check on GitHub, and CI must have attached the
+# compiled release (attendance-<tag>-compiled.tgz, ADR-016) to the tag's GitHub release: only compiled
+# code goes to the server, never the .py source (decision 0008). The server side
 # (activate.sh) builds the venv from apps/backend/uv.lock (uv sync --locked), checkpoints the DB, switches the
 # symlink, health-checks and rolls back automatically on failure.
 set -u -o pipefail
@@ -22,11 +24,12 @@ CI=$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=CI%20Status" --jq '.
 [ "$CI" = success ] || { echo "CI Status for $SHA is '$CI': refusing to deploy"; exit 1; }
 echo "    $TAG = ${SHA:0:7}, CI Status success"
 
-step 2 "archive apps/backend + deploy/release"
-TB=$(mktemp -d)/attendance-$TAG.tgz
-# autocrlf off: a Windows checkout would otherwise ship CRLF scripts that bash cannot parse
-git -c core.autocrlf=false archive --format=tar.gz -o "$TB" "$TAG" apps/backend deploy/release || exit 1
-echo "    $(du -h "$TB" | cut -f1) $TB"
+step 2 "download the compiled release built by CI"
+DL=$(mktemp -d); TB=$DL/attendance-$TAG-compiled.tgz
+gh release download "$TAG" -R "$REPO" -D "$DL" -p "attendance-$TAG-compiled.tgz*" \
+    || { echo "no compiled release for $TAG yet (CI job 'Compiled release'): refusing to deploy"; exit 1; }
+(cd "$DL" && sha256sum -c --quiet "attendance-$TAG-compiled.tgz.sha256") || { echo "checksum mismatch: refusing to deploy"; exit 1; }
+echo "    $(du -h "$TB" | cut -f1) $TB, sha256 ok"
 
 step 3 "upload to $HOST"
 # Unpredictable dir created atomically: a fixed /tmp name let another local user race in and swap

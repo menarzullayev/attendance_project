@@ -38,13 +38,15 @@ echo "deploy $TAG; previous: $PREV"
 step "unpack $TARBALL -> $R"
 as_app mkdir -p "$RELEASES" "$R" && as_app tar -xzf "$TARBALL" -C "$R" || die "unpack failed"
 
-step "venv: uv sync --locked --no-dev (apps/backend/uv.lock)"
-( cd "$R/apps/backend" && as_app uv sync --locked --no-dev --python 3.12 -q ) || { rm -rf "$R"; die "uv sync failed, release removed, production untouched"; }
+# --no-install-project: a compiled release has no source for hatchling to build; PYTHONPATH finds our modules
+step "venv: uv sync --locked --no-dev --no-install-project (apps/backend/uv.lock)"
+( cd "$R/apps/backend" && as_app uv sync --locked --no-dev --no-install-project --python 3.12 -q ) || { rm -rf "$R"; die "uv sync failed, release removed, production untouched"; }
 PY=$R/apps/backend/.venv/bin/python
 
-step "preflight: import runner + verify_fixes.py (temp home, no production data)"
+# Entry points are called through main(): `python -m` cannot run a compiled (.so) module, this works for both.
+step "preflight: import runner + verify_fixes (temp home, no production data)"
 ( cd "$R/apps/backend" && as_app env PYTHONPATH=. "$PY" -c "import runner" ) || { rm -rf "$R"; die "import failed, release removed"; }
-( cd "$R/apps/backend" && as_app env PYTHONPATH=. "$PY" verify_fixes.py >"$R/verify_fixes.log" 2>&1 ) \
+( cd "$R/apps/backend" && as_app env PYTHONPATH=. "$PY" -c "import sys, verify_fixes; sys.exit(verify_fixes.main())" >"$R/verify_fixes.log" 2>&1 ) \
     || { tail -5 "$R/verify_fixes.log"; rm -rf "$R"; die "verify_fixes failed, release removed"; }
 
 step "DB checkpoint (online sqlite backup) + record alembic revision"
@@ -72,7 +74,7 @@ Environment=LD_LIBRARY_PATH=$LD
 # Telegram alerts (0001.A9): token and admin ids, file kept 600 by the owner; optional
 EnvironmentFile=-$AH/.config/attendance/telegram.env
 ExecStart=
-ExecStart=$B/.venv/bin/python -m runner
+ExecStart=$B/.venv/bin/python -c "import sys, runner; sys.exit(runner.main())"
 EOF
     uctl daemon-reload
 }

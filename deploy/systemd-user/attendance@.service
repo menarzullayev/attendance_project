@@ -18,7 +18,8 @@ Environment=LD_LIBRARY_PATH=/home/attendance/attendance-current/apps/backend/.ve
 Environment=AI_PROVIDERS=CUDAExecutionProvider
 Environment=AI_DEVICE=cuda
 
-ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m runner
+# Entry point through main(): `python -m` cannot run a compiled (.so) module (ADR-016); works for source too.
+ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -c "import sys, runner; sys.exit(runner.main())"
 Restart=always
 RestartSec=5
 KillSignal=SIGTERM

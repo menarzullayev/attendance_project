@@ -16,7 +16,8 @@ EnvironmentFile=/home/attendance/.config/attendance/telegram.env
 Environment=REVIEW_DATA_DIR=/home/attendance/review-data
 # Link buttons in reports point at the public review dashboard (RPT-6 14.5, 0007.G1)
 Environment=TELEGRAM_REVIEW_URL=https://review.bugvector.uz
-ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m workers.telegram_bot
+# Entry point through main(): `python -m` cannot run a compiled (.so) module (ADR-016); works for source too.
+ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -c "import asyncio, sys, workers.telegram_bot as b; sys.exit(asyncio.run(b._main()))"
 Restart=always
 RestartSec=10
 KillSignal=SIGTERM

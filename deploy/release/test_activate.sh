@@ -37,8 +37,8 @@ mkrel() {  # $1 tag, $2 good|bad -> /tmp/$1.tgz
     local d=/tmp/src-$1; mkdir -p $d/apps/backend
     printf '[project]\nname = "mini"\nversion = "0"\nrequires-python = ">=3.12"\ndependencies = []\n' > $d/apps/backend/pyproject.toml
     (cd $d/apps/backend && uv lock -q)
-    echo 'print("runner ok")' > $d/apps/backend/runner.py
-    echo 'print("verify ok")' > $d/apps/backend/verify_fixes.py
+    printf 'def main():\n    print("runner ok")\n    return 0\n' > $d/apps/backend/runner.py
+    printf 'def main():\n    print("verify ok")\n    return 0\n' > $d/apps/backend/verify_fixes.py
     [ "$2" = bad ] && touch $d/BAD
     tar -czf /tmp/$1.tgz -C $d .
 }
@@ -50,7 +50,7 @@ DROPIN=$A/.config/systemd/user/attendance@.service.d/20-release.conf
 
 echo "1) good v1 over the live v0"; mkrel v1 good; run v1 /tmp/v1.tgz
 check "rc 0" '[ $RC = 0 ]'; check "current -> v1" '[ "$(readlink -f $A/attendance-current)" = $A/releases/v1 ]'
-check "drop-in installed" '[ -f $DROPIN ] && grep -q "ExecStart=$A/attendance-current/apps/backend/.venv/bin/python -m runner" $DROPIN'
+check "drop-in installed" '[ -f $DROPIN ] && grep -qF "ExecStart=$A/attendance-current/apps/backend/.venv/bin/python -c \"import sys, runner; sys.exit(runner.main())\"" $DROPIN'
 check "drop-in loads telegram.env" 'grep -qx "EnvironmentFile=-$A/.config/attendance/telegram.env" $DROPIN'
 check "checkpoint made" '[ -f $A/releases/v1/predeploy-in.db ]'
 
