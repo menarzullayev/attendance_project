@@ -19,7 +19,7 @@ if gh release download "$TAG" -R "$REPO" -D "$TMP" -p "attendance-$TAG-compiled.
     mkdir "$TMP/x" && tar -xzf "$TMP/attendance-$TAG-compiled.tgz" -C "$TMP/x" apps/backend deploy/release || exit 2
     REF="compiled release $TAG"
     (cd "$TMP/x" && find apps/backend deploy/release -type f -print0 | xargs -0 sha256sum) \
-        | awk '{h=$1; $1=""; sub(/^ /,""); printf "%s\t%s\n", $0, h}' | sort > "$TMP/tag.txt"
+        | awk '{h=$1; $1=""; sub(/^ /,""); sub(/^\*/,""); printf "%s\t%s\n", $0, h}' | sort > "$TMP/tag.txt"  # *: binary mode (Git Bash)
 else
     REF="tag $TAG (source)"
     git ls-tree -r --name-only "$TAG" -- apps/backend deploy/release | while IFS= read -r f; do
