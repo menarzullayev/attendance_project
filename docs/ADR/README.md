@@ -27,3 +27,4 @@ Har ADR quyidagi tuzilishga ega:
 | [010](010-systemd-primary-docker-alternative.md) | systemd primary + Docker alternative | ACCEPTED | 2026-05-20 |
 | [011](011-dynamic-ai-model-selection.md) | Dinamik AI model tanlash (Detection + Recognition) | ACCEPTED | 2026-05-21 |
 | [012](012-supervision-bytetrack.md) | `supervision` paketi (ByteTrack multi-object tracker) | ACCEPTED | 2026-05-21 |
+| [016](016-nuitka-compiled-release.md) | Serverga faqat kompilyatsiya qilingan kod (Nuitka modul rejimi) | ACCEPTED | 2026-12-17 |

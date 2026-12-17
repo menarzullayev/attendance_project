@@ -349,7 +349,7 @@ def analyse(
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--days", type=int, default=30)
     p.add_argument(

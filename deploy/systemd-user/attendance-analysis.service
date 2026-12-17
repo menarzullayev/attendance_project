@@ -21,5 +21,6 @@ Environment=MKL_NUM_THREADS=4
 Nice=15
 IOSchedulingClass=idle
 CPUWeight=20
-ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -m analysis.run --out /home/attendance/review-data --days 30
+# Entry point through main(): `python -m` cannot run a compiled (.so) module (ADR-016); works for source too.
+ExecStart=/home/attendance/attendance-current/apps/backend/.venv/bin/python -c "import sys, analysis.run as r; sys.exit(r.main(sys.argv[1:]))" --out /home/attendance/review-data --days 30
 TimeoutStartSec=6h
